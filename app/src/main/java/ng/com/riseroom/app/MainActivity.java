@@ -46,6 +46,7 @@ public class MainActivity extends Activity {
             "(function(){try{" +
             "var b=document.querySelector('.ap-sheet:not([hidden]) [data-sheet-close]');" +
             "if(b){b.click();return true}" +
+            "var tp=document.querySelector('.tp-wrap .tp-x');if(tp&&tp.offsetParent){tp.click();return true}" +
             "if(window.rrAppBack&&window.rrAppBack())return true;" +
             "var d=document.querySelector('dialog[open]');if(d){d.close();return true}" +
             "}catch(e){}return false})()";
@@ -95,6 +96,7 @@ public class MainActivity extends Activity {
         saver = new DataSaver(new File(getFilesDir(), "saved-web-files"));
 
         setUpWebView();
+        MediaService.page = new java.lang.ref.WeakReference<>(this);
         billing = new PlayBilling(this, web);
         web.addJavascriptInterface(billing, "RiseroomBilling"); // Google Play wallet top-ups
         bridge = new NativeBridge(this, web);
@@ -293,9 +295,17 @@ public class MainActivity extends Activity {
         if (bridge != null && bridge.notificationsAllowed()) bridge.fetchToken();
     }
 
+    /** Lock-screen / notification buttons, passed to the page's player. */
+    void mediaAction(String what) {
+        runOnUiThread(() -> {
+            if (web != null) web.evaluateJavascript("window.rrMediaAction&&window.rrMediaAction(" + org.json.JSONObject.quote(what) + ")", null);
+        });
+    }
+
     @Override
     protected void onPause() {
-        web.onPause();
+        // Keep the page running while music plays in the background.
+        if (!MediaService.playing) web.onPause();
         CookieManager.getInstance().flush();
         if (bridge != null) bridge.persistSaved();
         super.onPause();
@@ -304,6 +314,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         if (billing != null) billing.destroy();
+        try { startService(new Intent(this, MediaService.class).setAction(MediaService.ACT_STOP)); } catch (Exception ignored) { }
         if (web != null) {
             ((ViewGroup) web.getParent()).removeView(web);
             web.destroy();

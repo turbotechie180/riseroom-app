@@ -49,6 +49,11 @@
   var IC = {
     home: I('<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>'),
     music: I('<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>'),
+    search: I('<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>'),
+    heart: I('<path d="M12 21s-7-4.4-9.3-9A5.2 5.2 0 0 1 12 6.3 5.2 5.2 0 0 1 21.3 12c-2.3 4.6-9.3 9-9.3 9z"/>'),
+    heartOn: '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 21s-7-4.4-9.3-9A5.2 5.2 0 0 1 12 6.3 5.2 5.2 0 0 1 21.3 12c-2.3 4.6-9.3 9-9.3 9z"/></svg>',
+    chat: I('<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>'),
+    share: I('<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/>'),
     plus: I('<path d="M12 5v14M5 12h14"/>', 2.6, 24),
     earn: I('<path d="M3 14v-2a9 9 0 0 1 18 0v2"/><rect x="2" y="14" width="5" height="7" rx="2"/><rect x="17" y="14" width="5" height="7" rx="2"/>'),
     wallet: I('<rect x="2" y="6" width="20" height="14" rx="3"/><path d="M16 13h2M2 10h20"/>'),
@@ -89,14 +94,19 @@
   $('sheet').addEventListener('click', function (e) { if (e.target.closest('[data-close]')) closeSheet(); });
 
   // ================= Boot and sign-in =================
-  function bootScreen(text) { root.innerHTML = '<div class="boot"><div class="ring"></div><span>' + esc(text || 'Opening Riseroom…') + '</span></div>'; }
+  function bootScreen(text) { root.innerHTML = '<div class="boot"><div class="bootlogo">' + LOGO + '</div><span>' + esc(text || 'Opening Riseroom…') + '</span><div class="bootbar"><i></i></div></div>'; }
 
   async function start() {
     if (!SB) { root.innerHTML = '<div class="boot"><span>Riseroom couldn\'t start. Check your connection and reopen the app.</span></div>'; ready(); return; }
     bootScreen();
     var s = null;
     try { var r = await SB.auth.getSession(); s = r && r.data && r.data.session; } catch (_) {}
-    if (s && s.user) enter(s.user); else showAuth('login');
+    if (s && s.user) {
+      // Open instantly with the last saved screen data, then check and refresh in the background.
+      var c = readCache(s.user.id);
+      if (c && c.account) { Object.assign(S, c); S.user = s.user; S.loadedAt = 0; go(startRoute(), true); }
+      enter(s.user, !!(c && c.account));
+    } else showAuth('login');
     SB.auth.onAuthStateChange(function (ev, session) {
       if (ev === 'SIGNED_IN' && session && session.user && !S.user) enter(session.user);
     });
@@ -185,10 +195,23 @@
     } catch (e) { authBusy = false; showAuth(authMode, safeMsg(e)); }
   }
 
+  var CACHE_KEYS = ['account', 'bal', 'earn', 'acc', 'tasks', 'subs', 'stats', 'notes', 'unread'];
+  function readCache(uid) { try { var c = JSON.parse(localStorage.getItem('rr-app-cache-' + uid) || 'null'); return c && typeof c === 'object' ? c : null; } catch (_) { return null; } }
+  function saveCache() {
+    if (!S.user) return;
+    var c = {}; CACHE_KEYS.forEach(function (k) { c[k] = S[k]; });
+    try { localStorage.setItem('rr-app-cache-' + S.user.id, JSON.stringify(c)); } catch (_) {}
+  }
+  function startRoute() {
+    var t = new URLSearchParams(location.search).get('tab') || '';
+    var map = { wallet: 'wallet', listen: 'earn', earn: 'earn', submit: 'submit', tasks: 'tasks', notifications: 'alerts', alerts: 'alerts', promote: 'promote', plans: 'passes', support: 'support', payments: 'payments', releases: 'music', music: 'music' };
+    return map[t] || 'home';
+  }
+
   var entering = false;
-  async function enter(user) {
+  async function enter(user, quiet) {
     if (entering || !user) return; entering = true;
-    bootScreen('Loading your account…');
+    if (!quiet) bootScreen('Loading your account…');
     try {
       // Two-step sign-in, if this account uses an authenticator app
       var aal = await SB.auth.mfa.getAuthenticatorAssuranceLevel();
@@ -207,13 +230,15 @@
       if (!acct) throw new Error('Your account is not ready yet. Try again in a moment.');
       var dc = await SB.rpc('dee_turbo_device_check', { p_device_id: deviceId(), p_user_agent: (navigator.userAgent || '').slice(0, 300) });
       if (dc.error || !dc.data || typeof dc.data !== 'object') throw new Error('Riseroom could not verify this phone. Check your connection and try again.');
+      var wasIn = !!S.user;
       S.user = user; S.account = acct;
       soft(SB.rpc('dee_artist_touch_activity'));
       entering = false;
-      var t = new URLSearchParams(location.search).get('tab');
-      go(t === 'wallet' ? 'wallet' : t === 'listen' ? 'earn' : t === 'submit' ? 'submit' : 'home', true);
-      loadAll();
+      if (!wasIn || !quiet) go(startRoute(), true);
+      loadAll(true);
       pushSetup();
+      liveAlerts();
+      if (window.RRFeatures && window.RRFeatures.afterSignIn) window.RRFeatures.afterSignIn();
     } catch (e) {
       entering = false;
       root.innerHTML = '<div class="auth"><div class="wrap"><div class="logo">' + LOGO + '<h1>Couldn\'t open</h1><p>' + esc(safeMsg(e)) + '</p></div><button class="btn gold" id="retry">Try again</button><button class="btn ghost" id="so">Sign out</button></div></div>';
@@ -270,6 +295,7 @@
     S.stats = Array.isArray(res[5]) ? res[5][0] : (res[5] || S.stats);
     if (Array.isArray(res[6])) { S.notes = res[6]; S.unread = res[6].filter(function (n) { return !n.read_at; }).length; }
     if (!S.bal && !S.earn) { S.bal = S.bal || { balance_kobo: 0 }; }
+    saveCache();
     paint();
   }
   function balance() { return S.bal ? Number(S.bal.balance_kobo) : (S.earn ? Number(S.earn.available_kobo || 0) : null); }
@@ -290,7 +316,8 @@
   }
 
   // ================= Navigation =================
-  var TABS = { home: 1, music: 1, submit: 1, earn: 1, wallet: 1 };
+  var TABS = { home: 1, discover: 1, submit: 1, earn: 1, wallet: 1 };
+  var soonDefault = 'Community';
   function go(route, reset) {
     if (reset) S.stack = [];
     else if (S.route && S.route !== route && !TABS[route]) S.stack.push(S.route);
@@ -314,7 +341,7 @@
     return '<div class="screen"><div class="page" data-r="' + r + '">' + inner + '</div></div>' +
       '<nav class="nav" aria-label="App navigation">' +
       '<button class="navb" data-go="home"' + cur('home') + '>' + IC.home + 'Home</button>' +
-      '<button class="navb" data-go="music"' + cur('music') + '>' + IC.music + 'Music</button>' +
+      '<button class="navb" data-go="discover"' + cur('discover') + '>' + IC.search + 'Discover</button>' +
       '<button class="navb cta" data-go="submit" aria-label="Submit a song"' + cur('submit') + '><span class="plus">' + IC.plus + '</span>Submit</button>' +
       '<button class="navb" data-go="earn"' + cur('earn') + '>' + IC.earn + 'Earn</button>' +
       '<button class="navb" data-go="wallet"' + cur('wallet') + '>' + IC.wallet + 'Wallet</button></nav>';
@@ -333,14 +360,30 @@
   function paint(force) {
     if (!S.user) return;
     var r = S.route, html;
+    try {
     if (r === 'earn') return paintEarn(force);
-    html = r === 'wallet' ? vWallet() : r === 'music' ? vMusic() : r === 'submit' ? vSubmit() : r === 'tasks' ? vTasks() :
+    if (VIEWS[r]) html = VIEWS[r]();
+    else html = r === 'wallet' ? vWallet() : r === 'music' ? vMusic() : r === 'submit' ? vSubmit() : r === 'tasks' ? vTasks() :
       r === 'alerts' ? vAlerts() : r === 'more' ? vMore() : r === 'ai' ? vAI() : r === 'profile' ? vProfile() : r === 'soon' ? vSoon() : vHome();
     html = shell(html);
     if (!force && html === lastHtml) return;
     lastHtml = html;
     root.innerHTML = html;
+    if (AFTER[r]) AFTER[r]();
+    } catch (e) { crashScreen(e); }
   }
+  var VIEWS = {}, AFTER = {};
+  function crashScreen(e) {
+    try { console.error('Riseroom screen error', e); } catch (_) {}
+    root.innerHTML = '<div class="auth"><div class="wrap"><div class="logo">' + LOGO + '<h1>Something went wrong</h1><p>This screen had a problem. Your account and money are safe.</p></div>' +
+      '<button class="btn gold" id="crHome">Go to Home</button><button class="btn ghost" id="crReload">Reload app</button></div></div>';
+    ready();
+    var h = $('crHome'), rl = $('crReload');
+    if (h) h.onclick = function () { S.route = 'home'; S.stack = []; lastHtml = ''; paint(true); };
+    if (rl) rl.onclick = function () { location.reload(); };
+  }
+  window.addEventListener('error', function (ev) { if (!root.innerHTML.trim()) crashScreen(ev.error || ev.message); });
+  window.addEventListener('unhandledrejection', function (ev) { try { console.warn('Riseroom', ev.reason); } catch (_) {} });
 
   root.addEventListener('click', function (e) {
     var t = e.target.closest('[data-go],[data-back],[data-a],[data-wt],[data-mf],[data-task],[data-soon],[data-pick]');
@@ -372,12 +415,15 @@
       '<div class="chip ok">' + IC.signal + '<span>Data saver on' + (mb >= 0.1 ? ' · ' + mb.toLocaleString('en-NG') + ' MB saved this week' : '') + '</span></div>' +
       '<section class="hero"><div class="between"><p class="lbl">Wallet balance</p>' + wdBadge() + '</div>' + amtHtml(balance()) + owedHtml() +
       '<div class="two"><button class="btn gold press" data-a="withdraw">Withdraw</button><button class="btn dark press" data-a="add">Add money</button></div></section>' +
-      '<section class="quick">' + q('earn', 'Listen &amp; Earn', IC.earn, 'gold') + q('tasks', 'Tasks', IC.task) + q('music', 'My music', IC.music) + q('ai', 'TURBO AI', IC.spark) + '</section>' +
+      (VIEWS.streakCard ? VIEWS.streakCard() : '') +
+      '<section class="quick">' + q('earn', 'Listen &amp; Earn', IC.earn, 'gold') + q('promote', 'Promote', IC.send, 'gold') + q('tasks', 'Tasks', IC.task) + q('distribute', 'Distribute', IC.upload) +
+        q('music', 'My music', IC.music) + q('pitch', 'Pitching', IC.star) + q('passes', 'Passes', IC.doc) + q('ai', 'TURBO AI', IC.spark) + '</section>' +
       (tasks.length ? '<section class="card"><div class="between"><h2>Today\'s tasks</h2><span class="muted">' + done + ' of ' + tasks.length + ' done</span></div><div class="prog"><i style="width:' + Math.round(done / tasks.length * 100) + '%"></i></div>' +
         (open.length ? open.map(function (t) { return '<button class="li" data-task="' + esc(t.id) + '"><span class="lii info">' + IC.task + '</span><span class="grow"><b class="ellip">' + esc(t.title || 'Task') + '</b><span class="muted small ellip">' + taskState(t).label + '</span></span>' + (Number(t.reward_kobo) > 0 ? '<b style="color:var(--gold)">+' + naira(t.reward_kobo) + '</b>' : '') + '</button>'; }).join('')
           : '<p class="muted" style="margin:4px 0 0">All done for today. Come back tomorrow for new tasks.</p>') + '</section>' : '') +
       (latest ? '<button class="cardrow press" data-go="music"><span class="art" style="background:' + artFor(latest.id) + '">' + esc(initials(latest.song_title)) + '</span><span class="grow"><span class="muted small">Your latest release</span><b class="ellip">' + esc(latest.song_title || 'Untitled') + '</b><span class="tag ' + statusOf(latest.status).k + '" style="margin-top:4px">' + statusOf(latest.status).label + '</span></span>' + IC.chev + '</button>'
-        : '<button class="cardrow press" data-go="submit"><span class="art" style="background:' + ART[1] + '">' + IC.plus + '</span><span class="grow"><b>Release your first song</b><span class="muted small">Reviewed and sent to stores by DEE RECORDS</span></span>' + IC.chev + '</button>');
+        : '<button class="cardrow press" data-go="submit"><span class="art" style="background:' + ART[1] + '">' + IC.plus + '</span><span class="grow"><b>Release your first song</b><span class="muted small">Reviewed and sent to stores by DEE RECORDS</span></span>' + IC.chev + '</button>') +
+      (VIEWS.inviteCard ? VIEWS.inviteCard() : '');
   }
   function q(go, label, icon, tone) { return '<button class="q" data-go="' + go + '"><span class="qi ' + (tone || '') + '">' + icon + '</span>' + label + '</button>'; }
 
@@ -490,10 +536,10 @@
     var m = function (icon, label, attr, tone) { return '<button ' + attr + '><span class="mi ' + (tone || '') + '">' + icon + '</span><span class="grow"><b>' + label + '</b></span>' + IC.chev + '</button>'; };
     return head('Riseroom', true) +
       '<p class="menuhead">Earn</p><section class="menu">' + m(IC.earn, 'Listen &amp; Earn', 'data-go="earn"', 'gold') + m(IC.task, 'Tasks', 'data-go="tasks"') + m(IC.wallet, 'Wallet', 'data-go="wallet"') + '</section>' +
-      '<p class="menuhead">Artists</p><section class="menu">' + m(IC.music, 'My music', 'data-go="music"') + m(IC.plus, 'Submit a song', 'data-go="submit"', 'gold') + m(IC.send, 'Promote a song', 'data-soon="Promote a song"') + m(IC.star, 'Playlist pitching', 'data-soon="Playlist pitching"') + m(IC.upload, 'Distribution', 'data-soon="Distribution"') + m(IC.doc, 'Artist passes', 'data-soon="Artist passes"') + '</section>' +
-      '<p class="menuhead">Community</p><section class="menu">' + m(IC.users, 'Community', 'data-soon="Community"') + m(IC.bell, 'Notifications', 'data-go="alerts"') + '</section>' +
-      '<p class="menuhead">TURBO</p><section class="menu">' + m(IC.spark, 'TURBO AI <span class="tag pay" style="margin-left:6px">Coming soon</span>', 'data-go="ai"', 'gold') + m(IC.shield, 'TURBO Pay', 'data-go="wallet"') + '</section>' +
-      '<p class="menuhead">Account</p><section class="menu">' + m(IC.user, 'Profile', 'data-go="profile"') + m(IC.help, 'Support', 'data-soon="Support"') +
+      '<p class="menuhead">Artists</p><section class="menu">' + m(IC.music, 'My music', 'data-go="music"') + m(IC.plus, 'Submit a song', 'data-go="submit"', 'gold') + m(IC.send, 'Promote a song', 'data-go="promote"', 'gold') + m(IC.star, 'Playlist pitching', 'data-go="pitch"') + m(IC.upload, 'Distribution', 'data-go="distribute"') + m(IC.doc, 'Artist passes', 'data-go="passes"') + m(IC.grid, 'Services', 'data-go="services"') + '</section>' +
+      '<p class="menuhead">Community</p><section class="menu">' + m(IC.users, 'Community <span class="tag pay" style="margin-left:6px">Coming soon</span>', 'data-soon="Community"') + m(IC.bell, 'Notifications', 'data-go="alerts"') + '</section>' +
+      '<p class="menuhead">TURBO</p><section class="menu">' + m(IC.spark, 'TURBO AI <span class="tag pay" style="margin-left:6px">Coming soon</span>', 'data-go="ai"', 'gold') + m(IC.shield, 'TURBO Pay', 'data-go="wallet"') + m(IC.doc, 'Payments &amp; receipts', 'data-go="payments"') + '</section>' +
+      '<p class="menuhead">Account</p><section class="menu">' + m(IC.user, 'Profile', 'data-go="profile"') + m(IC.help, 'Support', 'data-go="support"') +
         '<a href="/artist-rules"><span class="mi">' + IC.doc + '</span><span class="grow"><b>Rules</b></span>' + IC.chev + '</a>' +
         '<a href="/privacy"><span class="mi">' + IC.lock + '</span><span class="grow"><b>Privacy</b></span>' + IC.chev + '</a>' +
         '<button data-a="signout"><span class="mi">' + IC.out + '</span><span class="grow"><b style="color:var(--bad)">Sign out</b></span></button></section>' +
@@ -501,7 +547,7 @@
   }
 
   // ================= Listen & Earn =================
-  var DAY_MAX = 5, P = { song: null, audio: new Audio(), counted: false, msg: '', full: false, list: [], idx: -1, art: {}, limitsAt: 0 };
+  var DAY_MAX = 5, P = { song: null, audio: new Audio(), counted: false, msg: '', full: false, list: [], idx: -1, art: {}, limitsAt: 0, vis: 0, lastT: 0 };
   P.audio.preload = 'auto';
   function dayKey() { return 'dee-le-count-' + lagosDay(); }
   function getCount() { try { return Math.min(DAY_MAX, Number(localStorage.getItem(dayKey()) || 0)); } catch (_) { return 0; } }
@@ -521,7 +567,7 @@
       loadArts(S.songs.slice(0, 60).map(function (s) { return s.song_id; }));
     } catch (e) { S.songs = S.songs || []; toast(safeMsg(e)); }
     P.loading = false;
-    if (S.route === 'earn') paintEarn(true);
+    if (S.route === 'earn') paintEarn(true); else if (S.route === 'discover' || S.route === 'song') paint(true);
     if (Date.now() - P.limitsAt > 60000) {
       P.limitsAt = Date.now();
       soft(SB.rpc('dee_my_limits')).then(function (l) { var m = Number(l && l.listen_max); if (m > 0 && m <= 20) { DAY_MAX = m; if (S.route === 'earn') paintEarn(true); } });
@@ -535,7 +581,7 @@
       if (!res.ok) return;
       var out = await res.json().catch(function () { return {}; }); var map = out.arts || {};
       need.forEach(function (id) { P.art[id] = map[id] || ''; });
-      if (S.route === 'earn') paintEarn(true);
+      if (S.route === 'earn') paintEarn(true); else if (S.route === 'discover' || S.route === 'song') paint(true);
     } catch (_) {}
   }
   function songArt(s, cls) {
@@ -560,8 +606,11 @@
         '<div class="pbar"><div class="prog" style="height:6px"><i id="pbar" style="width:' + pct + '%"></i></div><div class="times"><span id="pt">' + mmss(t) + '</span><span>' + (cur && !P.counted && t < 60 ? '<span id="pleft">' + Math.max(0, Math.ceil(60 - t)) + 's to earn</span>' : mmss(lim)) + '</span></div></div>' +
         '<div class="pctl"><span class="psec"></span><button class="pplay press" data-a="play" aria-label="' + (playing ? 'Pause' : 'Play') + '">' + (playing ? IC.pause : IC.play) + '</button><button class="psec press" data-a="next" aria-label="Next song">' + IC.next + '</button></div>' +
         '<p class="pmsg" id="pmsg">' + esc(P.msg || '') + '</p>' +
+        (cur && VIEWS.songActions ? VIEWS.songActions(cur) : '') +
       '</section>' +
-      '<div class="note">' + IC.signal + '<span>Data saver: only 60 seconds of each song is downloaded. Keep the screen on while you listen.</span></div>' +
+      '<button class="cardrow press" data-go="discover"><span class="qi gold" style="width:44px;height:44px;border-radius:12px">' + IC.search + '</span><span class="grow"><b>Discover new music</b><span class="muted small">Browse, like and comment on songs</span></span>' + IC.chev + '</button>' +
+      '<div class="note">' + IC.signal + '<span>Data saver: only 60 seconds of each song is downloaded. Music plays in the background too; earnings count while Riseroom is open.</span></div>' +
+      (VIEWS.leaderboard ? VIEWS.leaderboard() : '') +
       '<section class="card" style="padding:10px"><h2 style="padding:6px 6px 2px">Up next</h2>' + (S.songs == null ? skel(3) : songs.length ? songs.slice(0, 30).map(function (s) {
         var on = cur && cur.song_id === s.song_id, earned = wasEarned(s.song_id);
         return '<button class="song press' + (on ? ' on' : '') + '" data-pick="' + esc(s.song_id) + '"><span class="art" style="' + songArt(s) + '">' + (P.art[s.song_id] ? '' : esc(initials(s.song_title || s.title))) + '</span><span class="grow"><b class="ellip">' + esc(s.song_title || s.title || 'Song') + '</b><span class="muted small ellip">' + esc(s.artist_name || s.display_name || '') + (s.genre ? ' · ' + esc(s.genre) : '') + '</span></span>' + (earned ? '<span class="tag live">Earned</span>' : on && playing ? '<span class="eqb"><i></i><i></i><i></i></span>' : '<b style="color:var(--gold);font-size:13px">+₦10</b>') + '</button>';
@@ -569,6 +618,7 @@
     html = shell(html);
     if (!force && html === lastHtml) return;
     lastHtml = html; root.innerHTML = html; ready();
+    if (AFTER.earn) AFTER.earn();
   }
   function tickEarn() {
     if (S.route !== 'earn' || !P.song) return;
@@ -597,7 +647,7 @@
     var s = S.songs[i]; if (!s) return;
     var tok = ++playTok;
     try { P.audio.pause(); } catch (_) {}
-    P.song = s; P.idx = i; P.counted = false; P.msg = 'Loading…'; P.full = false;
+    P.song = s; P.idx = i; P.counted = false; P.msg = 'Loading…'; P.full = false; P.vis = 0; P.lastT = 0;
     paintEarn(true);
     try {
       var ss = await SB.auth.getSession(); var token = ss.data.session && ss.data.session.access_token;
@@ -610,7 +660,8 @@
       P.audio.src = out.url;
       P.msg = '';
       for (var k = 0; k < 4; k++) { try { await P.audio.play(); break; } catch (e) { if (tok !== playTok) return; if (k === 3) throw e; await new Promise(function (r) { setTimeout(r, 400); }); } }
-      if ('mediaSession' in navigator) { try { navigator.mediaSession.metadata = new MediaMetadata({ title: s.song_title || 'Riseroom', artist: s.artist_name || 'Riseroom artist', album: 'Riseroom · Listen & Earn' }); } catch (_) {} }
+      if ('mediaSession' in navigator) { try { navigator.mediaSession.metadata = new MediaMetadata({ title: s.song_title || 'Riseroom', artist: s.artist_name || 'Riseroom artist', album: 'Riseroom · Listen & Earn', artwork: P.art[s.song_id] ? [{ src: P.art[s.song_id], sizes: '512x512' }] : [] }); } catch (_) {} }
+      mediaState();
       paintEarn(true);
     } catch (e) { if (tok === playTok) { P.msg = safeMsg(e); paintEarn(true); } }
   }
@@ -620,7 +671,7 @@
     var id = P.song.song_id, r = null;
     try { r = await rpc('dee_record_listen', { p_song_id: id }); } catch (_) { P.msg = 'Could not check your earning right now.'; paintEarn(true); return; }
     var why = r && r.reason;
-    if (r && r.counted) { markEarned(id); setCount(getCount() + 1); P.msg = r.amount_kobo ? 'You earned ' + naira(r.amount_kobo) + '!' : 'You earned for this listen!'; S.loadedAt = 0; loadAll(true); }
+    if (r && r.counted) { markEarned(id); setCount(getCount() + 1); P.msg = r.amount_kobo ? 'You earned ' + naira(r.amount_kobo) + '!' : 'You earned for this listen!'; S.loadedAt = 0; loadAll(true); try { navigator.vibrate && navigator.vibrate([30, 40, 60]); } catch (_) {} if (window.RRFeatures && window.RRFeatures.earned) window.RRFeatures.earned(); }
     else if (why === 'already_listened_today') { markEarned(id); P.msg = 'You already earned from this song today.'; }
     else if (why === 'own_song') P.msg = 'Listening to your own song isn\'t paid.';
     else if (why === 'daily_budget_reached') P.msg = 'Today\'s earning limit is reached. Try again tomorrow.';
@@ -635,18 +686,40 @@
   P.audio.addEventListener('timeupdate', function () {
     if (!P.song) return;
     var t = P.audio.currentTime;
-    if (!P.counted && t >= 60) countListen();
-    if (!P.full && t >= 60 && P.counted) { P.audio.pause(); setTimeout(function () { if (P.song && P.audio.paused) nextSong(); }, 2200); }
+    // Earning counts only seconds listened with Riseroom open (rules: screen open). Music keeps playing in the background.
+    var d = t - P.lastT; P.lastT = t;
+    if (!document.hidden && d > 0 && d < 2) P.vis += d;
+    if (!P.counted && P.vis >= 60) countListen();
+    if (!P.full && t >= 60) {
+      if (P.counted || document.hidden) { P.audio.pause(); if (document.hidden) nextSong(); else setTimeout(function () { if (P.song && P.audio.paused) nextSong(); }, 2200); }
+    }
     tickEarn();
   });
-  P.audio.addEventListener('ended', function () { if (!P.counted && P.audio.currentTime >= 60) countListen(); setTimeout(nextSong, 1500); });
-  P.audio.addEventListener('play', function () { if (S.route === 'earn') paintEarn(true); });
-  P.audio.addEventListener('pause', function () { if (S.route === 'earn') paintEarn(true); });
+  P.audio.addEventListener('ended', function () { if (!P.counted && P.vis >= 60) countListen(); if (document.hidden) nextSong(); else setTimeout(nextSong, 1500); });
+  P.audio.addEventListener('play', function () { mediaState(); if (S.route === 'earn') paintEarn(true); });
+  P.audio.addEventListener('pause', function () { mediaState(); if (S.route === 'earn') paintEarn(true); });
+  // Lock-screen and notification controls (the app's media notification)
+  function mediaState() {
+    try { if (NATIVE && NATIVE.mediaState) NATIVE.mediaState(!!(P.song && !P.audio.paused), P.song ? (P.song.song_title || 'Riseroom') : '', P.song ? (P.song.artist_name || 'Riseroom artist') : '', !!P.song); } catch (_) {}
+  }
+  window.rrMediaAction = function (a) {
+    if (a === 'play') { if (P.song) P.audio.play().catch(function () {}); else togglePlay(); }
+    else if (a === 'pause') P.audio.pause();
+    else if (a === 'next') nextSong();
+    else if (a === 'stop') { stopSong(); mediaState(); if (S.route === 'earn') paintEarn(true); }
+  };
+  if ('mediaSession' in navigator) {
+    try {
+      navigator.mediaSession.setActionHandler('play', function () { window.rrMediaAction('play'); });
+      navigator.mediaSession.setActionHandler('pause', function () { window.rrMediaAction('pause'); });
+      navigator.mediaSession.setActionHandler('nexttrack', function () { window.rrMediaAction('next'); });
+    } catch (_) {}
+  }
   P.audio.addEventListener('error', function () { if (P.song && P.audio.src) { P.msg = 'Could not play this song.'; if (S.route === 'earn') paintEarn(true); } });
-  // A listen only counts with the screen open: pause when the app goes to the background.
+  // Music keeps playing in the background; the earning count waits until Riseroom is open again.
   document.addEventListener('visibilitychange', function () {
-    if (document.hidden) { if (P.song && !P.audio.paused) { P.audio.pause(); P.msg = 'Paused. Keep the app open while you listen.'; } }
-    else if (S.user) { S.loadedAt = 0; loadAll(true); }
+    if (document.hidden) { if (P.song && !P.audio.paused && !P.counted) P.msg = 'Playing in the background. Earning continues when you open Riseroom.'; }
+    else if (S.user) { if (P.msg && /background/.test(P.msg)) P.msg = ''; S.loadedAt = 0; loadAll(true); if (S.route === 'earn') paintEarn(true); }
   });
 
   // ================= Wallet actions =================
@@ -826,6 +899,73 @@
     else if (navigator.share) navigator.share({ title: 'Riseroom', text: text, url: 'https://riseroom.com.ng' }).catch(function () {});
   }
 
+  // ================= Live alerts, like a social app =================
+  var liveCh = null, lastNoteId = null;
+  function liveAlerts() {
+    if (!S.user) return;
+    lastNoteId = S.notes && S.notes[0] ? S.notes[0].id : lastNoteId;
+    try {
+      if (liveCh) SB.removeChannel(liveCh);
+      liveCh = SB.channel('rr-notes-' + S.user.id)
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'dee_artist_notifications', filter: 'auth_user_id=eq.' + S.user.id }, function (p) { gotNote(p && p.new); })
+        .subscribe();
+    } catch (_) {}
+  }
+  function gotNote(n) {
+    if (!n || (lastNoteId && n.id === lastNoteId)) return;
+    lastNoteId = n.id;
+    S.notes = [n].concat((S.notes || []).filter(function (x) { return x.id !== n.id; }));
+    S.unread = (S.unread || 0) + 1;
+    saveCache();
+    if (document.hidden) { try { if (NATIVE && NATIVE.notify) NATIVE.notify(n.title || 'Riseroom', n.message || '', 'https://riseroom.com.ng/app/index.html?tab=alerts'); } catch (_) {} }
+    else banner(n.title || 'Riseroom', n.message || '');
+    if (S.route !== 'earn') paint(true);
+    S.loadedAt = 0; loadAll(true);
+  }
+  // Fallback when live updates aren't switched on for the table: check every 45 seconds.
+  setInterval(async function () {
+    if (!S.user) return;
+    var r = await soft(SB.from('dee_artist_notifications').select('id,title,message,read_at,created_at').eq('auth_user_id', S.user.id).order('created_at', { ascending: false }).limit(1));
+    var n = r && r[0];
+    if (n && lastNoteId && n.id !== lastNoteId && !n.read_at) gotNote(n);
+    else if (n && !lastNoteId) lastNoteId = n.id;
+  }, 45000);
+  function banner(title, body) {
+    var b = document.createElement('button');
+    b.className = 'banner';
+    b.innerHTML = '<span class="bi">' + IC.bell + '</span><span class="grow"><b class="ellip">' + esc(title) + '</b><span class="small ellip">' + esc(body) + '</span></span>';
+    b.onclick = function () { b.remove(); markRead(); go('alerts'); };
+    document.body.appendChild(b);
+    try { navigator.vibrate && navigator.vibrate(25); } catch (_) {}
+    setTimeout(function () { b.classList.add('out'); setTimeout(function () { b.remove(); }, 400); }, 5000);
+  }
+
+  // ================= Pull down to refresh =================
+  (function () {
+    var y0 = null, pulled = 0, ind = null;
+    window.addEventListener('touchstart', function (e) { if (window.scrollY <= 0 && S.user && $('sheet').hidden) { y0 = e.touches[0].clientY; pulled = 0; } else y0 = null; }, { passive: true });
+    window.addEventListener('touchmove', function (e) {
+      if (y0 == null) return;
+      pulled = Math.max(0, e.touches[0].clientY - y0);
+      if (pulled > 10) {
+        if (!ind) { ind = document.createElement('div'); ind.className = 'ptr'; ind.innerHTML = '<span class="spin"></span>'; document.body.appendChild(ind); }
+        var k = Math.min(1, pulled / 90); ind.style.opacity = k; ind.style.transform = 'translate(-50%,' + Math.min(70, pulled / 2) + 'px) rotate(' + (pulled * 3) + 'deg)';
+      }
+    }, { passive: true });
+    window.addEventListener('touchend', async function () {
+      if (y0 == null) return; y0 = null;
+      var el = ind; ind = null;
+      if (pulled > 90 && S.user) {
+        if (el) el.classList.add('go');
+        S.loadedAt = 0; await loadAll(true);
+        if (S.route === 'earn') { S.songs = null; loadSongs(); }
+        if (window.RRFeatures && window.RRFeatures.refresh) window.RRFeatures.refresh(S.route);
+        toast('Up to date');
+      }
+      if (el) { el.style.opacity = 0; setTimeout(function () { el.remove(); }, 300); }
+    });
+  })();
+
   // ================= Push notifications =================
   window.rrNativeEvent = async function (type, data) {
     if (type !== 'pushToken' || !data || !data.token || !S.user) return;
@@ -844,5 +984,15 @@
   // Keep numbers fresh
   setInterval(function () { if (S.user && !document.hidden) { soft(SB.rpc('dee_artist_touch_activity')); loadAll(true); } }, 5 * 60 * 1000);
 
+  window.RRApp = {
+    SB: SB, S: S, IC: IC, LOGO: LOGO, TMARK: TMARK, NATIVE: NATIVE,
+    $: $, esc: esc, naira: naira, amtHtml: amtHtml, safeMsg: safeMsg, when: when, initials: initials, artFor: artFor, short: short,
+    toast: toast, openSheet: openSheet, closeSheet: closeSheet, go: go, paint: paint, head: head, skel: skel, step: step,
+    rpc: rpc, soft: soft, loadAll: loadAll, saveCache: saveCache, ready: ready, balance: balance, statusOf: statusOf,
+    view: function (name, fn, after) { VIEWS[name] = fn; if (after) AFTER[name] = after; },
+    player: { pick: function (id) { if (!S.songs) return; pickSong(id); }, toggle: togglePlay, current: function () { return P.song; }, playing: function () { return !!(P.song && !P.audio.paused); },
+      songs: function () { return S.songs; }, load: loadSongs, art: function (id) { return P.art[id] || ''; }, loadArts: loadArts, earned: wasEarned },
+    state: function () { return S; }
+  };
   start();
 })();

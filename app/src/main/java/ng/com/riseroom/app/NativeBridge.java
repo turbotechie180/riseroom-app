@@ -70,6 +70,20 @@ final class NativeBridge {
         return BuildConfigHelper.versionName(activity);
     }
 
+    /** The page tells the app what is playing, for lock-screen controls and background play. */
+    @JavascriptInterface
+    public void mediaState(boolean playing, String title, String artist, boolean hasSong) {
+        if (!pageIsOurs()) return;
+        MediaService.update(activity.getApplicationContext(), playing, title, artist, hasSong);
+    }
+
+    /** Shows a system notification (used for live alerts while the app is in the background). */
+    @JavascriptInterface
+    public void notify(String title, String body, String url) {
+        if (!pageIsOurs()) return;
+        PushService.show(activity.getApplicationContext(), title == null ? "Riseroom" : title, body == null ? "" : body, url);
+    }
+
     /** Megabytes the app has saved this week by loading from the phone. */
     @JavascriptInterface
     public double savedMB() {
