@@ -1,0 +1,476 @@
+<!doctype html>
+<html lang="en">
+<head><script src="assets/rr-consent.js?v=2"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Riseroom | Artists get heard. Music lovers get paid to listen.</title>
+<meta name="description" content="Riseroom is where new music meets the people who love it. Artists submit songs for review by the DEE RECORDS team and get real listens. Music lovers discover new Nigerian music and earn as they listen.">
+<meta name="robots" content="index,follow">
+<link rel="canonical" href="https://riseroom.com.ng/">
+<meta name="theme-color" content="#060f1f">
+<link rel="icon" href="assets/riseroom-favicon.png">
+<link rel="apple-touch-icon" href="assets/icons/artist-apple-touch-icon.png">
+<link rel="manifest" href="artist-app.webmanifest">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Riseroom">
+<meta property="og:title" content="Riseroom | Artists get heard. Music lovers get paid to listen.">
+<meta property="og:description" content="Where new music meets the people who love it. Powered by DEE RECORDS.">
+<meta property="og:url" content="https://riseroom.com.ng/">
+<meta property="og:image" content="https://riseroom.com.ng/assets/riseroom-og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Riseroom | Artists get heard. Music lovers get paid to listen.">
+<meta name="twitter:description" content="Where new music meets the people who love it. Powered by DEE RECORDS.">
+<meta name="twitter:image" content="https://riseroom.com.ng/assets/riseroom-og.jpg">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@graph":[
+{"@type":"Organization","@id":"https://riseroom.com.ng/#org","name":"Riseroom","url":"https://riseroom.com.ng/","logo":"https://riseroom.com.ng/assets/icons/artist-icon-512.png","email":"riseroom.ng@gmail.com","sameAs":["https://x.com/rise_room1","https://www.instagram.com/rise.room1/"],"parentOrganization":{"@type":"Organization","name":"DEE RECORDS","url":"https://deerecords.com.ng/"}},
+{"@type":"WebSite","@id":"https://riseroom.com.ng/#site","name":"Riseroom","url":"https://riseroom.com.ng/","publisher":{"@id":"https://riseroom.com.ng/#org"}},
+{"@type":"FAQPage","mainEntity":[
+{"@type":"Question","name":"Is Riseroom free to join?","acceptedAnswer":{"@type":"Answer","text":"Yes. Creating a Riseroom account is free. Artists pay ₦1,550 to submit a song for review by the DEE RECORDS team."}},
+{"@type":"Question","name":"How do music lovers earn on Riseroom?","acceptedAnswer":{"@type":"Answer","text":"Listen to approved songs in Listen & Earn. A listen counts when you play at least 60 seconds of a song with the screen open. You can also earn from simple tasks."}},
+{"@type":"Question","name":"How do I get my money?","acceptedAnswer":{"@type":"Answer","text":"Ask to withdraw from your Wallet to your Nigerian bank account. The team approves each withdrawal and sends it to your bank. A ₦50 fee applies."}},
+{"@type":"Question","name":"Who reviews the songs?","acceptedAnswer":{"@type":"Answer","text":"The DEE RECORDS team reviews every song before it goes into Listen & Earn. Distribution to Spotify, Apple Music and other stores is available as a separate service."}},
+{"@type":"Question","name":"How do I pay on Riseroom?","acceptedAnswer":{"@type":"Answer","text":"With TURBO Pay: send a bank transfer to a one-time account number that confirms by itself, or pay by card. Payments go to DEE RECORDS and are processed by Flutterwave."}}
+]}
+]}
+</script>
+<style>
+:root{--bg:#060f1f;--bg2:#0b1a33;--card:#0f2242;--line:rgba(120,170,255,.16);--text:#eef4ff;--muted:#9fb3d1;--blue:#2f72d9;--blue2:#4d9bff;--sky:#9cc8ff;--gold:#e8c66b;--ease:cubic-bezier(.2,.75,.2,1)}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font-family:"Figtree",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;font-size:17px;line-height:1.5;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+a{color:var(--sky)}
+a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var(--sky);outline-offset:3px;border-radius:10px}
+.wrap{max-width:1080px;margin:0 auto;padding:0 22px}
+
+/* header */
+.top{position:sticky;top:0;z-index:20;background:rgba(6,15,31,.72);backdrop-filter:saturate(180%) blur(18px);-webkit-backdrop-filter:saturate(180%) blur(18px);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;justify-content:space-between;height:58px;gap:12px}
+.brand{display:flex;align-items:center;gap:9px;color:var(--text);text-decoration:none;font-weight:700;font-size:18px;letter-spacing:-.01em}
+.brand img{width:30px;height:30px;border-radius:8px}
+.nav{display:flex;align-items:center;gap:8px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:999px;font-weight:600;font-size:15px;text-decoration:none;border:1px solid transparent;white-space:nowrap;transition:transform .2s var(--ease),background .2s}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:var(--blue);color:#fff}
+.btn.primary:hover{background:#3b80ea}
+.btn.ghost{color:var(--text);border-color:var(--line);background:rgba(255,255,255,.04)}
+.btn.big{min-height:54px;padding:0 28px;font-size:17px}
+.nav .link{color:var(--text);text-decoration:none;font-size:15px;padding:10px 8px;min-height:44px;display:inline-flex;align-items:center}
+
+/* hero */
+.hero{position:relative;padding:64px 0 0;text-align:center;overflow:hidden}
+.hero:before{content:"";position:absolute;left:50%;top:28%;width:1100px;height:900px;transform:translateX(-50%);background:radial-gradient(closest-side,rgba(47,114,217,.34),rgba(47,114,217,.08) 55%,transparent);pointer-events:none}
+.hero .wrap{position:relative}
+.kicker{display:inline-flex;align-items:center;gap:8px;margin:0 0 18px;color:var(--gold);font-weight:600;font-size:15px}
+.kicker img{width:18px;height:18px;border-radius:5px}
+h1{font-family:"Bricolage Grotesque",sans-serif;font-size:clamp(44px,8.6vw,96px);line-height:1.02;letter-spacing:-.035em;margin:0 auto 20px;font-weight:800;max-width:12ch}
+h1 .w{display:inline-block;white-space:pre}
+.lead{font-size:clamp(19px,2.3vw,24px);color:var(--muted);margin:0 auto 30px;max-width:32ch;letter-spacing:-.01em}
+.lead b{color:var(--text);font-weight:600}
+.ctas{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+.free{margin:16px 0 0;color:var(--muted);font-size:15px}
+
+/* phone */
+.phone{--pw:280px;position:relative;width:var(--pw);aspect-ratio:9/19.3;border-radius:calc(var(--pw)*.16);background:linear-gradient(160deg,#2b3d5c,#0d1626 40%,#1d2b44);padding:calc(var(--pw)*.032);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.12),0 50px 100px rgba(0,0,0,.6),0 0 120px rgba(77,155,255,.22)}
+.phone:before{content:"";position:absolute;z-index:4;top:calc(var(--pw)*.065);left:50%;width:31%;height:calc(var(--pw)*.088);transform:translateX(-50%);background:#000;border-radius:99px}
+.scr{position:relative;width:100%;height:100%;border-radius:calc(var(--pw)*.13);overflow:hidden;background:linear-gradient(180deg,#0d1f3d,#081428 60%);font-size:calc(var(--pw)*.047);line-height:1.3;text-align:left;color:var(--text)}
+.sb{position:absolute;z-index:3;top:1.25em;left:1.9em;right:1.7em;display:flex;justify-content:space-between;align-items:center;font-size:.8em;font-weight:700}
+.sb i{display:inline-flex;gap:.18em;align-items:flex-end;height:.8em}
+.sb i b{display:block;width:.22em;background:var(--text);border-radius:1px}
+.sb i b:nth-child(1){height:35%}.sb i b:nth-child(2){height:60%}.sb i b:nth-child(3){height:85%}.sb i b:nth-child(4){height:100%}
+.screen{position:absolute;inset:0;padding:3.6em 1.15em 1.2em;display:flex;flex-direction:column;gap:.75em}
+.ab{display:flex;align-items:center;gap:.45em;font-weight:800;font-size:.95em}
+.ab img{width:1.55em;height:1.55em;border-radius:.4em}
+.ab span{margin-left:auto;font-weight:600;font-size:.78em;color:var(--muted)}
+.st{font-size:1.35em;font-weight:800;letter-spacing:-.02em;margin:.1em 0 0}
+.art{position:relative;aspect-ratio:1;border-radius:.9em;background:radial-gradient(circle at 30% 25%,#ffd88a,transparent 45%),radial-gradient(circle at 80% 80%,#4d9bff,transparent 55%),linear-gradient(135deg,#7b3fe4,#1a3f8f);overflow:hidden}
+.art:after{content:"";position:absolute;left:50%;bottom:18%;width:46%;height:42%;transform:translateX(-50%);background:linear-gradient(90deg,rgba(255,255,255,.9) 0 22%,transparent 22% 39%,rgba(255,255,255,.9) 39% 61%,transparent 61% 78%,#ffd76e 78%);clip-path:polygon(0 55%,22% 55%,22% 100%,39% 100%,39% 30%,61% 30%,61% 100%,78% 100%,78% 0,100% 0,100% 100%,0 100%)}
+.art.sm{width:3.2em;flex:none;border-radius:.6em}
+.field{background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:.7em;padding:.55em .75em}
+.field small{display:block;color:var(--muted);font-size:.72em}
+.field b{font-size:.92em}
+.pbtn{margin-top:auto;background:var(--gold);color:#1d1503;border-radius:.85em;padding:.85em;text-align:center;font-weight:800;font-size:.95em}
+.pbtn.blue{background:var(--blue);color:#fff}
+.row{display:flex;gap:.65em;align-items:center;padding:.65em .75em;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:.8em;font-size:.9em}
+.row small{display:block;color:var(--muted);font-size:.8em}
+.ck{width:1.5em;height:1.5em;flex:none;border-radius:50%;background:var(--blue);display:grid;place-items:center;color:#fff;font-size:.8em;font-weight:900}
+.ck.g{background:#2fb371}
+.pill{align-self:flex-start;background:rgba(47,179,113,.16);color:#9ff0c4;border:1px solid rgba(47,179,113,.4);border-radius:99px;padding:.35em .8em;font-weight:700;font-size:.8em}
+.np{display:flex;gap:.7em;align-items:center}
+.np .t b{display:block;font-size:1em}.np .t small{color:var(--muted);font-size:.8em}
+.bar{height:.38em;border-radius:9em;background:rgba(255,255,255,.12);overflow:hidden}
+.bar i{display:block;height:100%;width:70%;border-radius:inherit;background:linear-gradient(90deg,var(--blue2),var(--gold))}
+.times{display:flex;justify-content:space-between;color:var(--muted);font-size:.75em;margin-top:-.3em}
+.ctrl{display:flex;justify-content:center;gap:1.6em;align-items:center;margin:.1em 0}
+.ctrl span{width:1.1em;height:1.1em;border-radius:3px;background:var(--muted);opacity:.6}
+.ctrl b{width:2.7em;height:2.7em;border-radius:50%;background:var(--text);position:relative}
+.ctrl b:before,.ctrl b:after{content:"";position:absolute;top:30%;width:.3em;height:40%;background:var(--bg);border-radius:2px}
+.ctrl b:before{left:37%}.ctrl b:after{right:37%}
+.bal{background:linear-gradient(140deg,#2160c4,#11336b);border-radius:1em;padding:1em 1em 1.1em;position:relative}
+.bal small{color:#cfe0ff;font-size:.78em}
+.bal b{display:block;font-size:2em;letter-spacing:-.03em;margin-top:.1em}
+.bal em{position:absolute;right:.8em;top:.8em;font-style:normal;font-size:.68em;background:rgba(0,0,0,.25);padding:.2em .6em;border-radius:99px;color:#cfe0ff}
+.toast{display:flex;gap:.6em;align-items:center;background:#0f2e2a;border:1px solid rgba(47,179,113,.45);color:#c5f5db;border-radius:.85em;padding:.7em .8em;font-size:.85em;font-weight:600}
+
+/* hero stage */
+.stage{position:relative;height:clamp(440px,118vw,640px);margin-top:46px;perspective:1400px}
+.stage .phone{position:absolute;left:50%;top:0;--pw:min(300px,66vw);transform-origin:50% 0;transform:translateX(-50%)}
+.chip{position:absolute;z-index:5;display:flex;align-items:center;gap:10px;padding:11px 15px;border-radius:16px;background:rgba(15,34,66,.82);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid var(--line);box-shadow:0 18px 40px rgba(0,0,0,.4);font-size:14px;font-weight:600;white-space:nowrap;text-align:left}
+.chip i{width:9px;height:9px;border-radius:50%;background:var(--blue2);flex:none}
+.chip.g i{background:var(--gold)}.chip.ok i{background:#2fb371}
+.chip small{display:block;color:var(--muted);font-weight:500;font-size:12px}
+.c1{left:calc(50% - 270px);top:90px}.c2{right:calc(50% - 280px);top:230px}.c3{left:calc(50% - 250px);top:390px}
+@media (max-width:620px){.c1{left:8px;top:84px}.c2{right:6px;top:236px}.c3{display:none}.chip{font-size:13px;padding:9px 12px}.chip small{font-size:11px}}
+
+/* statement */
+.statement{padding:120px 0 110px}
+.statement p{margin:0;font-family:"Bricolage Grotesque",sans-serif;font-size:clamp(32px,5.4vw,60px);line-height:1.12;letter-spacing:-.025em;font-weight:700;max-width:22ch}
+.statement .sw{transition:color .25s linear}
+
+/* story (pinned) */
+.story{position:relative;height:440vh}
+.pin{position:sticky;top:58px;height:calc(100vh - 58px);height:calc(100svh - 58px);display:flex;align-items:center;overflow:hidden}
+.pin .wrap{width:100%;display:grid;grid-template-columns:1fr auto;gap:56px;align-items:center}
+.story h2{font-size:clamp(17px,1.6vw,19px);color:var(--gold);font-weight:600;letter-spacing:0;margin:0 0 14px}
+.beats{position:relative;min-height:13em}
+.beat{position:absolute;inset:0 0 auto 0}
+.beat h3{font-size:clamp(34px,5vw,58px);line-height:1.04;letter-spacing:-.03em;margin:0 0 14px;font-weight:800}
+.beat p{margin:0;color:var(--muted);font-size:clamp(17px,1.8vw,21px);max-width:30ch}
+.dots{display:flex;gap:6px;margin-top:26px}
+.dots i{height:4px;width:26px;border-radius:9px;background:rgba(255,255,255,.14);overflow:hidden;position:relative}
+.dots i b{position:absolute;inset:0;background:var(--text);transform-origin:0 50%;transform:scaleX(0)}
+.story .phone{--pw:min(300px,calc((100svh - 58px) * .40))}
+.story .screen{opacity:0;transform:scale(.96) translateY(10px);transition:opacity .55s var(--ease),transform .55s var(--ease)}
+.story .screen.on{opacity:1;transform:none}
+.story .screen.on .bar i{animation:fill 6s linear infinite}
+.story .screen.on .toast{animation:pop .6s .35s var(--ease) both}
+.story .screen.on .row{animation:pop .5s var(--ease) both}
+.story .screen.on .row:nth-child(4){animation-delay:.15s}.story .screen.on .row:nth-child(5){animation-delay:.3s}.story .screen.on .row:nth-child(6){animation-delay:.45s}
+@keyframes fill{from{width:8%}to{width:100%}}
+@keyframes pop{from{opacity:0;transform:translateY(.6em) scale(.97)}to{opacity:1;transform:none}}
+@media (max-width:820px){
+  .pin{align-items:flex-start;padding-top:18px}
+  .pin .wrap{grid-template-columns:1fr;gap:16px;justify-items:center;text-align:center}
+  .pin .wrap>div:first-child{width:100%}
+  .beats{min-height:9.6em;width:100%}
+  .beat h3{font-size:clamp(28px,8vw,40px);margin-bottom:8px}
+  .beat p{margin:0 auto;font-size:16px}
+  .story h2{margin-bottom:8px}
+  .dots{justify-content:center;margin-top:12px}
+  .story .phone{--pw:min(260px,calc((100svh - 58px - 265px) * .466))}
+}
+
+/* sections */
+section.std{padding:90px 0}
+h2.big{font-size:clamp(36px,6vw,68px);line-height:1.04;letter-spacing:-.03em;margin:0 0 16px;font-weight:800}
+.sub{color:var(--muted);margin:0 0 36px;max-width:40ch;font-size:clamp(18px,2vw,21px)}
+.center{text-align:center}.center .sub{margin-left:auto;margin-right:auto}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.panel{background:linear-gradient(180deg,var(--card),#0b1a33);border:1px solid var(--line);border-radius:28px;padding:30px}
+.panel h3{margin:0 0 16px;font-size:clamp(24px,2.6vw,30px);line-height:1.12;letter-spacing:-.025em}
+.panel .who{color:var(--gold);font-weight:600;font-size:15px;margin:0 0 10px}
+.panel ul{margin:0;padding:0;list-style:none;display:grid;gap:12px}
+.panel li{display:flex;gap:12px;color:#cdd9ee}
+.panel li:before{content:"";flex:none;width:7px;height:7px;margin-top:10px;border-radius:50%;background:var(--blue2)}
+
+/* turbo pay */
+.payhead{font-size:clamp(44px,9vw,110px);line-height:.98;letter-spacing:-.04em;font-weight:800;margin:0 0 18px;background:linear-gradient(100deg,#fff 20%,var(--sky) 55%,var(--gold) 90%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.charge{max-width:560px;margin:34px auto 0;background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:22px;padding:18px 20px;text-align:left}
+.charge .lbl{display:flex;justify-content:space-between;font-size:15px;color:var(--muted);margin-bottom:10px}
+.charge .lbl b{color:var(--text);font-weight:600}
+.charge .track{height:10px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden}
+.charge .track i{display:block;height:100%;width:100%;border-radius:inherit;background:linear-gradient(90deg,var(--blue),var(--sky),var(--gold));transform-origin:0 50%;transform:scaleX(var(--p,1))}
+.charge .done{margin-top:12px;font-weight:600;color:#9ff0c4;opacity:var(--ok,1);transition:opacity .3s}
+.helpcard{margin-top:22px}
+.helpcard a{font-weight:700;text-decoration:none}
+
+/* faq + band */
+.faq details{background:var(--bg2);border:1px solid var(--line);border-radius:18px;padding:0 20px;margin:0 0 10px}
+.faq summary{cursor:pointer;list-style:none;padding:19px 0;font-weight:600;font-size:18px;display:flex;justify-content:space-between;gap:12px}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary:after{content:"+";color:var(--sky);font-size:24px;line-height:1;font-weight:400}
+.faq details[open] summary:after{content:"–"}
+.faq p{margin:0 0 18px;color:var(--muted)}
+.band{border-radius:32px;padding:64px 26px;text-align:center;background:radial-gradient(ellipse at 50% 0%,rgba(77,155,255,.35),transparent 60%),linear-gradient(180deg,#0f2850,#0a1a35);border:1px solid var(--line)}
+.band img{width:64px;height:64px;border-radius:16px;margin-bottom:18px;box-shadow:0 0 50px rgba(77,155,255,.4)}
+.band p{color:var(--muted);margin:0 0 26px;font-size:19px}
+footer{border-top:1px solid var(--line);padding:30px 0 calc(30px + env(safe-area-inset-bottom));color:var(--muted);font-size:14px}
+footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:16px}
+footer nav{display:flex;flex-wrap:wrap;gap:16px}
+footer a{color:var(--muted);text-decoration:none}footer a:hover{color:var(--text)}
+.pw{color:var(--text);font-weight:600}
+@media (max-width:820px){.two{grid-template-columns:1fr}.hero{padding-top:40px}.nav .link{display:none}section.std{padding:70px 0}.panel{padding:24px;border-radius:24px}}
+
+/* motion (only when JS runs and the person allows motion) */
+html.js:not(.rm) h1 .w{opacity:0;transform:translateY(.45em);filter:blur(6px);animation:rise .9s var(--ease) forwards;animation-delay:calc(var(--i) * 70ms + 80ms)}
+html.js:not(.rm) .hero .fade{opacity:0;animation:fadeup .9s var(--ease) forwards;animation-delay:var(--d,.6s)}
+@keyframes rise{to{opacity:1;transform:none;filter:none}}
+@keyframes fadeup{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+html.js:not(.rm) .rv{opacity:0;transform:translateY(48px) scale(.97);transition:opacity 1s var(--ease),transform 1s var(--ease);transition-delay:var(--d,0s)}
+html.js:not(.rm) .rv.in{opacity:1;transform:none}
+html.js:not(.rm) .statement .sw{color:rgba(238,244,255,.16)}
+html.js:not(.rm) .statement .sw.lit{color:var(--text)}
+html.js:not(.rm) .statement .sw.gold.lit{color:var(--gold)}
+html.js .beat{opacity:0;transform:translateY(24px);transition:opacity .5s var(--ease),transform .5s var(--ease);pointer-events:none}
+html.js .beat.on{opacity:1;transform:none;pointer-events:auto}
+/* no JS or reduced motion: show the story as a plain list */
+html:not(.js) .story,html.rm .story{height:auto}
+html:not(.js) .pin,html.rm .pin{position:static;height:auto;padding:80px 0}
+html:not(.js) .beats,html.rm .beats{min-height:0}
+html:not(.js) .beat,html.rm .beat{position:static;opacity:1;transform:none;margin-bottom:26px}
+html:not(.js) .dots,html.rm .dots{display:none}
+html:not(.js) .story .screen,html.rm .story .screen{display:none}
+html:not(.js) .story .screen.s3,html.rm .story .screen.s3{display:flex;opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Figtree:ital,wght@0,400..800;1,400..600&display=swap"><link rel="stylesheet" href="assets/rr-type.css?v=1"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira:wdth,wght@100..125,400..900&display=swap">
+<link rel="stylesheet" href="assets/rr-turbo-skin.css?v=2">
+</head>
+<body>
+<script>document.documentElement.classList.add('js');try{if(matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('rm')}catch(e){}</script>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="/"><img src="assets/riseroom-logo.png" alt="" width="30" height="30">Riseroom</a>
+    <nav class="nav" aria-label="Account">
+      <a class="link" href="#how">How it works</a>
+      <a class="link" href="/turbo" data-rr-turbo>Help</a>
+      <a class="btn ghost" href="/artist-portal">Sign in</a>
+      <a class="btn primary" href="/artist-portal?join=1">Join free</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="wrap">
+      <p class="kicker fade" style="--d:.05s"><img src="assets/riseroom-favicon.png" alt="" width="18" height="18">by TURBO</p>
+      <h1 id="heroTitle">Where new music meets the people who love it.</h1>
+      <p class="lead fade" style="--d:.75s"><b>Artists get heard.</b> Music lovers get paid to listen.</p>
+      <div class="ctas fade" style="--d:.9s">
+        <a class="btn primary big" href="/artist-portal?join=1">I make music</a>
+        <a class="btn ghost big" href="/artist-portal?join=1">I love music</a>
+      </div>
+      <p class="free fade" style="--d:1s">Free to join. Already have an account? <a href="/artist-portal">Sign in</a></p>
+    </div>
+    <div class="stage fade" style="--d:1.05s" aria-hidden="true">
+      <div class="phone" id="heroPhone">
+        <div class="scr">
+          <div class="sb"><span>10:24</span><i><b></b><b></b><b></b><b></b></i></div>
+          <div class="screen">
+            <div class="ab"><img src="assets/riseroom-logo.png" alt="">Riseroom<span>Listen &amp; Earn</span></div>
+            <div class="art"></div>
+            <div class="np"><div class="t"><b>Midnight in Lagos</b><small>Tolu Ade · Afrobeats</small></div></div>
+            <div class="bar"><i style="width:62%"></i></div>
+            <div class="times"><span>0:37</span><span>Counts at 1:00</span></div>
+            <div class="ctrl"><span></span><b></b><span></span></div>
+          </div>
+        </div>
+      </div>
+      <div class="chip ok c1" data-dx="-1"><i></i><span>Song approved<small>Reviewed by the DEE RECORDS team</small></span></div>
+      <div class="chip g c2" data-dx="1"><i></i><span>Listen counted<small>Added to your wallet</small></span></div>
+      <div class="chip c3" data-dx="-1"><i></i><span>Withdrawal sent<small>Straight to your bank</small></span></div>
+    </div>
+  </section>
+
+  <section class="statement">
+    <div class="wrap">
+      <p id="statement">New music gets lost in the noise. Riseroom gives every approved song a room full of real listeners, and gives every listener a reason to stay.</p>
+    </div>
+  </section>
+
+  <section class="story" id="how" aria-label="How Riseroom works">
+    <div class="pin">
+      <div class="wrap">
+        <div>
+          <h2>How it works</h2>
+          <div class="beats">
+            <div class="beat on" data-i="0"><h3>Put your song in.</h3><p>Create a free account, then submit a song for ₦1,550. Pay in seconds with TURBO Pay.</p></div>
+            <div class="beat" data-i="1"><h3>The team listens first.</h3><p>The DEE RECORDS team reviews every song before it goes live.</p></div>
+            <div class="beat" data-i="2"><h3>Real people press play.</h3><p>Approved songs go into Listen &amp; Earn. A listen counts after 60 seconds with the screen open.</p></div>
+            <div class="beat" data-i="3"><h3>Get heard. Get paid.</h3><p>Artists see real listens and comments. Listeners withdraw their earnings to a Nigerian bank.</p></div>
+          </div>
+          <div class="dots" aria-hidden="true"><i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i></div>
+        </div>
+        <div class="phone" aria-hidden="true">
+          <div class="scr">
+            <div class="sb"><span>10:24</span><i><b></b><b></b><b></b><b></b></i></div>
+            <div class="screen s1 on" data-i="0">
+              <div class="ab"><img src="assets/riseroom-logo.png" alt="">Riseroom<span>Submit</span></div>
+              <div class="st">Submit a song</div>
+              <div class="art" style="width:58%;align-self:center"></div>
+              <div class="field"><small>Song title</small><b>Midnight in Lagos</b></div>
+              <div class="field"><small>Artist name</small><b>Tolu Ade</b></div>
+              <div class="pbtn">Pay ₦1,550 with TURBO Pay</div>
+            </div>
+            <div class="screen s2" data-i="1">
+              <div class="ab"><img src="assets/riseroom-logo.png" alt="">Riseroom<span>My songs</span></div>
+              <div class="np"><div class="art sm"></div><div class="t"><b>Midnight in Lagos</b><small>Tolu Ade</small></div></div>
+              <div class="st" style="font-size:1.05em">Review</div>
+              <div class="row"><span class="ck g">✓</span><span>Submitted<small>Payment confirmed</small></span></div>
+              <div class="row"><span class="ck g">✓</span><span>Reviewed<small>By the DEE RECORDS team</small></span></div>
+              <div class="row"><span class="ck g">✓</span><span>Approved<small>Ready for listeners</small></span></div>
+              <div class="pill">Live in Listen &amp; Earn</div>
+            </div>
+            <div class="screen s3" data-i="2">
+              <div class="ab"><img src="assets/riseroom-logo.png" alt="">Riseroom<span>Listen &amp; Earn</span></div>
+              <div class="art"></div>
+              <div class="np"><div class="t"><b>Midnight in Lagos</b><small>Tolu Ade · Afrobeats</small></div></div>
+              <div class="bar"><i></i></div>
+              <div class="times"><span>Playing</span><span>Counts at 1:00</span></div>
+              <div class="ctrl"><span></span><b></b><span></span></div>
+            </div>
+            <div class="screen s4" data-i="3">
+              <div class="ab"><img src="assets/riseroom-logo.png" alt="">Riseroom<span>Wallet</span></div>
+              <div class="bal"><em>Example</em><small>Wallet balance</small><b>₦2,450.00</b></div>
+              <div class="row"><span class="ck">♪</span><span>Listen counted<small>Midnight in Lagos</small></span></div>
+              <div class="row"><span class="ck">♪</span><span>Listen counted<small>Ọ̀run Rain</small></span></div>
+              <div class="pbtn blue">Withdraw to bank</div>
+              <div class="toast"><span class="ck g">✓</span>Withdrawal sent to your bank</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="std" id="who">
+    <div class="wrap">
+      <div class="center rv">
+        <h2 class="big">One room.<br>Two ways in.</h2>
+        <p class="sub">Riseroom brings independent artists and music lovers together. Each side helps the other rise.</p>
+      </div>
+      <div class="two">
+        <article class="panel rv">
+          <p class="who">For artists</p>
+          <h3>Put your music where people actually listen</h3>
+          <ul>
+            <li>Submit a song for ₦1,550. The DEE RECORDS team reviews every song.</li>
+            <li>Your ₦1,550 pays for a promo campaign: once approved, real listeners are paid to play your song in Listen &amp; Earn.</li>
+            <li>See listens, likes and comments from people who heard your song.</li>
+            <li>Grow further with distribution to Spotify, Apple Music and other stores, playlist pitching and promotion.</li>
+          </ul>
+        </article>
+        <article class="panel rv" style="--d:.12s">
+          <p class="who">For music lovers</p>
+          <h3>Discover new songs and earn as you listen</h3>
+          <ul>
+            <li>Hear new Nigerian and African music before everyone else.</li>
+            <li>Earn for every counted listen in Listen &amp; Earn.</li>
+            <li>Earn more from simple tasks, like sharing posts.</li>
+            <li>Withdraw your earnings to your Nigerian bank account from your Wallet.</li>
+          </ul>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="std center" id="pay">
+    <div class="wrap">
+      <p class="kicker rv">TURBO Pay</p>
+      <h2 class="payhead rv">Pay in seconds.</h2>
+      <p class="sub rv">Every payment on Riseroom uses TURBO Pay. Send a bank transfer to a one-time account number and it confirms by itself, or pay by card. No receipts to upload. Payments go to DEE RECORDS and are processed securely by Flutterwave.</p>
+      <div class="charge rv" id="charge" aria-hidden="true">
+        <div class="lbl"><b>Bank transfer</b><span>Confirming…</span></div>
+        <div class="track"><i></i></div>
+        <div class="done">✓ Payment confirmed</div>
+      </div>
+      <article class="panel helpcard rv" style="text-align:left;max-width:560px;margin-left:auto;margin-right:auto">
+        <p class="who">TURBO help</p>
+        <h3>Questions? Ask TURBO, any time.</h3>
+        <p style="margin:0 0 12px;color:#cdd9ee">TURBO is the Riseroom helper. It answers questions about submitting, Listen &amp; Earn, payments and withdrawals straight away.</p>
+        <a href="/turbo" data-rr-turbo>Ask TURBO</a>
+      </article>
+    </div>
+  </section>
+
+  <section class="std faq" id="faq">
+    <div class="wrap" style="max-width:820px">
+      <h2 class="big rv">Questions</h2>
+      <details><summary>Is Riseroom free to join?</summary><p>Yes. Creating a Riseroom account is free. Artists pay ₦1,550 to submit a song for review by the DEE RECORDS team.</p></details>
+      <details><summary>How do music lovers earn?</summary><p>Listen to approved songs in Listen &amp; Earn. A listen counts when you play at least 60 seconds of a song with the screen open. You can also earn from simple tasks.</p></details>
+      <details><summary>How do I get my money?</summary><p>Ask to withdraw from your Wallet to your Nigerian bank account. The team approves each withdrawal and sends it to your bank. A ₦50 fee applies.</p></details>
+      <details><summary>Who reviews the songs?</summary><p>The DEE RECORDS team reviews every song before it goes into Listen &amp; Earn. Distribution to Spotify, Apple Music and other stores is available as a separate service.</p></details>
+      <details><summary>How do I pay?</summary><p>With TURBO Pay: send a bank transfer to a one-time account number that confirms by itself, or pay by card. Payments go to DEE RECORDS and are processed by Flutterwave.</p></details>
+    </div>
+  </section>
+
+  <section class="std" style="padding-top:20px">
+    <div class="wrap">
+      <div class="band rv">
+        <img src="assets/riseroom-logo.png" alt="" width="64" height="64">
+        <h2 class="big">Your sound deserves a room.</h2>
+        <p>Join free, whether you make music or love it.</p>
+        <a class="btn primary big" href="/artist-portal?join=1">Join Riseroom</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div><span class="pw">Riseroom by TURBO</span>. Services powered by DEE RECORDS, Lagos, Nigeria.<br>&copy; 2026 Riseroom. <a href="mailto:riseroom.ng@gmail.com">riseroom.ng@gmail.com</a></div>
+    <nav aria-label="Footer">
+      <a href="/turbo">TURBO help</a>
+      <a href="/artist-rules">Rules</a>
+      <a href="/privacy">Privacy</a>
+      <a href="/terms">Terms</a>
+      <a href="https://x.com/rise_room1" rel="me noopener" target="_blank">X</a>
+      <a href="https://www.instagram.com/rise.room1/" rel="me noopener" target="_blank">Instagram</a>
+      <a href="https://deerecords.com.ng/">DEE RECORDS</a>
+      <a href="#" data-rr-cookie-settings>Cookie settings</a>
+    </nav>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var root=document.documentElement, RM=root.classList.contains('rm');
+  var clamp=function(v,a,b){return Math.max(a,Math.min(b,v));};
+
+  // Headline: split into words so they can rise in one by one (text stays the same for Google).
+  var h=document.getElementById('heroTitle');
+  if(h&&!RM){var ws=h.textContent.split(' ');h.setAttribute('aria-label',h.textContent);h.innerHTML=ws.map(function(w,i){return '<span class="w" aria-hidden="true" style="--i:'+i+'">'+w+(i<ws.length-1?' ':'')+'</span>';}).join('');}
+
+  // Statement: split into words that light up as you scroll.
+  var st=document.getElementById('statement'), sws=[];
+  if(st&&!RM){var t=st.textContent.split(' ');st.setAttribute('aria-label',st.textContent);st.innerHTML=t.map(function(w){var gold=/^(room|listeners,|stay\.)$/.test(w);return '<span class="sw'+(gold?' gold':'')+'" aria-hidden="true">'+w+'</span>';}).join(' ');sws=[].slice.call(st.querySelectorAll('.sw'));}
+
+  // Reveal blocks once as they come into view.
+  var rv=[].slice.call(document.querySelectorAll('.rv'));
+  if(RM||!('IntersectionObserver' in window)){rv.forEach(function(e){e.classList.add('in');});}
+  else{var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}});},{rootMargin:'0px 0px -12% 0px'});rv.forEach(function(e){io.observe(e);});}
+
+  if(RM) return;
+  var phone=document.getElementById('heroPhone'), chips=[].slice.call(document.querySelectorAll('.stage .chip'));
+  var story=document.getElementById('how'), beats=[].slice.call(story.querySelectorAll('.beat')), screens=[].slice.call(story.querySelectorAll('.screen')), dots=[].slice.call(story.querySelectorAll('.dots b'));
+  var charge=document.getElementById('charge'), cur=-1, ticking=false;
+
+  function frame(){
+    ticking=false;
+    var vh=window.innerHeight, y=window.scrollY;
+    // Hero phone lifts up, straightens and grows as you scroll.
+    var p=clamp(y/(vh*.7),0,1);
+    if(phone) phone.style.transform='translateX(-50%) translateY('+(-p*30)+'px) rotateX('+((1-p)*22)+'deg) scale('+(.9+p*.1)+')';
+    chips.forEach(function(c,i){var dx=+c.getAttribute('data-dx')||1;c.style.transform='translate('+(dx*p*26)+'px,'+(-p*(40+i*22))+'px)';c.style.opacity=String(1-clamp((p-.55)/.45,0,1)*.9);});
+    // Statement words light up.
+    if(sws.length){var r=st.getBoundingClientRect();var q=clamp((vh*.82-r.top)/(r.height+vh*.3),0,1);var n=Math.round(q*sws.length*1.05);sws.forEach(function(w,i){w.classList.toggle('lit',i<n);});}
+    // Pinned story: which step is showing.
+    var sr=story.getBoundingClientRect(), span=sr.height-(vh-58), sp=clamp(-sr.top/span,0,.9999);
+    var idx=Math.floor(sp*4);
+    if(idx!==cur){cur=idx;beats.forEach(function(b,i){b.classList.toggle('on',i===idx);});screens.forEach(function(s,i){s.classList.toggle('on',i===idx);});}
+    dots.forEach(function(d,i){d.style.transform='scaleX('+clamp(sp*4-i,0,1)+')';});
+    // TURBO Pay charge bar fills as it scrolls up the screen.
+    if(charge){var cr=charge.getBoundingClientRect();var cp=clamp((vh*.9-cr.top)/(vh*.45),0,1);charge.style.setProperty('--p',cp.toFixed(3));charge.style.setProperty('--ok',cp>=1?'1':'0');charge.querySelector('.lbl span').textContent=cp>=1?'Done':'Confirming…';}
+  }
+  function onScroll(){if(!ticking){ticking=true;requestAnimationFrame(frame);}}
+  window.addEventListener('scroll',onScroll,{passive:true});
+  window.addEventListener('resize',onScroll);
+  frame();
+})();
+</script>
+<script defer src="assets/rr-turbo-pop.js?v=1"></script>
+<script defer src="assets/turbo-fx.js?v=2"></script>
+</body>
+</html>

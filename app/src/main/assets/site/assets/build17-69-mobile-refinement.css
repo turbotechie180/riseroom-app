@@ -1,0 +1,205 @@
+/* DEE RECORDS Build 17.69 — mobile-first public-site refinement
+   Inspired by the supplied mobile reference; preserves DEE RECORDS content and identity. */
+@media (max-width: 760px) {
+  body.dee-homepage > header:not(.admin-header) {
+    position: fixed !important;
+    top: calc(env(safe-area-inset-top, 0px) + 8px) !important;
+    left: 50% !important;
+    transform: translateX(-50%) !important;
+    z-index: 500 !important;
+    width: calc(100% - 20px) !important;
+    max-width: 720px !important;
+    min-height: 62px !important;
+    margin: 8px auto 0 !important;
+    padding: 8px 11px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 10px !important;
+    border: 1px solid rgba(216,180,90,.30) !important;
+    border-radius: 18px !important;
+    background: rgba(9,15,11,.94) !important;
+    box-shadow: 0 10px 30px rgba(0,0,0,.22), inset 0 1px 0 rgba(255,255,255,.06) !important;
+    -webkit-backdrop-filter: blur(22px) saturate(1.25) !important;
+    backdrop-filter: blur(22px) saturate(1.25) !important;
+  }
+  /* Fixed homepage navigation remains visible while scrolling on mobile.
+     This selector is homepage-only; all other pages retain their own headers. */
+  body.dee-homepage > main {
+    padding-top: 82px !important;
+  }
+  body.dee-homepage > header:not(.admin-header) .brand {
+    min-width: 0 !important;
+    gap: 9px !important;
+  }
+  body.dee-homepage > header:not(.admin-header) .brand img {
+    width: 42px !important;
+    height: 42px !important;
+    max-width: 42px !important;
+    border-radius: 11px !important;
+  }
+  body.dee-homepage > header:not(.admin-header) .brand strong,
+  body.dee-homepage > header:not(.admin-header) .brand span {
+    font-size: 10px !important;
+    letter-spacing: .12em !important;
+    white-space: nowrap !important;
+  }
+  body.dee-homepage > header:not(.admin-header) .brand small {
+    font-size: 8px !important;
+    letter-spacing: .16em !important;
+    margin-top: 2px !important;
+  }
+  body.dee-homepage > header:not(.admin-header) .b17-menu,
+  body.dee-homepage > header:not(.admin-header) .menu,
+  body.dee-homepage > header:not(.admin-header) .menu-toggle {
+    width: 42px !important;
+    height: 42px !important;
+    min-width: 42px !important;
+    border-radius: 13px !important;
+    flex: 0 0 42px !important;
+  }
+  body.dee-homepage > header:not(.admin-header) nav,
+  body.dee-homepage > header:not(.admin-header) .site-nav {
+    position: absolute !important;
+    top: calc(100% + 8px) !important;
+    z-index: 1001 !important;
+    left: 0 !important;
+    right: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    max-height: min(72svh, 560px) !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain !important;
+    padding: 10px !important;
+    gap: 3px !important;
+    border: 1px solid rgba(216,180,90,.28) !important;
+    border-radius: 17px !important;
+    background: rgba(8,13,10,.98) !important;
+    box-shadow: 0 18px 42px rgba(0,0,0,.38) !important;
+  }
+  body.dee-homepage > header:not(.admin-header) nav a,
+  body.dee-homepage > header:not(.admin-header) .site-nav a {
+    min-height: 43px !important;
+    display: flex !important;
+    align-items: center !important;
+    padding: 10px 12px !important;
+    border-radius: 11px !important;
+    font-size: 13px !important;
+    line-height: 1.35 !important;
+    white-space: normal !important;
+  }
+  body.dee-homepage > header:not(.admin-header) nav a:active,
+  body.dee-homepage > header:not(.admin-header) .site-nav a:active {
+    background: rgba(216,180,90,.12) !important;
+  }
+  .wrap, main > .wrap, .container {
+    width: calc(100% - 28px) !important;
+    max-width: 1160px !important;
+  }
+  .hero {
+    min-height: auto !important;
+    padding-top: clamp(42px, 9vw, 64px) !important;
+    padding-bottom: 44px !important;
+  }
+  .section {
+    padding-top: 54px !important;
+    padding-bottom: 54px !important;
+  }
+  .section-head {
+    margin-bottom: 22px !important;
+    gap: 12px !important;
+  }
+  .section-head p, .lead {
+    line-height: 1.72 !important;
+  }
+  .cards, .artist-grid, .release-grid, .services-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 13px !important;
+  }
+  .card, .profile-card, .release-feature, .release-tile,
+  .service-card, .feature-card {
+    border-radius: 19px !important;
+  }
+  .card {
+    min-height: 0 !important;
+    padding: 21px !important;
+  }
+  .card h3 {
+    margin-top: 30px !important;
+    font-size: clamp(19px, 5vw, 23px) !important;
+  }
+  .profile-info { padding: 18px !important; }
+  .actions {
+    gap: 10px !important;
+    margin-top: 22px !important;
+  }
+  .actions .btn, .cta .btn {
+    min-height: 47px !important;
+    padding: 13px 18px !important;
+    justify-content: center !important;
+  }
+  .cta {
+    padding: 25px 20px !important;
+    border-radius: 21px !important;
+    align-items: flex-start !important;
+    flex-direction: column !important;
+    gap: 15px !important;
+  }
+  .foot {
+    align-items: flex-start !important;
+    flex-direction: column !important;
+    gap: 12px !important;
+  }
+  img, video, iframe, table {
+    max-width: 100% !important;
+  }
+  body, main, section, .wrap, .container, .card {
+    min-width: 0 !important;
+  }
+}
+@media (max-width: 390px) {
+  body.dee-homepage > header:not(.admin-header) {
+    width: calc(100% - 16px) !important;
+    padding-inline: 9px !important;
+  }
+  .wrap, main > .wrap, .container {
+    width: calc(100% - 24px) !important;
+  }
+  .section { padding-block: 46px !important; }
+  .card { padding: 18px !important; }
+}
+
+/* Mobile text-flow corrections: visual layout only; no copy or SEO metadata changes. */
+@media (max-width: 760px) {
+  html, body { max-width: 100%; overflow-x: clip; }
+  main, section, article, aside, .wrap, .container, .content,
+  .card, .panel, .form-card, .service-card, .profile-card {
+    min-width: 0;
+    max-width: 100%;
+  }
+  h1, h2, h3, h4, h5, h6, p, li, label, small, .muted, .lead,
+  .section-head, .card p, .card h3 {
+    max-width: 100%;
+    overflow-wrap: break-word;
+    word-break: normal;
+    text-wrap: pretty;
+  }
+  h1 { line-height: 1.08; }
+  h2 { line-height: 1.16; }
+  h3, h4 { line-height: 1.25; }
+  p, li, label { line-height: 1.65; }
+  input, select, textarea, button { max-width: 100%; min-width: 0; }
+  .btn, button, [role="button"] {
+    white-space: normal;
+    overflow-wrap: break-word;
+  }
+  table { display: block; width: 100%; overflow-x: auto; }
+  pre, code { max-width: 100%; overflow-x: auto; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.dee-homepage > header:not(.admin-header), body.dee-homepage > header:not(.admin-header) * {
+    scroll-behavior: auto !important;
+    transition-duration: .01ms !important;
+  }
+}

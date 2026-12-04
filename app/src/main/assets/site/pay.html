@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en" data-brand="riseroom">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Pay Riseroom | TURBO Pay</title>
+<meta name="robots" content="noindex,follow">
+<meta name="description" content="Pay Riseroom by bank transfer or card with TURBO Pay.">
+<meta property="og:title" content="Pay Riseroom">
+<meta property="og:description" content="Pay by bank transfer or card with TURBO Pay. Your receipt comes by email.">
+<meta property="og:image" content="https://riseroom.com.ng/assets/riseroom-logo.png">
+<meta name="theme-color" content="#081833">
+<link rel="icon" href="assets/riseroom-favicon.png">
+<style>
+:root{--bg:#081022;--card:#0e1a30;--line:#22385a;--blue:#4a7be0;--blue2:#9cc8ff;--text:#eef4ff;--muted:#93a6c2}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(120% 60% at 50% 0%,#12254a 0%,var(--bg) 60%);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.5;min-height:100vh}
+a{color:var(--blue2)}
+.top{display:flex;align-items:center;gap:12px;padding:16px 20px;border-bottom:1px solid rgba(255,255,255,.06)}
+.top img{width:40px;height:40px;border-radius:11px}
+.top b{font-size:20px}
+.pl-main{padding:6vh 20px 8vh}
+.pl{max-width:520px;margin:0 auto}
+.pl [hidden]{display:none!important}
+.pl-head{margin:0 0 22px}
+.pl-head h1{margin:0;font-size:clamp(30px,7vw,40px);line-height:1.1;letter-spacing:-.02em}
+.pl-head p{margin:8px 0 0;color:var(--muted);font-size:15px}
+.pl-bill{border:1px solid rgba(74,123,224,.45);border-radius:22px;padding:22px;background:linear-gradient(160deg,rgba(74,123,224,.16),rgba(255,255,255,.02) 60%);margin:0 0 18px}
+.pl-amt{font-size:clamp(44px,13vw,64px);font-weight:900;line-height:1;color:#fff;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.pl-for{margin:10px 0 0;font-size:18px;font-weight:700;overflow-wrap:anywhere}
+.pl-fee{margin:6px 0 0;color:var(--muted);font-size:13px}
+.pl-form{display:grid;gap:14px}
+.pl-form label{display:grid;gap:7px;font-size:14px;font-weight:700}
+.pl-form label span{font-weight:500;color:var(--muted)}
+.pl-form input[type=text],.pl-form input[type=email],.pl-form input[type=tel],.pl-form input[type=number]{width:100%;min-height:52px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--text);padding:0 15px;font-size:16px}
+.pl-form input:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(74,123,224,.25)}
+.pl-naira{position:relative}.pl-naira b{position:absolute;left:15px;top:50%;transform:translateY(-50%);color:var(--blue2);font-size:18px}.pl-naira input{padding-left:36px!important;font-size:20px!important;font-weight:800}
+.pl-agree{display:flex!important;gap:10px!important;align-items:flex-start;font-weight:500!important;color:#c7d3e6}
+.pl-agree input{width:22px;height:22px;flex:none;margin:1px 0 0;accent-color:var(--blue)}
+.pl-go{min-height:58px;border-radius:999px;border:0;background:var(--blue);color:#fff;font-size:18px;font-weight:800;cursor:pointer;width:100%}
+.pl-go[disabled]{opacity:.6;cursor:default}
+.pl-go:focus-visible{outline:3px solid var(--blue2);outline-offset:3px}
+.pl-note{margin:2px 0 0;color:var(--muted);font-size:13px;text-align:center}
+.pl-msg{min-height:20px;font-size:14px;color:var(--blue2)}
+.pl-msg.bad{color:#ffb4a8}
+.foot{text-align:center;color:var(--muted);font-size:12px;padding:0 20px 30px}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira:wdth,wght@100..125,400..900&display=swap">
+<link rel="stylesheet" href="assets/rr-turbo-skin.css?v=2">
+</head>
+<body>
+<header class="top"><a href="/" aria-label="Riseroom home" style="display:flex;align-items:center;gap:12px;color:inherit;text-decoration:none"><img src="assets/riseroom-logo.png" alt="" width="40" height="40"><b>Riseroom</b></a></header>
+<main class="pl-main">
+<div class="pl">
+<div class="pl-head"><h1>Pay Riseroom</h1><p id="plIntro">Pay by bank transfer or card. Your receipt comes by email.</p></div>
+<div class="pl-bill" id="plBill" hidden><div class="pl-amt" id="plAmt"></div><div class="pl-for" id="plFor"></div><div class="pl-fee" id="plFee"></div></div>
+<form class="pl-form" id="plForm" novalidate>
+<label id="plAmountRow" hidden>Amount to pay<div class="pl-naira"><b aria-hidden="true">₦</b><input id="plAmount" type="number" inputmode="numeric" min="150" step="1" placeholder="0" aria-describedby="plAmountHelp"></div><span id="plAmountHelp">Includes the ₦50 service fee. Minimum ₦150.</span></label>
+<label id="plPurposeRow" hidden>What is this payment for?<input id="plPurpose" type="text" maxlength="120" placeholder="For example: song submission, promotion" autocomplete="off"></label>
+<label>Your name<input id="plName" type="text" maxlength="120" autocomplete="name" required></label>
+<label>Email<span>Your receipt is sent here.</span><input id="plEmail" type="email" maxlength="200" autocomplete="email" inputmode="email" required></label>
+<label>WhatsApp number <span>(optional)</span><input id="plPhone" type="tel" maxlength="30" autocomplete="tel" inputmode="tel" placeholder="080..."></label>
+<label class="pl-agree"><input id="plAgree" type="checkbox"> <span>I agree to the Riseroom <a href="/terms" target="_blank" rel="noopener">terms</a>.</span></label>
+<div class="pl-msg" id="plMsg" role="status" aria-live="polite"></div>
+<button class="pl-go" id="plGo" type="submit">Pay</button>
+<p class="pl-note">TURBO Pay, powered by DEE RECORDS. Payments go to DEE RECORDS and are processed by Flutterwave; we never see your card details.</p>
+</form>
+</div>
+</main>
+<footer class="foot">Riseroom by TURBO · Services powered by DEE RECORDS</footer>
+<script>window.TURBO_PAY_RETURN='/pay';</script>
+<script src="assets/supabase-config.js"></script>
+<script defer src="assets/turbo-pay.js?v=9"></script>
+<script defer src="assets/dee-paylink.js?v=3"></script>
+<script defer src="assets/turbo-fx.js?v=2"></script>
+</body>
+</html>

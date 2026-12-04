@@ -1,0 +1,16 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>Riseroom payment</title><script>
+(function(){
+  // Card payments come back here. Send the payer back to the page they paid from (a promote campaign), else to /pay.
+  var q=location.search||'', to='/pay';
+  try{
+    var r=JSON.parse(localStorage.getItem('rr-return-to')||'null'), ref=new URLSearchParams(q).get('tx_ref');
+    if(r&&r.path&&/^\/[A-Za-z0-9_\-\/?=&.]*$/.test(r.path)&&Date.now()-r.t<864e5&&(!ref||!r.ref||r.ref===ref)){
+      location.replace(r.path+(q?(r.path.indexOf('?')>=0?'&':'?')+q.slice(1):''));return;
+    }
+  }catch(e){}
+  location.replace(to+q);
+})();
+</script><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira:wdth,wght@100..125,400..900&display=swap">
+<link rel="stylesheet" href="assets/rr-turbo-skin.css?v=2">
+</head><body style="background:#081022;color:#eef4ff;font-family:system-ui,sans-serif;padding:40px;text-align:center">Checking your payment… <a href="/pay" style="color:#9cc8ff">Continue</a><script defer src="assets/turbo-fx.js?v=2"></script>
+</body></html>

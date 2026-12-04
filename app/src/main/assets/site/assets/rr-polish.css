@@ -1,0 +1,76 @@
+/* Look-only refresh: release page, Listen & Earn, Submit, My submissions, Wallet and Tasks.
+   Nothing here adds, removes or changes what a page does. */
+
+/* ---------- Page headers ---------- */
+.ap-page-head .p-eyebrow{letter-spacing:.14em;font-size:11.5px}
+.ap-page-head .ap-page-title{letter-spacing:-.025em;line-height:1.04}
+.ap-page-head .p-muted{font-size:15.5px;line-height:1.55;max-width:60ch}
+
+/* ---------- Release page ---------- */
+#tab-listen #leRoot.le-detail-open>#leDetail{display:flex!important;flex-direction:column;gap:16px;max-width:560px;width:100%;margin:0 auto;padding:2px 0 28px;background:none!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+#leDetail>*{order:6}
+#leDetail>.ln-dtop{order:0}
+#leDetail>.ln-dcover{order:1}
+#leDetail>.le-dname-small{order:2}
+#leDetail>.le-soc-full{order:3}
+#leDetail>.ln-dcard{order:4}
+#leDetail>.ln-dwave{order:5}
+#leDetail .ln-dtop{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 2px}
+#leDetail .ln-back{min-height:44px;padding:0 18px!important;display:inline-flex;align-items:center;border-radius:999px}
+#leDetail .ln-dshare{width:44px;height:44px;flex:0 0 44px}
+#leDetail .ln-dcover{width:min(80%,330px)!important;margin:6px auto 0!important;box-shadow:0 26px 60px -18px rgba(0,0,0,.75),0 0 0 1px rgba(255,255,255,.07)!important;border:0!important}
+#leDetail .ln-dcover.has-art{border-radius:26px!important}
+#leDetail .le-dname-small{font-size:19px!important;font-weight:700;line-height:1.35;opacity:1!important;margin:2px 16px 0!important;text-align:center;overflow-wrap:anywhere}
+#leDetail .ln-dcard{align-items:center;gap:12px!important;padding:18px 16px!important;border-radius:24px!important;background:rgba(255,255,255,.05)!important;border:1px solid rgba(255,255,255,.09)!important;box-shadow:none!important}
+#leDetail .ln-dpp{justify-content:center;gap:14px!important}
+#leDetail .ln-dtxt{flex:0 0 auto!important}
+#leDetail .ln-dplay{flex:none!important;width:66px!important;height:66px!important;border-radius:50%!important;font-size:22px!important;display:grid;place-items:center;padding:0!important}
+#leDetail #leDLike{min-height:54px;min-width:96px!important;margin-left:0!important;padding:0 22px!important;border-radius:999px!important;font-size:18px!important;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+#leDetail .ln-dearn{width:fit-content;max-width:100%;margin:2px auto 0!important;padding:8px 16px;border-radius:999px;background:rgba(61,220,151,.12);color:#bfeedd!important;font-size:14px!important;font-weight:600;text-align:center}
+#leDetail .le-soc-full{margin:0!important;flex-wrap:wrap;gap:14px!important;align-items:center}
+#leDetail .le-soc-full:not(:empty)::before{content:"Listen on";flex-basis:100%;text-align:center;font-size:12.5px;font-weight:600;color:#9fb0d6;margin-bottom:-4px}
+#leDetail .le-soc-full .le-soc-i{width:54px!important;height:54px!important;background:rgba(255,255,255,.07)!important;box-shadow:0 8px 20px -10px rgba(0,0,0,.6)}
+#leDetail .ln-dwave{margin:0!important;opacity:.75}
+/* Sponsored blocks no longer appear on the release page */
+#releaseAdBlock{display:none!important}
+
+/* ---------- Listen & Earn ---------- */
+#tab-listen .le-hero{border-radius:24px;padding:18px 18px 16px}
+#tab-listen .le-rule{border-radius:18px;padding:14px}
+#tab-listen .le-h{letter-spacing:.06em;font-weight:700;opacity:.8}
+#tab-listen .le-song{border-radius:18px;padding:10px 12px;gap:14px;background:rgba(255,255,255,.045);border-color:rgba(255,255,255,.08)}
+#tab-listen .le-song .le-art{width:58px;height:58px;border-radius:14px}
+#tab-listen .le-song .ln-meta b{font-size:15.5px}
+#tab-listen .le-tag{border-radius:999px;font-weight:700}
+#tab-listen .le-item{margin-bottom:10px}
+#tab-listen #leSort button{min-height:36px;border-radius:999px}
+
+/* ---------- Submit a release ---------- */
+#tab-submit>.p-card{border-radius:24px;border:1px solid rgba(255,255,255,.09);background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.025));box-shadow:0 18px 40px -26px rgba(0,0,0,.7)}
+#tab-submit>.p-card:first-of-type{background:linear-gradient(135deg,rgba(227,189,98,.17),rgba(77,155,255,.07) 70%);border-color:rgba(227,189,98,.38)}
+#tab-submit .p-card h3{font-size:20px;line-height:1.25;letter-spacing:-.01em}
+#tab-submit .p-field label{display:block;font-weight:600;font-size:14px;margin-bottom:6px}
+#tab-submit .p-field input:not([type=checkbox]):not([type=radio]):not([type=file]),#tab-submit .p-field select{min-height:50px;border-radius:14px;border:1px solid rgba(255,255,255,.14);background-color:rgba(0,0,0,.22);font-size:16px;padding:0 14px}
+#tab-submit .p-field textarea{border-radius:14px;border:1px solid rgba(255,255,255,.14);background-color:rgba(0,0,0,.22);font-size:16px;padding:12px 14px}
+#tab-submit .p-field input:focus,#tab-submit .p-field select:focus,#tab-submit .p-field textarea:focus{outline:none;border-color:#e3bd62;box-shadow:0 0 0 3px rgba(227,189,98,.22)}
+#tab-submit .p-field input[type=file]{border-radius:14px;padding:12px;border:1px dashed rgba(227,189,98,.45);background:rgba(227,189,98,.06);width:100%;box-sizing:border-box}
+#tab-submit #submitRelease{min-height:54px;border-radius:16px;font-size:16px;font-weight:800}
+
+/* ---------- My submissions ---------- */
+#tab-releases .p-card{border-radius:24px;border:1px solid rgba(255,255,255,.09);background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.025));box-shadow:0 18px 40px -26px rgba(0,0,0,.7)}
+#tab-releases .p-card h3{font-size:20px;letter-spacing:-.01em}
+#tab-releases .ap-steps{margin-top:18px}
+
+/* ---------- Wallet ---------- */
+#tab-wallet .p-card:not(.dw-hero){border-radius:24px;border:1px solid rgba(255,255,255,.09);background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.025))}
+#tab-wallet .dw-hero{border-radius:26px!important;box-shadow:0 24px 50px -24px rgba(0,0,0,.75)}
+#tab-wallet .dw-amt,#tab-wallet .dw-big{letter-spacing:-.02em}
+#tab-wallet .dw-btn{min-height:50px;border-radius:16px}
+#tab-wallet .dw-stats>*{border-radius:18px}
+#tab-wallet .dw-tabs{border-radius:16px}
+
+/* ---------- Tasks (look only) ---------- */
+#tab-tasks #tasksBody>*{border-radius:22px}
+#tab-tasks #tasksBody ol,#tab-tasks #tasksBody ul{line-height:1.6}
+
+@media (prefers-reduced-motion:reduce){#tab-listen .le-song{transition:none}}

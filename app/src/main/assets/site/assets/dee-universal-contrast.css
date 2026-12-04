@@ -1,0 +1,16 @@
+/* DEE RECORDS Build 17 — universal dark-theme contrast and button readability */
+:root{color-scheme:dark}
+html,body{background-color:#080b09;color:#f4f1e8}
+:where(button,.btn,.button,[role="button"],input[type="submit"],input[type="button"]){font-weight:750!important;line-height:1.25!important;text-shadow:none!important;opacity:1!important;filter:none}
+:where(button,.btn,.button,[role="button"],input[type="submit"],input[type="button"]):not(.secondary):not(.outline):not(.ghost):not(.b17-menu){background:#e8c66d!important;color:#15130c!important;border:1px solid #f2d98e!important}
+:where(button,.btn,.button,[role="button"],input[type="submit"],input[type="button"]).secondary,
+:where(button,.btn,.button,[role="button"]).outline,
+:where(button,.btn,.button,[role="button"]).ghost{background:#111a14!important;color:#f5dfa0!important;border:1px solid #d8b45a!important}
+:where(button,.btn,.button,[role="button"],input[type="submit"],input[type="button"]):disabled{background:#30372f!important;color:#d4d8d1!important;border-color:#687168!important;cursor:not-allowed!important;opacity:1!important}
+:where(a.btn,a.button){display:inline-flex;align-items:center;justify-content:center;text-align:center;text-decoration:none!important;white-space:normal;min-height:44px;padding:12px 18px}
+:where(button,.btn,.button,[role="button"],input[type="submit"]):focus-visible{outline:3px solid #fff0b8!important;outline-offset:3px!important}
+:where(.card,.panel,.notice,.callout,.submission-fee-breakdown){color:#f4f1e8}
+:where(.card,.panel,.notice,.callout) :where(p,span,small,label,li){color:inherit}
+:where(.muted,.hint,.small,.help-text){color:#c0c9c1!important}
+input,select,textarea{background:#111a14!important;color:#f5f2e9!important;border-color:#66766a!important}
+input::placeholder,textarea::placeholder{color:#aeb9b0!important;opacity:1!important}

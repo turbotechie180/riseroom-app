@@ -1,0 +1,32 @@
+/* TURBO chat: the blue DEE design, with message and typing motion. Colours and motion only; the chat logic is unchanged. */
+:root{--tb-bg:#081528;--tb-panel:#102445;--tb-panel2:#0c1d3a;--tb-blue:#4d9bff;--tb-gold:#d8b45a;--tb-text:#e8f0ff;--tb-muted:#9fb3d1;--tb-line:rgba(77,155,255,.28)}
+html,body{background:radial-gradient(ellipse at 15% 0%,rgba(77,155,255,.18),transparent 45%),linear-gradient(180deg,#0b1d38,#081528 60%)!important;color:var(--tb-text)!important}
+.top,header{background:rgba(16,36,69,.85)!important;border-bottom:1px solid var(--tb-line)!important;backdrop-filter:blur(8px)}
+.brandbox,.logo{border-color:var(--tb-blue)!important;box-shadow:0 0 22px -6px rgba(77,155,255,.8)}
+.hud-bg,.ring,.ring.r2,.ring.r3,.spark,.dots{opacity:.35}
+#msgs{scrollbar-width:thin;scrollbar-color:var(--tb-blue) transparent}
+.m{max-width:82%;padding:12px 15px;border-radius:18px;font-size:15px;line-height:1.5;margin:8px 0;word-wrap:break-word}
+.m.bot{background:var(--tb-panel);border:1px solid var(--tb-line);color:var(--tb-text);border-top-left-radius:6px;box-shadow:0 10px 24px -18px rgba(0,0,0,.7)}
+.m.me{margin-left:auto;background:linear-gradient(135deg,#2b6fd6,#1f4fa6);color:#fff;border-top-right-radius:6px;box-shadow:0 10px 24px -14px rgba(77,155,255,.7)}
+.m.bot a{color:var(--tb-gold);text-decoration:underline}
+.m.caret::after{content:"▍";color:var(--tb-blue);animation:tbBlink 1s steps(2,start) infinite;margin-left:2px}
+.dots span{background:var(--tb-blue)!important}
+.chips button,.chips a,.chips .chip{background:var(--tb-panel2)!important;border:1px solid var(--tb-line)!important;color:var(--tb-text)!important;border-radius:99px!important;padding:9px 14px!important;font-weight:600;transition:transform .15s ease,border-color .2s ease}
+.chips button:hover,.chips .chip:hover{border-color:var(--tb-blue)!important}
+.chips button:active,.chips .chip:active{transform:scale(.96)}
+#chatIn{background:var(--tb-panel2)!important;color:var(--tb-text)!important;border:1px solid var(--tb-line)!important;border-radius:99px!important;padding:12px 16px!important;transition:border-color .2s ease,box-shadow .2s ease}
+#chatIn:focus{outline:none;border-color:var(--tb-blue)!important;box-shadow:0 0 0 3px rgba(77,155,255,.18)!important}
+#chatGo{background:var(--tb-blue)!important;color:#fff!important;border:none!important;border-radius:99px!important;padding:12px 18px!important;font-weight:700;box-shadow:0 12px 24px -12px rgba(77,155,255,.9);transition:transform .12s ease,opacity .2s ease}
+#chatGo:active{transform:scale(.95)}
+#chatGo:disabled{opacity:.5}
+@keyframes tbRise{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes tbBlink{to{visibility:hidden}}
+@media (prefers-reduced-motion: no-preference){
+  .m{animation:tbRise .4s cubic-bezier(.2,.8,.2,1) both}
+  .chips button,.chips .chip{animation:tbRise .45s cubic-bezier(.2,.8,.2,1) both}
+  .chips button:nth-child(2),.chips .chip:nth-child(2){animation-delay:.05s}
+  .chips button:nth-child(3),.chips .chip:nth-child(3){animation-delay:.1s}
+  .chips button:nth-child(4),.chips .chip:nth-child(4){animation-delay:.15s}
+  .chips button:nth-child(5),.chips .chip:nth-child(5){animation-delay:.2s}
+  .chips button:nth-child(6),.chips .chip:nth-child(6){animation-delay:.25s}
+}

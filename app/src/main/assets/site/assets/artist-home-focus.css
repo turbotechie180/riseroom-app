@@ -1,0 +1,192 @@
+/* Artist home: quick actions, New releases, Latest submission, Campaign activity, Opportunities and Profile completeness only. Everything else on the home is hidden with CSS, nothing is deleted. Icons are redrawn as gold line icons in round chips. */
+#tab-home.ah-focus > *{display:none!important}
+#tab-home.ah-focus > #ahMid,
+#tab-home.ah-focus > .ap-home-grid,
+#tab-home.ah-focus > #homeAdsBlock{display:block!important}
+#tab-home.ah-focus #ahMid .ah-stats{display:none!important}
+#tab-home.ah-focus .ap-home-grid > .ap-home-col:nth-child(2) > #apCompleteness ~ *{display:none!important}
+#tab-home.ah-focus .ap-home-grid > .ap-home-col:nth-child(2) > :not(#apCompleteness){display:none!important}
+
+/* Quick action chips */
+html body #tab-home .ah-qa{gap:14px 8px!important}
+html body #tab-home .ah-qa button i{font-size:0!important;position:relative;width:58px;height:58px;border-radius:50%!important;display:grid;place-items:center;background:radial-gradient(circle at 30% 25%,rgba(77,155,255,.26),rgba(8,21,40,.92) 70%)!important;border:1.5px solid var(--gold,#4d9bff)!important;box-shadow:0 0 0 4px rgba(77,155,255,.07),0 10px 22px -12px rgba(77,155,255,.7)!important}
+html body #tab-home .ah-qa button i::after{content:"";width:24px;height:24px;background:var(--gold,#4d9bff);-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat}
+html body #tab-home .ah-qa button span:not(.ah-le-badge){font-size:11.5px;font-weight:600}
+html body #tab-home .ah-qa button.ah-le i,html body #tab-home .ah-qa button.ah-dist i{box-shadow:0 0 0 4px rgba(77,155,255,.12),0 10px 22px -12px rgba(77,155,255,.9)!important}
+html body .artist-quick-grid button svg.ic{box-sizing:border-box;width:58px;height:58px;padding:16px;border-radius:50%;border:1.5px solid var(--gold,#4d9bff);background:radial-gradient(circle at 30% 25%,rgba(77,155,255,.26),rgba(8,21,40,.92) 70%);color:var(--gold,#4d9bff);box-shadow:0 10px 22px -12px rgba(77,155,255,.7)}
+html body #tab-home.ah-focus .ah-qa button:nth-child(1) i::after{--ic:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.8%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M12%2016V4M7%209l5-5%205%205M4%2020h16%27%2F%3E%3C%2Fsvg%3E")}
+html body #tab-home.ah-focus .ah-qa button:nth-child(2) i::after{--ic:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.8%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M4%2014v-3a8%208%200%200%201%2016%200v3M4%2014h3v5H4zM17%2014h3v5h-3z%27%2F%3E%3C%2Fsvg%3E")}
+html body #tab-home.ah-focus .ah-qa button:nth-child(3) i::after{--ic:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.8%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M22%202L11%2013M22%202l-7%2020-4-9-9-4z%27%2F%3E%3C%2Fsvg%3E")}
+html body #tab-home.ah-focus .ah-qa button:nth-child(4) i::after{--ic:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.8%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M3%207h15a3%203%200%200%201%203%203v8a2%202%200%200%201-2%202H5a2%202%200%200%201-2-2zM3%207V6a2%202%200%200%201%202-2h11%27%2F%3E%3C%2Fsvg%3E")}
+html body #tab-home.ah-focus .ah-qa button:nth-child(5) i::after{--ic:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.8%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M4%2020V10M10%2020V4M16%2020v-7M22%2020H2%27%2F%3E%3C%2Fsvg%3E")}
+html body #tab-home.ah-focus .ah-qa button:nth-child(6) i::after{--ic:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.8%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M12%203l1.8%205.2L19%2010l-5.2%201.8L12%2017l-1.8-5.2L5%2010l5.2-1.8z%27%2F%3E%3C%2Fsvg%3E")}
+html body #tab-home.ah-focus .ah-qa button:nth-child(7) i::after{--ic:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.8%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M9%2012l2%202%204-4M12%2021a9%209%200%201%201%200-18%209%209%200%200%201%200%2018z%27%2F%3E%3C%2Fsvg%3E")}
+html body #tab-home.ah-focus .ah-qa button:nth-child(8) i::after{--ic:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.8%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M10%2013a5%205%200%200%200%207%200l3-3a5%205%200%200%200-7-7l-1%201M14%2011a5%205%200%200%200-7%200l-3%203a5%205%200%200%200%207%207l1-1%27%2F%3E%3C%2Fsvg%3E")}
+
+/* Greeting line above the quick actions: "Good afternoon, <name>". Moved to the top of the home by a small script in artist-portal.html. */
+#tab-home.ah-focus > #artistHomeWelcome{display:block!important;margin:18px 16px 4px!important;font-size:20px!important;font-weight:700!important;line-height:1.3!important;color:var(--text,#e8f0ff)!important}
+#tab-home.ah-focus > #artistHomeWelcome .ap-name{color:var(--gold,#4d9bff)}
+
+/* Quick action motion: staggered entrance, slow turning ring, gentle icon breathing, tap press and a bouncing badge. Opacity and transform only. Off when reduced motion is requested. */
+@media (prefers-reduced-motion: no-preference){
+  @keyframes ahChipIn{from{opacity:0;transform:translateY(14px) scale(.9)}to{opacity:1;transform:none}}
+  @keyframes ahRing{to{transform:rotate(360deg)}}
+  @keyframes ahBreathe{0%,100%{transform:scale(1)}50%{transform:scale(1.1)}}
+  @keyframes ahGlow{0%,100%{box-shadow:0 0 0 4px rgba(77,155,255,.07),0 10px 22px -12px rgba(77,155,255,.6)}50%{box-shadow:0 0 0 7px rgba(77,155,255,.14),0 14px 28px -10px rgba(77,155,255,.95)}}
+  @keyframes ahBadge{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+  html body #tab-home.ah-focus .ah-qa button{animation:ahChipIn .6s cubic-bezier(.2,.8,.2,1) both!important}
+  html body #tab-home.ah-focus .ah-qa button:nth-child(1){animation-delay:.05s!important}
+  html body #tab-home.ah-focus .ah-qa button:nth-child(2){animation-delay:.1s!important}
+  html body #tab-home.ah-focus .ah-qa button:nth-child(3){animation-delay:.15s!important}
+  html body #tab-home.ah-focus .ah-qa button:nth-child(4){animation-delay:.2s!important}
+  html body #tab-home.ah-focus .ah-qa button:nth-child(5){animation-delay:.25s!important}
+  html body #tab-home.ah-focus .ah-qa button:nth-child(6){animation-delay:.3s!important}
+  html body #tab-home.ah-focus .ah-qa button:nth-child(7){animation-delay:.35s!important}
+  html body #tab-home.ah-focus .ah-qa button:nth-child(8){animation-delay:.4s!important}
+  html body #tab-home.ah-focus .ah-qa button i{transition:transform .2s ease;animation:ahGlow 3.2s ease-in-out infinite}
+  html body #tab-home.ah-focus .ah-qa button i::before{content:"";position:absolute;inset:-6px;border-radius:50%;border:1.5px dashed var(--gold,#4d9bff);opacity:.45;animation:ahRing 16s linear infinite;pointer-events:none}
+  html body #tab-home.ah-focus .ah-qa button i::after{animation:ahBreathe 3.2s ease-in-out infinite}
+  html body #tab-home.ah-focus .ah-qa button:active i{transform:scale(.9)}
+  html body #tab-home.ah-focus .ah-qa button .ah-le-badge{animation:ahBadge 2.4s ease-in-out infinite}
+}
+
+/* Home motion pass: cards and releases rise in, the sponsored banner fades in, and buttons press in on tap. Opacity and transform only. Off when reduced motion is requested. */
+@media (prefers-reduced-motion: no-preference){
+  @keyframes ahRise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+  @keyframes ahFade{from{opacity:0}to{opacity:1}}
+  @keyframes ahShine{from{transform:translateX(-120%)}to{transform:translateX(220%)}}
+  html body #tab-home.ah-focus #homeAdsBlock{animation:ahFade .8s ease .1s both}
+  html body #tab-home.ah-focus .ah-strip-head{animation:ahRise .6s cubic-bezier(.2,.8,.2,1) .15s both}
+  html body #tab-home.ah-focus .ah-strip .rel,
+  html body #tab-home.ah-focus .ah-strip > *{animation:ahRise .6s cubic-bezier(.2,.8,.2,1) .2s both}
+  html body #tab-home.ah-focus .ah-strip > *:nth-child(2){animation-delay:.28s}
+  html body #tab-home.ah-focus .ah-strip > *:nth-child(3){animation-delay:.36s}
+  html body #tab-home.ah-focus .ah-strip > *:nth-child(4){animation-delay:.44s}
+  html body #tab-home.ah-focus #apLatestCard{animation:ahRise .6s cubic-bezier(.2,.8,.2,1) .3s both}
+  html body #tab-home.ah-focus #apRecent{animation:ahRise .6s cubic-bezier(.2,.8,.2,1) .38s both}
+  html body #tab-home.ah-focus .artist-opportunity-card{animation:ahRise .6s cubic-bezier(.2,.8,.2,1) .46s both}
+  html body #tab-home.ah-focus #apCompleteness{animation:ahRise .6s cubic-bezier(.2,.8,.2,1) .54s both}
+  html body #tab-home.ah-focus .artist-opportunity-card{position:relative;overflow:hidden}
+  html body #tab-home.ah-focus .artist-opportunity-card::after{content:"";position:absolute;top:0;bottom:0;left:0;width:40%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.12),transparent);transform:translateX(-120%);animation:ahShine 3.2s ease-in-out 1.2s infinite;pointer-events:none}
+  html body .p-btn:active,
+  html body #tab-home .ah-hero-cta .p-btn:active,
+  html body #tab-home.ah-focus .ah-qa button:active{transform:scale(.97);transition:transform .12s ease}
+  html body .p-btn{transition:transform .2s ease,box-shadow .2s ease}
+  html body #tab-home.ah-focus #homeAdsBlock{min-height:60px}
+}
+
+/* My summary, now inside the portal: styled in the blue design. Scoped to #tab-summary. */
+#tab-summary{padding:18px 16px 40px;max-width:720px;margin:0 auto}
+#tab-summary .wrap{max-width:none;padding:0}
+#tab-summary .top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:16px}
+#tab-summary .eyebrow{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--gold,#4d9bff);font-weight:700}
+#tab-summary h1{margin:4px 0 0;font-size:28px;font-weight:700;color:var(--text,#e8f0ff)}
+#tab-summary .back{font:inherit;font-size:13px;font-weight:700;padding:9px 16px;border-radius:99px;border:1px solid var(--gold,#4d9bff);background:transparent;color:var(--gold,#4d9bff);cursor:pointer}
+#tab-summary h2{margin:22px 0 10px;font-size:17px;font-weight:700;color:var(--text,#e8f0ff);position:relative;display:inline-block}
+#tab-summary h2::after{content:"";display:block;height:2px;width:100%;margin-top:6px;border-radius:2px;background:linear-gradient(90deg,var(--gold,#4d9bff),transparent)}
+#tab-summary h2.sum-h{margin:4px 0 0;font-size:28px;font-weight:700;display:block}
+#tab-summary h2.sum-h::after{display:none}
+#tab-summary .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#tab-summary .cell{background:var(--panel,#102445);border:1px solid var(--line,rgba(77,155,255,.28));border-radius:18px;padding:16px}
+#tab-summary .cell .label,#tab-summary .cell span{font-size:12px;color:var(--muted,#9fb3d1)}
+#tab-summary .cell strong,#tab-summary .cell b{display:block;margin-top:6px;font-size:26px;color:var(--gold,#4d9bff)}
+#tab-summary .msg{font-size:13px;color:var(--muted,#9fb3d1)}
+#tab-summary #sumMiles,#tab-summary #sumSongs{display:grid;gap:10px}
+@media (prefers-reduced-motion: no-preference){
+  #tab-summary .cell{animation:ahRise .6s cubic-bezier(.2,.8,.2,1) both}
+  #tab-summary .grid .cell:nth-child(2){animation-delay:.08s}
+  #tab-summary .grid .cell:nth-child(3){animation-delay:.16s}
+  #tab-summary .grid .cell:nth-child(4){animation-delay:.24s}
+}
+
+/* Releases, Listen & Earn and Community: the same blue design as the home. Scoped to those tabs. */
+#tab-releases,#tab-listen,#tab-community{color:var(--text,#e8f0ff)}
+#tab-releases .p-card,#tab-releases .ap-card,#tab-releases [class*="-card"],
+#tab-listen .p-card,#tab-listen .ap-card,#tab-listen [class*="-card"],
+#tab-community .p-card,#tab-community .ap-card,#tab-community [class*="-card"]{background:var(--panel,#102445);border:1px solid var(--line,rgba(77,155,255,.28));border-radius:18px;box-shadow:0 10px 26px -18px rgba(0,0,0,.6)}
+#tab-releases h2,#tab-listen h2,#tab-community h2,
+#tab-releases h3,#tab-listen h3,#tab-community h3{color:var(--text,#e8f0ff);letter-spacing:-.01em}
+#tab-releases .p-eyebrow,#tab-listen .p-eyebrow,#tab-community .p-eyebrow{color:var(--gold,#4d9bff);letter-spacing:.16em}
+#tab-releases .p-btn.primary,#tab-listen .p-btn.primary,#tab-community .p-btn.primary{background:var(--gold,#4d9bff);border-color:var(--gold,#4d9bff);color:#fff;border-radius:99px;box-shadow:0 10px 22px -12px rgba(77,155,255,.8)}
+#tab-releases .p-btn,#tab-listen .p-btn,#tab-community .p-btn{border-radius:99px}
+#tab-releases img,#tab-listen img,#tab-community img{border-radius:12px}
+@media (prefers-reduced-motion: no-preference){
+  #tab-releases .p-card,#tab-releases .ap-card,#tab-listen .p-card,#tab-listen .ap-card,#tab-community .p-card,#tab-community .ap-card{animation:ahRise .5s cubic-bezier(.2,.8,.2,1) both}
+}
+
+/* Wallet: the same blue design as the home. Scoped to #tab-wallet. */
+#tab-wallet{color:var(--text,#e8f0ff)}
+#tab-wallet .p-card,#tab-wallet .ap-card,#tab-wallet [class*="-card"],#tab-wallet [class*="wallet"]{background:var(--panel,#102445);border:1px solid var(--line,rgba(77,155,255,.28));border-radius:18px;box-shadow:0 10px 26px -18px rgba(0,0,0,.6)}
+#tab-wallet h2,#tab-wallet h3{color:var(--text,#e8f0ff)}
+#tab-wallet .p-eyebrow{color:var(--gold,#4d9bff);letter-spacing:.16em}
+#tab-wallet .p-btn.primary{background:var(--gold,#4d9bff);border-color:var(--gold,#4d9bff);color:#fff;border-radius:99px;box-shadow:0 10px 22px -12px rgba(77,155,255,.8)}
+#tab-wallet .p-btn{border-radius:99px}
+@media (prefers-reduced-motion: no-preference){
+  #tab-wallet .p-card,#tab-wallet .ap-card{animation:ahRise .5s cubic-bezier(.2,.8,.2,1) both}
+}
+
+/* Artist sign-in: the same blue design. Scoped to #authArea. Only colours, shapes and spacing change; the form and its behaviour are untouched. */
+#authArea .ap-auth-card,#authArea.p-card{background:var(--panel,#102445)!important;border:1px solid var(--line,rgba(77,155,255,.28))!important;border-radius:22px!important;box-shadow:0 18px 40px -24px rgba(0,0,0,.7)!important;color:var(--text,#e8f0ff)}
+#authArea .ap-auth-head h2,#authArea .ap-auth-head h3,#authArea h2,#authArea h3{color:var(--text,#e8f0ff)}
+#authArea .ap-seg{background:var(--panel2,#0c1d3a);border:1px solid var(--line,rgba(77,155,255,.28));border-radius:99px;padding:4px}
+#authArea .p-tab{border-radius:99px;color:var(--muted,#9fb3d1)}
+#authArea .p-tab[aria-selected="true"],#authArea .p-tab.active,#authArea .p-tab.on{background:var(--gold,#4d9bff);color:#fff}
+#authArea input,#authArea select,#authArea textarea{background:var(--panel2,#0c1d3a)!important;color:var(--text,#e8f0ff)!important;border:1px solid var(--line,rgba(77,155,255,.28))!important;border-radius:14px!important}
+#authArea input:focus{outline:none;border-color:var(--gold,#4d9bff)!important;box-shadow:0 0 0 3px rgba(77,155,255,.18)}
+#authArea .p-btn.primary,#authArea button[type="submit"]{background:var(--gold,#4d9bff)!important;border-color:var(--gold,#4d9bff)!important;color:#fff!important;border-radius:99px!important;box-shadow:0 12px 24px -14px rgba(77,155,255,.9)}
+#authArea .p-btn:not(.primary){border-radius:99px!important}
+#authArea .ap-or{color:var(--muted,#9fb3d1)}
+@media (prefers-reduced-motion: no-preference){
+  #authArea .ap-auth-card{animation:ahRise .6s cubic-bezier(.2,.8,.2,1) both}
+}
+
+/* Sign-in animations: a soft glow behind the card, fields that lift when focused, and buttons that press in on tap. Visual only; off when reduced motion is requested. */
+@media (prefers-reduced-motion: no-preference){
+  @keyframes authGlow{0%,100%{opacity:.35;transform:scale(1)}50%{opacity:.7;transform:scale(1.06)}}
+  @keyframes authField{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+  #authArea{position:relative}
+  #authArea::before{content:"";position:absolute;width:320px;height:320px;border-radius:50%;background:radial-gradient(circle,rgba(77,155,255,.28),transparent 70%);top:-80px;left:50%;margin-left:-160px;pointer-events:none;z-index:0;animation:authGlow 6s ease-in-out infinite}
+  #authArea .ap-auth-card{position:relative;z-index:1}
+  #authArea .p-field{animation:authField .5s cubic-bezier(.2,.8,.2,1) both}
+  #authArea .p-field:nth-of-type(2){animation-delay:.08s}
+  #authArea .p-field:nth-of-type(3){animation-delay:.16s}
+  #authArea .p-field:nth-of-type(4){animation-delay:.24s}
+  #authArea input{transition:border-color .2s ease,box-shadow .2s ease,transform .2s ease}
+  #authArea input:focus{transform:translateY(-1px)}
+  #authArea .p-btn{transition:transform .15s ease,box-shadow .2s ease}
+  #authArea .p-btn:active{transform:scale(.97)}
+  #authArea .p-tab{transition:background .25s ease,color .25s ease}
+}
+
+/* Release page: the like button is blue. Outline when not liked, filled blue with a soft pulse when liked. Colours only; the like action is unchanged. */
+html body #leDLike{border:1.5px solid var(--gold,#4d9bff)!important;background:rgba(77,155,255,.14)!important;color:var(--text,#e8f0ff)!important;box-shadow:0 10px 22px -14px rgba(77,155,255,.8)}
+html body #leDLike[data-liked="1"]{background:var(--gold,#4d9bff)!important;border-color:var(--gold,#4d9bff)!important;color:#fff!important}
+@media (prefers-reduced-motion: no-preference){
+  @keyframes ahLikePulse{0%,100%{box-shadow:0 0 0 0 rgba(77,155,255,.5)}60%{box-shadow:0 0 0 10px rgba(77,155,255,0)}}
+  html body #leDLike[data-liked="1"]{animation:ahLikePulse 1.8s ease-out 1}
+}
+
+/* Listen & Earn: more of the blue design. Song rows, tags, sort, the earn summary and the rules panel. Colours, shapes and motion only. */
+#tab-listen .le-item,#tab-listen .ln-row,#tab-listen .le-row,#tab-listen .le-track{background:var(--panel,#102445);border:1px solid var(--line,rgba(77,155,255,.28));border-radius:16px;box-shadow:0 8px 20px -16px rgba(0,0,0,.7);transition:transform .2s ease,border-color .2s ease}
+#tab-listen .le-item:active,#tab-listen .ln-row:active,#tab-listen .le-row:active{transform:scale(.985)}
+#tab-listen .le-item:hover,#tab-listen .ln-row:hover{border-color:var(--gold,#4d9bff)}
+#tab-listen .le-tag,#tab-listen .le-new,#tab-listen .le-mine-tag{background:rgba(77,155,255,.16);color:var(--gold,#4d9bff);border:1px solid rgba(77,155,255,.45);border-radius:99px;font-weight:700}
+#tab-listen .le-tag.off{background:transparent;color:var(--muted,#9fb3d1);border-color:var(--line,rgba(77,155,255,.28))}
+#tab-listen .le-tag.promo,#tab-listen .le-promo-fire{background:var(--gold2,#d8b45a);color:#1a1205;border-color:transparent}
+#tab-listen .le-sort,#tab-listen .le-more{border-radius:99px;border:1px solid var(--gold,#4d9bff);background:transparent;color:var(--gold,#4d9bff);font-weight:700}
+#tab-listen .le-state,#tab-listen .le-sum,#tab-listen .le-rules{background:var(--panel2,#0c1d3a);border:1px solid var(--line,rgba(77,155,255,.28));border-radius:16px;color:var(--text,#e8f0ff)}
+#tab-listen .le-rank{color:var(--gold,#4d9bff);font-weight:800}
+#tab-listen .le-ini{background:linear-gradient(135deg,#2b6fd6,#0b2a5c);color:#fff;border-radius:12px}
+#tab-listen .le-h,#tab-listen .ln-dtop-t{color:var(--text,#e8f0ff)}
+#tab-listen .ln-dplay,#tab-listen .le-play{background:var(--gold,#4d9bff)!important;color:#fff!important;border-color:transparent!important;box-shadow:0 12px 26px -12px rgba(77,155,255,.9)}
+#tab-listen .ln-dshare{border-radius:99px;border:1px solid var(--gold,#4d9bff);color:var(--gold,#4d9bff);background:transparent}
+#tab-listen .ln-chev{color:var(--gold,#4d9bff)}
+#tab-listen .le-soc-i{color:var(--gold,#4d9bff)}
+@media (prefers-reduced-motion: no-preference){
+  #tab-listen .le-item,#tab-listen .ln-row,#tab-listen .le-row{animation:ahRise .5s cubic-bezier(.2,.8,.2,1) both}
+  #tab-listen .le-item:nth-child(2),#tab-listen .ln-row:nth-child(2),#tab-listen .le-row:nth-child(2){animation-delay:.05s}
+  #tab-listen .le-item:nth-child(3),#tab-listen .ln-row:nth-child(3),#tab-listen .le-row:nth-child(3){animation-delay:.1s}
+  #tab-listen .le-item:nth-child(4),#tab-listen .ln-row:nth-child(4),#tab-listen .le-row:nth-child(4){animation-delay:.15s}
+  #tab-listen .le-item:nth-child(5),#tab-listen .ln-row:nth-child(5),#tab-listen .le-row:nth-child(5){animation-delay:.2s}
+  #tab-listen .ln-dplay:active,#tab-listen .le-play:active,#tab-listen .ln-dshare:active{transform:scale(.94);transition:transform .12s ease}
+}

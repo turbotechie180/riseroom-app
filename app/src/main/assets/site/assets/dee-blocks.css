@@ -1,0 +1,20 @@
+.dee-sponsor{padding:10px 0 !important}
+.dee-sponsor-card{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:16px 20px;border:1px dashed rgba(216,180,90,.45);border-radius:20px;background:linear-gradient(120deg,rgba(216,180,90,.08),rgba(15,38,25,.6));text-decoration:none;color:inherit;transition:transform .3s ease,border-color .3s ease,box-shadow .3s ease}
+.dee-sponsor-card:hover{transform:translateY(-3px);border-color:#d8b45a;box-shadow:0 14px 38px rgba(0,0,0,.35)}
+.dee-sponsor-card img{width:64px;height:64px;border-radius:14px;object-fit:cover}
+.dee-sp-tag{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:#d8b45a;border:1px solid rgba(216,180,90,.4);padding:4px 9px;border-radius:99px}
+.dee-sp-body{display:grid;gap:3px;flex:1;min-width:200px}.dee-sp-body strong{font-size:17px;color:#f4f1e8}.dee-sp-body span{color:#b9c3b9;font-size:14px;line-height:1.5}
+.dee-sp-btn{font-weight:700;color:#d8b45a;font-size:14px}
+.dee-testi{padding:clamp(30px,5vw,60px) 0}
+.dee-testi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:18px;margin-top:18px}
+.dee-testi-card{margin:0;padding:22px}
+.dee-testi-card blockquote{margin:0 0 14px;line-height:1.7;color:#e6ebe4}
+.dee-testi-card figcaption{display:grid;gap:2px}.dee-testi-card figcaption span{color:#9fb0a2;font-size:13px}
+.ap-donate{display:flex;align-items:center;gap:10px;margin:8px 10px;padding:11px 14px;border-radius:14px;border:1px solid rgba(216,180,90,.4);color:#d8b45a;text-decoration:none;font-weight:700;font-size:14px;transition:background .25s ease,transform .25s ease}
+.ap-donate:hover{background:rgba(216,180,90,.12);transform:translateX(3px)}
+.dee-cd{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0;max-width:340px}
+.dee-cd div{border:1px solid rgba(216,180,90,.35);border-radius:12px;padding:10px 4px;text-align:center;background:rgba(216,180,90,.07)}
+.dee-cd b{display:block;font-size:22px;color:#f4f1e8;font-variant-numeric:tabular-nums}.dee-cd span{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#d8b45a}
+.dee-cd.soon div{border-color:#d8b45a;box-shadow:0 0 18px rgba(216,180,90,.25);animation:deeSoon 2s ease-in-out infinite alternate}
+@keyframes deeSoon{to{box-shadow:0 0 26px rgba(216,180,90,.5)}}
+@media(prefers-reduced-motion:reduce){.dee-cd.soon div{animation:none}}

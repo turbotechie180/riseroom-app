@@ -1,0 +1,11 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "ng.com.deerecords.twa",
+        "sha256_cert_fingerprints": [
+          "39:B1:78:AC:D2:ED:F0:6E:5F:CC:82:81:3B:88:49:E2:78:27:D3:B5:DF:91:5D:EF:6D:F4:5B:D8:44:F3:4B:B6",
+          "EE:CE:8A:B7:D6:28:80:E3:44:2C:C4:8C:60:FA:4C:28:03:F1:92:4B:FB:E3:DE:D8:14:8F:17:DE:69:91:C4:26"
+        ]
+      }
+    }]

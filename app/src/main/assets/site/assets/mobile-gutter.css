@@ -1,0 +1,6 @@
+/* Phone side gutters for the public pages: footer text and full-width cards. */
+.b17-legal-footer{padding-left:clamp(18px,3vw,34px)!important;padding-right:clamp(18px,3vw,34px)!important}
+@media (max-width:700px){
+  .wrap.card{margin-left:16px!important;margin-right:16px!important}
+  footer{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+}

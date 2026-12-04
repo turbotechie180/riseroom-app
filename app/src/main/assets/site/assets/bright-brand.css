@@ -1,0 +1,25 @@
+/* DEE RECORDS Build 17 — premium dark-only visitor and admin identity. */
+:root{color-scheme:dark!important;--bg:#070a08!important;--panel:#101712!important;--panel2:#151f18!important;--fg:#f5f1e7!important;--text:#f5f1e7!important;--cream:#f5f1e7!important;--muted:#aeb8ae!important;--line:rgba(220,184,91,.24)!important;--gold:#e1bd65!important;--gold2:#f0d58e!important;--green:#238653!important;--mint:#46b879!important;--header:rgba(8,13,10,.94)!important;--surface:#101712!important;--dee-brand-bg:#070a08!important;--dee-brand-panel:#101712!important;--dee-brand-fg:#f5f1e7!important;--dee-brand-muted:#aeb8ae!important;--dee-brand-line:rgba(220,184,91,.24)!important;--dee-brand-green:#238653!important;--dee-brand-accent:#e1bd65!important}
+html,html[data-theme="light"],html[data-mode="light"],body{color-scheme:dark!important;background:#070a08!important;color:#f5f1e7!important}
+body{background-image:radial-gradient(ellipse at 12% 7%,rgba(28,126,73,.23),transparent 39%),radial-gradient(ellipse at 88% 15%,rgba(210,165,66,.13),transparent 34%),radial-gradient(ellipse at 50% 100%,rgba(17,82,49,.16),transparent 45%),linear-gradient(180deg,#070a08 0%,#0a100c 52%,#070a08 100%)!important}
+header,.top,.header,.mobile-head,.admin-top{background:rgba(8,13,10,.94)!important;color:#f5f1e7!important;border-color:rgba(220,184,91,.25)!important;box-shadow:0 8px 30px rgba(0,0,0,.32),0 1px 0 rgba(220,184,91,.08)!important;backdrop-filter:blur(16px)!important}
+nav,.site-nav,.admin-nav,.admin-sidebar,.admin-side,.drawer-panel{background:#0d1510!important;color:#f5f1e7!important;border-color:rgba(220,184,91,.22)!important}
+nav a,.site-nav a,.admin-nav a,.admin-sidebar a,.admin-side a{color:#e7d6a8!important}
+main,section,article,.wrap,.container{color:#f5f1e7}
+.card,.panel,.service-card,.feature-card,.stat-card,.release,.release-feature,.release-tile,.release-highlight,.admin-section,.admin-card,.admin-panel,.dashboard-card,.drawer-panel,.modal,.modal-content,.fee-breakdown,.demo-card,.newsletter-composer,.cta,.donation-card,.profile-card,.pitch-total-card,.theme-admin-preview{background:linear-gradient(145deg,rgba(19,30,22,.98),rgba(10,17,12,.98))!important;color:#f5f1e7!important;border:1px solid rgba(220,184,91,.22)!important;box-shadow:0 16px 42px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.035)!important}
+h1,h2,h3,h4,h5,h6,p,li,label,strong,small,summary,dt,dd,span,div{color:inherit}
+body,.lead,.muted,.hint,.small,.section-note,.story-copy p,.card p,.release-tile p,.profile-card p{color:#aeb8ae!important}
+h1 em,.hero h1 em,.accent,.accent-text,.gold-text{color:#e1bd65!important;text-shadow:0 0 22px rgba(225,189,101,.18)!important}
+.eyebrow,.kicker,.meta,.num,.arrow,.brand small,.foot strong{color:#e1bd65!important}
+.btn.gold,.btn.primary,button.primary,.primary-button{background:linear-gradient(135deg,#f0d58e,#bd8b35)!important;color:#17130a!important;border:1px solid #d6ae58!important;box-shadow:0 8px 24px rgba(205,158,64,.20)!important}
+.btn.glass,.btn:not(.gold):not(.primary){background:rgba(255,255,255,.045)!important;color:#e8d8ad!important;border:1px solid rgba(220,184,91,.34)!important}
+input,select,textarea{background:#0c140e!important;color:#f5f1e7!important;border:1px solid rgba(220,184,91,.34)!important}
+input::placeholder,textarea::placeholder{color:#89968c!important;opacity:1}
+footer{background:#080d09!important;color:#aeb8ae!important;border-color:rgba(220,184,91,.18)!important}
+.brand,.brand strong,.admin-brand,.admin-brand strong{color:#f5f1e7!important}.brand img,.admin-brand img{filter:none!important;-webkit-filter:none!important}
+.release-highlight,.release-feature,.cta,.story-mark{background:linear-gradient(135deg,rgba(25,45,30,.98),rgba(13,22,16,.98))!important}
+.profile-art{background:linear-gradient(145deg,#14251a,#1c2b20)!important;color:#e1bd65!important}
+#stars,#dee-stars,canvas#stars,canvas#dee-stars{opacity:.55!important;mix-blend-mode:screen!important;pointer-events:none!important}
+#dee-theme-preview-banner{background:linear-gradient(110deg,#f0d58e,#bd8b35)!important;color:#17130a!important}
+/* Dark mode is fixed: no visitor-facing light/dark switch. */
+.theme-toggle,.mode-toggle,.b17-appearance-toggle,[data-dee-theme-toggle],[data-theme-toggle],[data-mode-toggle],#appearanceToggle,button[aria-label*="dark mode" i],button[aria-label*="light mode" i]{display:none!important}

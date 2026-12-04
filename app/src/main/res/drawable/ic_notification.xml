@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- White status-bar icon: the Riseroom bars -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M5,13h3.2v6H5zM10.4,9h3.2v10h-3.2zM15.8,5H19v14h-3.2zM3,20h18v1.6H3z" />
+</vector>

@@ -1,0 +1,59 @@
+/* DEE RECORDS Build 17.86 — compact public-page vertical rhythm.
+   Visual-only overrides. This file is linked only by public-facing pages. */
+body:not(.admin-layout) main > section.hero,
+body:not(.admin-layout) main > section.page-hero,
+body:not(.admin-layout) main > section.hero-section {
+  min-height: 0 !important;
+  padding: clamp(30px, 4.5vw, 54px) 0 !important;
+}
+body:not(.admin-layout) main > section:not(.hero):not(.page-hero):not(.hero-section),
+body:not(.admin-layout) main > section.section:not(.hero):not(.page-hero):not(.hero-section) {
+  padding-top: clamp(24px, 3.8vw, 42px) !important;
+  padding-bottom: clamp(24px, 3.8vw, 42px) !important;
+}
+body:not(.admin-layout) main > section > .wrap > :first-child,
+body:not(.admin-layout) main > section > .container > :first-child {
+  margin-top: 0 !important;
+}
+body:not(.admin-layout) main > section h2 {
+  margin-bottom: clamp(12px, 1.8vw, 20px) !important;
+}
+body:not(.admin-layout) main > section .section-head {
+  margin-bottom: clamp(12px, 1.8vw, 20px) !important;
+}
+body:not(.admin-layout) main > section .grid,
+body:not(.admin-layout) main > section .cards,
+body:not(.admin-layout) main > section .artist-grid,
+body:not(.admin-layout) main > section .release-grid,
+body:not(.admin-layout) main > section .services-grid {
+  row-gap: clamp(12px, 1.8vw, 20px) !important;
+}
+@media (max-width: 760px) {
+  body:not(.admin-layout) main > section.hero,
+  body:not(.admin-layout) main > section.page-hero,
+  body:not(.admin-layout) main > section.hero-section {
+    padding: 25px 0 24px !important;
+  }
+  body:not(.admin-layout) main > section:not(.hero):not(.page-hero):not(.hero-section),
+  body:not(.admin-layout) main > section.section:not(.hero):not(.page-hero):not(.hero-section) {
+    padding-top: 21px !important;
+    padding-bottom: 23px !important;
+  }
+  body:not(.admin-layout) main > section h2 { margin-bottom: 12px !important; }
+  body:not(.admin-layout) main > section .card,
+  body:not(.admin-layout) main > section .service-card,
+  body:not(.admin-layout) main > section .profile-card,
+  body:not(.admin-layout) main > section .feature-card {
+    padding: 17px !important;
+  }
+}
+@media (max-width: 390px) {
+  body:not(.admin-layout) main > section.hero,
+  body:not(.admin-layout) main > section.page-hero,
+  body:not(.admin-layout) main > section.hero-section { padding: 21px 0 20px !important; }
+  body:not(.admin-layout) main > section:not(.hero):not(.page-hero):not(.hero-section),
+  body:not(.admin-layout) main > section.section:not(.hero):not(.page-hero):not(.hero-section) {
+    padding-top: 18px !important;
+    padding-bottom: 20px !important;
+  }
+}

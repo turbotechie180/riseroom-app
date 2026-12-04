@@ -1,0 +1,96 @@
+/* Build 17.32: appearance surfaces always follow the selected mode. */
+html[data-theme="dark"],html[data-mode="dark"]{color-scheme:dark;--b17-bg:#070a08;--b17-panel:rgba(15,21,17,.92);--b17-fg:#f4f1e8;--b17-muted:#a9b2aa;--b17-line:rgba(216,180,90,.22);--b17-header:rgba(7,10,8,.94);--bg:#030604;--panel:#101711;--fg:#f4f1e8;--muted:#a9b2aa;--line:rgba(216,180,90,.22)}
+html[data-theme="light"],html[data-mode="light"]{color-scheme:light;--b17-bg:#f3f1e9;--b17-panel:#fffdf7;--b17-fg:#172019;--b17-muted:#59645b;--b17-line:rgba(128,96,25,.24);--b17-header:rgba(250,249,243,.97);--bg:#f3f1e9;--panel:#fffdf7;--fg:#172019;--muted:#59645b;--line:rgba(128,96,25,.24)}
+html[data-theme="light"] body,html[data-mode="light"] body{background:#f3f1e9!important;background-color:#f3f1e9!important;color:#172019!important}
+html[data-theme="light"] body :is(h1,h2,h3,h4,h5,h6,p,li,label,strong,small,summary,dt,dd),html[data-mode="light"] body :is(h1,h2,h3,h4,h5,h6,p,li,label,strong,small,summary,dt,dd){color:inherit}
+html[data-theme="light"] :is(header,.top,.mobile-head,nav,.site-nav,.card,.panel,.release,.service-card,.feature-card,.stat-card,.admin-section,.drawer-panel,.modal,.modal-content,.fee-breakdown,.demo-card,.newsletter-composer),html[data-mode="light"] :is(header,.top,.mobile-head,nav,.site-nav,.card,.panel,.release,.service-card,.feature-card,.stat-card,.admin-section,.drawer-panel,.modal,.modal-content,.fee-breakdown,.demo-card,.newsletter-composer){background-color:#fffdf7!important;color:#172019!important;border-color:rgba(128,96,25,.24)!important}
+html[data-theme="light"] :is(input,select,textarea),html[data-mode="light"] :is(input,select,textarea){background:#fff!important;color:#172019!important;border-color:rgba(128,96,25,.35)!important}
+html[data-theme="light"] :is(.muted,.hint,.lead,.small),html[data-mode="light"] :is(.muted,.hint,.lead,.small){color:#59645b!important}
+html[data-theme="light"] a:not(.btn),html[data-mode="light"] a:not(.btn){color:#72551a}
+html[data-theme="light"] footer,html[data-mode="light"] footer{background:#eeece3!important;color:#39443b!important}
+html[data-theme="light"] .b17-appearance-toggle,html[data-theme="light"] #appearanceToggle{background:#fff!important;color:#73551c!important;border-color:rgba(128,96,25,.42)!important}
+.b17-appearance-toggle,#appearanceToggle{position:static!important;inset:auto!important;z-index:5!important;cursor:pointer!important;touch-action:manipulation!important}
+/* Keep decorative stars above the page background and below every interactive element. */
+#dee-stars{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;z-index:0!important;pointer-events:none!important;opacity:.48!important;mix-blend-mode:screen!important}
+body>*:not(#dee-stars):not(#stars){position:relative;z-index:1}
+#stars{pointer-events:none!important;z-index:0!important}
+
+/* Build 17.33: consistent brand lockup and contact-page typography repair. */
+.brand img,.admin-brand img{filter:none!important;-webkit-filter:none!important;object-fit:contain!important}
+.brand span{display:flex!important;flex-direction:column!important;gap:0!important;line-height:1.15!important;white-space:normal!important}
+.brand span strong,.brand span b{display:block!important;letter-spacing:.08em!important;line-height:1.2!important}
+.brand span small{display:block!important;font-size:9px!important;letter-spacing:.18em!important;line-height:1.3!important}
+body.b17-contact main,body.b17-contact main *{overflow-wrap:break-word}
+body.b17-contact main p,body.b17-contact main li{letter-spacing:normal!important;word-spacing:normal!important;text-transform:none!important;line-height:1.7!important}
+body.b17-contact main h1,body.b17-contact main h2,body.b17-contact main h3{letter-spacing:normal!important;word-spacing:normal!important}
+body.b17-contact main .card{overflow:visible!important}
+
+
+/* BUILD 17.38 — global, explicit dark/light appearance surfaces */
+html[data-theme="dark"],html[data-mode="dark"]{color-scheme:dark!important;--bg:#070907;--panel:#101510;--panel2:#151b16;--fg:#f5f3ed;--text:#f5f3ed;--cream:#f5f3ed;--muted:#b8b5ad;--line:rgba(216,180,90,.25);--gold:#d8b45a}
+html[data-theme="light"],html[data-mode="light"]{color-scheme:light!important;--bg:#f7f7f2;--panel:#fff;--panel2:#f0efe8;--fg:#171b17;--text:#171b17;--cream:#171b17;--muted:#59645b;--line:rgba(75,83,70,.22);--gold:#8a651b}
+html[data-theme="dark"] body,html[data-mode="dark"] body{background-color:#070907!important;color:#f5f3ed!important}
+html[data-theme="light"] body,html[data-mode="light"] body{background-color:#f7f7f2!important;color:#171b17!important}
+html[data-theme="dark"] body :is(header,.top,.header,.mobile-head,.site-nav,nav,.card,.panel,.release,.release-feature,.release-tile,.service-card,.feature-card,.stat-card,.admin-section,.drawer-panel,.modal,.modal-content,.fee-breakdown,.demo-card,.newsletter-composer,.cta){background-color:#101510!important;color:#f5f3ed!important;border-color:rgba(216,180,90,.25)!important}
+html[data-theme="light"] body :is(header,.top,.header,.mobile-head,.site-nav,nav,.card,.panel,.release,.release-feature,.release-tile,.service-card,.feature-card,.stat-card,.admin-section,.drawer-panel,.modal,.modal-content,.fee-breakdown,.demo-card,.newsletter-composer,.cta){background-color:#fff!important;color:#171b17!important;border-color:rgba(75,83,70,.22)!important}
+html[data-theme="dark"] body :is(h1,h2,h3,h4,h5,h6,p,li,label,strong,small,summary,dt,dd,span){color:inherit}
+html[data-theme="light"] body :is(h1,h2,h3,h4,h5,h6,p,li,label,strong,small,summary,dt,dd,span){color:inherit}
+html[data-theme="dark"] body :is(.muted,.hint,.lead,.small){color:#b8b5ad!important}
+html[data-theme="light"] body :is(.muted,.hint,.lead,.small){color:#59645b!important}
+html[data-theme="dark"] body :is(input,select,textarea){background:#111611!important;color:#f5f3ed!important;border-color:#625a45!important}
+html[data-theme="light"] body :is(input,select,textarea){background:#fff!important;color:#171b17!important;border-color:#bdbdb3!important}
+html[data-theme="dark"] body a:not(.btn){color:#e2bd62}
+html[data-theme="light"] body a:not(.btn){color:#285b3b}
+html[data-theme="light"] .b17-appearance-toggle,html[data-theme="light"] #appearanceToggle,html[data-theme="light"] .mode-toggle,html[data-theme="light"] .toggle{background:#fff!important;color:#73551c!important;border-color:rgba(128,96,25,.42)!important}
+html[data-theme="dark"] .b17-appearance-toggle,html[data-theme="dark"] #appearanceToggle,html[data-theme="dark"] .mode-toggle,html[data-theme="dark"] .toggle{background:#101510!important;color:#e2bd62!important;border-color:rgba(216,180,90,.35)!important}
+/* Keep starfield visible but behind all content in both modes. */
+#dee-stars,#stars,canvas#dee-stars,canvas#stars{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;z-index:0!important;pointer-events:none!important;opacity:.52!important;mix-blend-mode:screen!important}
+body>*:not(#dee-stars):not(#stars):not(.dee-ambient):not(.ambient):not(#dee-quick-contact){position:relative;z-index:1}
+#dee-quick-contact{position:fixed!important;z-index:9998!important}
+
+
+/* BUILD 17.40 — deliberate, visibly distinct DEE RECORDS appearance modes.
+   Theme Studio colours are brand accents; visitor mode controls readable surfaces. */
+html[data-theme="dark"],html[data-mode="dark"]{
+ color-scheme:dark!important;
+ --bg:var(--dee-brand-bg,#080d09)!important;
+ --panel:var(--dee-brand-panel,#111a13)!important;
+ --fg:var(--dee-brand-fg,#f4f1e8)!important;
+ --muted:var(--dee-brand-muted,#aeb8ad)!important;
+ --line:var(--dee-brand-line,rgba(216,180,90,.24))!important;
+ --gold:var(--dee-brand-accent,#d9ad4c)!important;
+ --green:var(--dee-brand-green,#26764a)!important;
+}
+html[data-theme="light"],html[data-mode="light"]{
+ color-scheme:light!important;
+ --bg:#f4f5ef!important; --panel:#ffffff!important; --fg:#17221a!important;
+ --muted:#59675d!important; --line:rgba(34,65,43,.18)!important;
+ --gold:var(--dee-brand-accent,#9a741f)!important; --green:var(--dee-brand-green,#26764a)!important;
+}
+html[data-theme="dark"] body,html[data-mode="dark"] body{background:linear-gradient(135deg,#070b08 0%,#0b120d 55%,#090d09 100%)!important;color:var(--fg)!important;}
+html[data-theme="light"] body,html[data-mode="light"] body{background:linear-gradient(135deg,#f4f5ef 0%,#edf2eb 55%,#f7f6f0 100%)!important;color:#17221a!important;}
+html[data-theme="dark"] :is(.top,header,.mobile-head,.admin-top){background:rgba(7,12,8,.94)!important;color:var(--fg)!important;border-color:var(--line)!important;}
+html[data-theme="light"] :is(.top,header,.mobile-head,.admin-top){background:rgba(255,255,255,.94)!important;color:#17221a!important;border-color:var(--line)!important;box-shadow:0 5px 22px rgba(25,45,30,.06)!important;}
+html[data-theme="dark"] :is(.card,.panel,.service-card,.feature-card,.stat-card,.release,.release-feature,.release-tile,.admin-section,.drawer-panel,.modal,.modal-content,.fee-breakdown,.demo-card,.newsletter-composer,.cta,.donation-card){background:linear-gradient(145deg,#111a13,#0d130f)!important;color:var(--fg)!important;border-color:var(--line)!important;}
+html[data-theme="light"] :is(.card,.panel,.service-card,.feature-card,.stat-card,.release,.release-feature,.release-tile,.admin-section,.drawer-panel,.modal,.modal-content,.fee-breakdown,.demo-card,.newsletter-composer,.cta,.donation-card){background:#fff!important;color:#17221a!important;border-color:var(--line)!important;box-shadow:0 12px 32px rgba(28,52,34,.055)!important;}
+html[data-theme="dark"] :is(h1,h2,h3,h4,h5,h6,p,li,label,strong,small,summary,dt,dd,span,div){color:inherit;}
+html[data-theme="light"] :is(h1,h2,h3,h4,h5,h6,p,li,label,strong,small,summary,dt,dd,span,div){color:inherit;}
+html[data-theme="dark"] :is(.muted,.hint,.lead,.small){color:#b5beb4!important;}
+html[data-theme="light"] :is(.muted,.hint,.lead,.small){color:#59675d!important;}
+html[data-theme="dark"] :is(input,select,textarea){background:#101811!important;color:#f4f1e8!important;border-color:#53614f!important;}
+html[data-theme="light"] :is(input,select,textarea){background:#fff!important;color:#17221a!important;border-color:#cbd5ca!important;}
+html[data-theme="dark"] nav a:not(.btn),html[data-theme="dark"] a:not(.btn){color:#e0bd69;}
+html[data-theme="light"] nav a:not(.btn),html[data-theme="light"] a:not(.btn){color:#315d3d;}
+html[data-theme="dark"] .hero{background:radial-gradient(ellipse at 82% 12%,rgba(38,103,63,.28),transparent 48%)!important;}
+html[data-theme="light"] .hero{background:radial-gradient(ellipse at 82% 12%,rgba(89,145,101,.13),transparent 48%)!important;}
+html[data-theme="light"] footer{background:#e9eee7!important;color:#334638!important;border-color:#d5dfd4!important;}
+html[data-theme="dark"] footer{background:#080d09!important;color:#b5beb4!important;}
+html[data-theme="light"] .btn:not(.primary){color:#315d3d!important;background:rgba(255,255,255,.7)!important;}
+html[data-theme="dark"] .btn:not(.primary){color:#f4f1e8!important;background:rgba(255,255,255,.025)!important;}
+html[data-theme="light"] .btn.primary{background:#c79a35!important;color:#171b17!important;border-color:#b88b2d!important;}
+html[data-theme="dark"] .btn.primary{background:var(--gold)!important;color:#17130a!important;}
+html[data-theme="light"] .b17-appearance-toggle,html[data-theme="light"] #appearanceToggle,html[data-theme="light"] .mode-toggle{background:#fff!important;color:#795b18!important;border-color:#c8b47e!important;}
+html[data-theme="dark"] .b17-appearance-toggle,html[data-theme="dark"] #appearanceToggle,html[data-theme="dark"] .mode-toggle{background:#121a13!important;color:#e4bf66!important;border-color:rgba(216,180,90,.45)!important;}
+html,body,:is(.top,.card,.panel,.service-card,.feature-card,.stat-card,.release,.admin-section,footer){transition:background-color .22s ease,color .22s ease,border-color .22s ease!important;}
+#dee-theme-preview-banner{position:relative;z-index:10000;padding:10px 14px;background:#d9ad4c;color:#17130a;text-align:center;font:600 13px system-ui;}
+#dee-theme-preview-banner button{margin-left:12px;border:1px solid #17130a;border-radius:20px;padding:5px 12px;background:transparent;color:inherit;font-weight:700;}

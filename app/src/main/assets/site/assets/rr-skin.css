@@ -1,0 +1,85 @@
+/* Riseroom skin for the portal: Riseroom navy, blue and gold everywhere.
+   Colours only: no tab, button or feature moves. Loaded last. */
+:root{--rr-gold:#e8c66b;--rr-gold2:#f3d98c;--rr-blue:#2f72d9;--rr-blue2:#4d9bff;--rr-sky:#9cc8ff}
+
+/* Header: same wordmark as the Riseroom home page */
+html body .p-brand strong:not(#_rr){font-size:21px!important;font-weight:800!important;letter-spacing:-.01em!important;text-transform:none!important;color:#eef4ff!important}
+html body .p-brand small:not(#_rr){color:var(--rr-gold)!important;letter-spacing:.14em!important;font-size:9.5px!important;font-weight:700!important;opacity:.95}
+html body .p-brand img:not(#_rr){border-radius:11px!important}
+
+/* Section labels and links in Riseroom sky blue */
+html body .p-eyebrow:not(#_rr),html body .ap-page-head .p-eyebrow:not(#_rr){color:var(--rr-sky)!important}
+
+/* Money and big numbers in Riseroom gold */
+html body :is(.ax-stat b,.wallet-balance,#walletBalance,.ax-stat-pill b,.ax-num):not(#_rr){color:var(--rr-gold)!important}
+
+/* Submit button in the bottom bar: Riseroom blue */
+html body .artist-bottom-dock .ap-dock-cta .ap-dock-plus:not(#_rr){background:linear-gradient(180deg,var(--rr-blue2),var(--rr-blue))!important;color:#fff!important;box-shadow:0 10px 26px rgba(47,114,217,.45),0 0 0 4px rgba(5,13,28,.9)!important}
+
+/* Quick actions (design B): Submit music and Listen & Earn as big cards, the other six as tiles.
+   They show straight away, together, with a short fade. */
+@keyframes rrQa{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+html body #tab-home .ah-qa button:not(#_rr){animation:rrQa .18s ease-out both!important;animation-delay:0s!important}
+html body #tab-home .ah-qa button i:not(#_rr){animation:none!important;border:0!important;box-shadow:none!important}
+html body #tab-home .ah-qa button i:not(#_rr)::before{display:none!important}
+html body #tab-home .ah-qa button i:not(#_rr)::after{animation:none!important}
+html body #tab-home .ah-qa:not(#_rr){display:grid!important;grid-template-columns:repeat(6,1fr)!important;gap:10px!important}
+html body #tab-home .ah-qa button:not(#_rr){grid-column:span 2;background:rgba(255,255,255,.05)!important;border:1px solid rgba(140,185,255,.16)!important;border-radius:20px!important;padding:14px 6px 12px!important;gap:8px!important}
+html body #tab-home .ah-qa button:nth-child(-n+2):not(#_rr){grid-column:span 3;flex-direction:row!important;justify-content:flex-start!important;align-items:center!important;text-align:left;padding:16px 14px!important;min-height:92px!important;border:0!important}
+html body #tab-home .ah-qa button:nth-child(1):not(#_rr){background:linear-gradient(150deg,#4d9bff,#1f5fc4)!important;box-shadow:0 14px 30px rgba(47,114,217,.35)!important}
+html body #tab-home .ah-qa button:nth-child(2):not(#_rr){background:linear-gradient(150deg,#f3d98c,#c99a37)!important;box-shadow:0 14px 30px rgba(201,154,55,.3)!important}
+html body #tab-home .ah-qa button i:not(#_rr){width:44px!important;height:44px!important;border-radius:14px!important;background:rgba(77,155,255,.16)!important;flex:none}
+html body #tab-home .ah-qa button:nth-child(-n+2) i:not(#_rr){background:rgba(255,255,255,.22)!important}
+html body #tab-home .ah-qa button i:not(#_rr)::after{background:#9cc8ff!important;width:22px!important;height:22px!important}
+html body #tab-home .ah-qa button:nth-child(1) i:not(#_rr)::after{background:#fff!important}
+html body #tab-home .ah-qa button:nth-child(2) i:not(#_rr)::after{background:#1d1503!important}
+html body #tab-home .ah-qa button span:not(.ah-le-badge):not(#_rr){font-size:12.5px!important;font-weight:600!important;color:#dfe8f7!important}
+html body #tab-home .ah-qa button:nth-child(-n+2) span:not(.ah-le-badge):not(#_rr){font-size:16px!important;font-weight:800!important;color:#fff!important;line-height:1.15}
+html body #tab-home .ah-qa button:nth-child(2) span:not(.ah-le-badge):not(#_rr){color:#1d1503!important}
+html body #tab-home .ah-qa button:nth-child(1) span:not(.ah-le-badge):not(#_rr)::after{content:"Upload a song for review";display:block;font-size:12px;font-weight:600;opacity:.85;margin-top:3px}
+html body #tab-home .ah-qa button:nth-child(2) span:not(.ah-le-badge):not(#_rr)::after{content:"Get paid to listen";display:block;font-size:12px;font-weight:700;opacity:.8;margin-top:3px}
+html body #tab-home .ah-qa button .ah-le-badge:not(#_rr){animation:none!important}
+html body #tab-home .ah-qa button:nth-child(2) .ah-le-badge:not(#_rr){top:8px!important;right:8px!important;left:auto!important;background:#1d1503!important;color:#f3d98c!important}
+html body #tab-home .ah-stat:not(#_rr),html body #tab-home .ah-hero-card:not(#_rr){animation-duration:.25s!important;animation-delay:0s!important}
+html body #tab-home .ah-qa button:active:not(#_rr){transform:scale(.97)}
+@media (prefers-reduced-motion:reduce){html body #tab-home .ah-qa button:not(#_rr){animation:none!important}}
+
+/* ---------- Sign in / Create account: same look as the Riseroom home page ---------- */
+html body #authArea:not(#_rr){position:relative;isolation:isolate}
+html body #authArea:not(#_rr)::before{content:"";position:absolute;left:0;right:0;top:-120px;height:760px;z-index:-1;pointer-events:none;
+  background:radial-gradient(closest-side,rgba(47,114,217,.32),rgba(47,114,217,.08) 55%,transparent)}
+html body #authArea .ap-auth-card:not(#_rr){background:linear-gradient(180deg,rgba(17,40,78,.9),rgba(9,22,44,.92))!important;border:1px solid rgba(140,185,255,.2)!important;
+  border-radius:28px!important;padding:28px 22px 24px!important;box-shadow:0 30px 80px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.06)!important;
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+html body #authArea #authTitle:not(#_rr){font-size:clamp(40px,11vw,52px)!important;line-height:1!important;letter-spacing:-.035em!important;font-weight:800!important;color:#eef4ff!important;margin:0 0 10px!important}
+html body #authArea #authIntro:not(#_rr){font-size:17px!important;line-height:1.5!important;color:#b9c8e0!important;margin:0 0 18px!important}
+
+/* Sign in / Create account switch */
+html body #authArea .ap-seg:not(#_rr){display:grid!important;grid-template-columns:1fr 1fr;gap:4px;padding:5px!important;border-radius:999px!important;
+  background:rgba(255,255,255,.05)!important;border:1px solid rgba(140,185,255,.18)!important;margin:0 0 16px!important}
+html body #authArea .ap-seg .p-tab:not(#_rr){min-height:44px!important;border-radius:999px!important;border:0!important;background:transparent!important;color:#9fb3d1!important;font-weight:700!important;font-size:15px!important;box-shadow:none!important}
+html body #authArea .ap-seg .p-tab[aria-selected="true"]:not(#_rr){background:linear-gradient(180deg,#4d9bff,#2f72d9)!important;color:#fff!important;box-shadow:0 8px 20px rgba(47,114,217,.35)!important}
+
+/* Google button */
+html body #authArea .ap-google:not(#_rr){min-height:52px!important;border-radius:999px!important;background:#fff!important;color:#1b2333!important;border:0!important;font-weight:700!important;font-size:16px!important;box-shadow:0 8px 22px rgba(0,0,0,.25)!important}
+html body #authArea .ap-or:not(#_rr){color:#7f95b6!important;font-size:12px!important;letter-spacing:.08em!important}
+
+/* Fields */
+html body #authArea .p-field label:not(#_rr){color:#c9d6ec!important;font-size:14px!important;font-weight:600!important;letter-spacing:0!important;text-transform:none!important}
+html body #authArea .p-field input:not(#_rr){min-height:52px!important;border-radius:14px!important;background:rgba(4,11,24,.65)!important;border:1px solid rgba(140,185,255,.22)!important;color:#eef4ff!important;font-size:16px!important;padding:0 16px!important;box-shadow:none!important}
+html body #authArea .p-field input:focus:not(#_rr){border-color:#4d9bff!important;box-shadow:0 0 0 4px rgba(77,155,255,.22)!important;outline:none!important}
+html body #authArea .ap-pw-toggle:not(#_rr){color:#9cc8ff!important}
+
+/* Main button: Riseroom blue, like "Join free" on the home page */
+html body #authArea #authSubmit:not(#_rr){min-height:54px!important;border-radius:999px!important;background:linear-gradient(180deg,#4d9bff,#2f72d9)!important;color:#fff!important;border:0!important;font-weight:800!important;font-size:17px!important;box-shadow:0 12px 28px rgba(47,114,217,.4)!important}
+html body #authArea #authSubmit:active:not(#_rr){transform:scale(.98)}
+html body #authArea .ap-ghost:not(#_rr){color:#9cc8ff!important;background:transparent!important;border:0!important;font-weight:700!important}
+html body #authArea .ap-nl-note:not(#_rr){color:#8aa0c0!important}
+
+/* Side panel: like the home page cards */
+html body #authArea .ap-auth-aside:not(#_rr){background:linear-gradient(180deg,rgba(15,34,66,.85),rgba(11,26,51,.9))!important;border:1px solid rgba(140,185,255,.16)!important;border-radius:28px!important;padding:26px 22px!important;box-shadow:none!important}
+html body #authArea .ap-auth-aside .p-eyebrow:not(#_rr){color:#e8c66b!important;letter-spacing:.12em!important}
+html body #authArea .ap-auth-aside h3:not(#_rr){font-family:var(--rr-display)!important;font-size:clamp(26px,7vw,34px)!important;line-height:1.08!important;letter-spacing:-.025em!important;color:#eef4ff!important;font-weight:800!important}
+html body #authArea .ap-bullets li:not(#_rr){color:#d3def0!important}
+html body #authArea .ap-bullets li svg:not(#_rr){color:#4d9bff!important;stroke:#4d9bff!important}
+html body #authArea .ap-auth-aside a:not(#_rr){color:#9cc8ff!important}

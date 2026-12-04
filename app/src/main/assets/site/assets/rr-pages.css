@@ -1,0 +1,18 @@
+/* Riseroom look for the smaller pages (reset password, summary). */
+:root{--bg:#060f1f;--bg2:#0b1a33;--panel:#0f2242;--panel2:#13294f;--panel3:#18325e;--line:rgba(140,185,255,.16);--line2:rgba(140,185,255,.26);--line-gold:rgba(77,155,255,.38);
+  --gold:#4d9bff;--gold2:#9cc8ff;--gold3:#2f72d9;--text:#eef4ff;--muted:#9fb3d1;--faint:#6f86a6}
+html body:not(#_rr){background:radial-gradient(1100px 900px at 50% 12%,#0f2a55 0%,#081833 45%,#060f1f 80%) fixed!important;color:#eef4ff!important}
+html body .p-head:not(#_rr){background:rgba(6,15,31,.75)!important;-webkit-backdrop-filter:saturate(180%) blur(16px);backdrop-filter:saturate(180%) blur(16px);border-bottom:1px solid rgba(140,185,255,.16)!important}
+html body .p-brand strong:not(#_rr){font-size:21px!important;font-weight:800!important;letter-spacing:-.01em!important;color:#eef4ff!important}
+html body .p-brand small:not(#_rr){color:#e8c66b!important;letter-spacing:.14em!important;font-size:9.5px!important;font-weight:700!important}
+html body .p-brand img:not(#_rr){border-radius:11px!important}
+html body .p-card:not(#_rr),html body .rs-card:not(#_rr){background:linear-gradient(180deg,rgba(17,40,78,.9),rgba(9,22,44,.92))!important;border:1px solid rgba(140,185,255,.2)!important;border-radius:28px!important;box-shadow:0 30px 80px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.06)!important}
+html body .p-eyebrow:not(#_rr),html body .eyebrow:not(#_rr){color:#9cc8ff!important;letter-spacing:.12em!important}
+html body h1:not(#_rr){color:#eef4ff!important;letter-spacing:-.03em!important}
+html body .p-muted:not(#_rr){color:#b9c8e0!important}
+html body .p-field label:not(#_rr){color:#c9d6ec!important;font-size:14px!important;font-weight:600!important;letter-spacing:0!important;text-transform:none!important}
+html body .p-field input:not(#_rr){min-height:52px!important;border-radius:14px!important;background:rgba(4,11,24,.65)!important;border:1px solid rgba(140,185,255,.22)!important;color:#eef4ff!important;font-size:16px!important;padding:0 16px!important;box-shadow:none!important}
+html body .p-field input:focus:not(#_rr){border-color:#4d9bff!important;box-shadow:0 0 0 4px rgba(77,155,255,.22)!important;outline:none!important}
+html body .p-btn.primary:not(#_rr),html body #submit:not(#_rr){min-height:54px!important;border-radius:999px!important;background:linear-gradient(180deg,#4d9bff,#2f72d9)!important;color:#fff!important;border:0!important;font-weight:800!important;font-size:17px!important;box-shadow:0 12px 28px rgba(47,114,217,.4)!important}
+html body a:not(#_rr){color:#9cc8ff}
+html body .rs-back a:not(#_rr){color:#9cc8ff!important;font-weight:700}

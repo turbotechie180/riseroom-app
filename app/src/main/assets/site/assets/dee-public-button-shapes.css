@@ -1,0 +1,19 @@
+/* Build 17.83: consistent rounded public-site action buttons. Visual identity and colors remain unchanged. */
+:where(a.btn, button.btn, .button, a.button, .cta, .cta-button, .hero a, .hero button, .actions a, .actions button) {
+  border-radius: 999px !important;
+  min-height: 44px;
+  padding-inline: clamp(16px, 2.2vw, 26px);
+  line-height: 1.2;
+  box-sizing: border-box;
+}
+:where(a.btn, button.btn, .button, a.button, .cta, .cta-button, .hero a, .hero button, .actions a, .actions button):focus-visible {
+  outline-offset: 3px;
+}
+@media (max-width: 600px) {
+  :where(a.btn, button.btn, .button, a.button, .cta, .cta-button, .hero a, .hero button, .actions a, .actions button) {
+    min-height: 46px;
+    max-width: 100%;
+    white-space: normal;
+    text-align: center;
+  }
+}

@@ -1,0 +1,26 @@
+/* DEE RECORDS Build 17 — dark-only premium contrast and conversion surfaces. */
+:root{color-scheme:dark!important;--dee-ink:#f5f1e7;--dee-ink-soft:#b1bbb1;--dee-paper:#070a08;--dee-white:#101712;--dee-gold:#e1bd65;--dee-red:#d94b54;--dee-green:#238653;--dee-line:rgba(220,184,91,.24)}
+html,html[data-theme="light"],html[data-mode="light"],body{background:#070a08!important;color:#f5f1e7!important;color-scheme:dark!important}
+body{background-image:radial-gradient(ellipse at 12% 5%,rgba(35,134,83,.22),transparent 38%),radial-gradient(ellipse at 92% 12%,rgba(225,189,101,.13),transparent 34%),linear-gradient(145deg,#070a08 0%,#0c140e 52%,#070a08 100%)!important}
+header,.top,.header,.mobile-head,.admin-top{background:rgba(8,13,10,.95)!important;color:#f5f1e7!important;border-color:var(--dee-line)!important;box-shadow:0 8px 28px rgba(0,0,0,.30)!important;backdrop-filter:blur(16px)!important}
+nav,.site-nav,.admin-nav,.admin-sidebar,.admin-side,.drawer-panel{background:#0d1510!important;color:#f5f1e7!important;border-color:var(--dee-line)!important}
+nav a,.site-nav a,.admin-nav a,.admin-sidebar a,.admin-side a{color:#e7d6a8!important}
+.card,.panel,.service-card,.feature-card,.stat-card,.release,.release-feature,.release-tile,.release-highlight,.admin-section,.admin-card,.admin-panel,.dashboard-card,.modal,.modal-content,.fee-breakdown,.demo-card,.newsletter-composer,.cta,.donation-card,.profile-card,.pitch-total-card,.theme-admin-preview{background:linear-gradient(145deg,rgba(19,30,22,.98),rgba(10,17,12,.98))!important;color:#f5f1e7!important;border:1px solid var(--dee-line)!important;box-shadow:0 16px 42px rgba(0,0,0,.27)!important}
+body,h1,h2,h3,h4,h5,h6,p,li,label,strong,small,summary,dt,dd,span{color:#f5f1e7}
+body,.lead,.muted,.hint,.small,.section-note,.description{color:#b1bbb1!important}
+h1 em,.hero h1 em,.accent,.accent-text,.gold-text,.eyebrow,.kicker,.meta,.brand small{color:#e1bd65!important}
+.btn.gold,.btn.primary,button.primary,.primary-button,.btn:not(.secondary),button[type=submit],input[type=submit]{background:linear-gradient(135deg,#238653,#145b37)!important;color:#fff!important;border:1px solid #2a9b62!important;box-shadow:0 8px 22px rgba(24,132,77,.24)!important}
+.btn.secondary,.btn.glass{background:rgba(255,255,255,.045)!important;color:#e8d8ad!important;border:1px solid rgba(220,184,91,.34)!important}
+input,select,textarea{background:#0c140e!important;color:#f5f1e7!important;border:1px solid rgba(220,184,91,.34)!important}
+input::placeholder,textarea::placeholder{color:#89968c!important;opacity:1!important}
+footer{background:#080d09!important;color:#b1bbb1!important;border-color:rgba(220,184,91,.18)!important}
+.b17-appearance-toggle,[data-dee-theme-toggle],#appearanceToggle,.mode-toggle{display:none!important}
+.payment-agreement,.fee-breakdown,.checkout-summary,.payment-summary,.payment-card,#checkoutForm,.checkout-card,.donation-card{background:linear-gradient(145deg,#121e16,#0b120d)!important;color:#f5f1e7!important;border:2px solid #c69a3b!important;border-radius:18px!important;box-shadow:0 14px 34px rgba(0,0,0,.32)!important}
+.payment-agreement *,#checkoutForm label,.fee-breakdown *, .checkout-summary *, .payment-summary *{color:#f5f1e7!important}
+.payment-agreement a{color:#e1bd65!important;font-weight:800!important}
+#checkoutForm button[type=submit],#supportPayButton,.payment-submit,.pay-now,.checkout-submit{display:flex!important;width:100%!important;min-height:58px!important;align-items:center!important;justify-content:center!important;background:linear-gradient(110deg,#238653,#145b37)!important;color:#fff!important;border:2px solid #2a9b62!important;border-radius:15px!important;font-size:16px!important;font-weight:900!important;letter-spacing:.01em!important;box-shadow:0 10px 24px rgba(8,118,66,.24)!important}
+.payment-status,.payment-note,.checkout-note{background:#292211!important;color:#f0d58e!important;border:1px solid #8e702f!important;border-radius:12px!important;padding:12px!important}
+#dee-stars,#stars,canvas#dee-stars,canvas#stars{opacity:.55!important;mix-blend-mode:screen!important}
+:focus-visible{outline:3px solid #e1bd65!important;outline-offset:3px!important}
+@media(prefers-reduced-motion:no-preference){.card,.panel,.service-card,.release,.btn,button{transition:transform .18s ease,box-shadow .18s ease,background-color .18s ease!important}.card:hover,.panel:hover,.release:hover{transform:translateY(-2px);box-shadow:0 20px 44px rgba(0,0,0,.34)!important}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

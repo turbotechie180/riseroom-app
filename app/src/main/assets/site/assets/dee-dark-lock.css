@@ -1,0 +1,30 @@
+/* DEE RECORDS Build 17 — permanent dark-only visual lock */
+:root{color-scheme:dark!important;--bg:#070a08!important;--panel:#101712!important;--fg:#f4f1e8!important;--muted:#a9b2aa!important;--gold:#d8b45a!important}
+html,html[data-theme],html[data-mode]{color-scheme:dark!important;background:#070a08!important;--bg:#070a08!important;--panel:#101712!important;--fg:#f4f1e8!important;--muted:#a9b2aa!important;--gold:#d8b45a!important}
+html body,html[data-theme] body,html[data-mode] body{background-color:#070a08!important;color:#f4f1e8!important;color-scheme:dark!important}
+html :is(header,.top,.header,.mobile-head,.admin-top,nav,.site-nav,.admin-nav,.admin-sidebar,.admin-side,.drawer-panel,footer){background-color:#0b120d!important;color:#f4f1e8!important;border-color:rgba(216,180,90,.24)!important}
+html :is(.card,.panel,.service-card,.feature-card,.stat-card,.release,.release-feature,.release-tile,.release-highlight,.admin-section,.admin-card,.admin-panel,.dashboard-card,.modal,.modal-content,.fee-breakdown,.demo-card,.newsletter-composer,.cta,.donation-card,.profile-card,.pitch-total-card,.theme-admin-preview,.seasonal-preview){background-color:#101712!important;color:#f4f1e8!important;border-color:rgba(216,180,90,.24)!important}
+html :is(input,select,textarea){background:#101811!important;color:#f4f1e8!important;border-color:rgba(216,180,90,.38)!important;color-scheme:dark!important}
+html :is(p,li,label,small,.muted,.hint,.small,.section-note){color:#b8c2b8}
+html h1,html h2,html h3,html h4,html strong{color:#f4f1e8}
+html .eyebrow,html .kicker,html .gold-text{color:#e1bd65!important}
+html[data-theme="light"],html[data-mode="light"]{color-scheme:dark!important;background:#070a08!important}
+html[data-theme="light"] body,html[data-mode="light"] body{background:#070a08!important;color:#f4f1e8!important}
+html[data-theme="light"] :is(header,nav,.site-nav,.admin-side,.admin-nav,.panel,.card,.stat-card,footer){background:#101712!important;color:#f4f1e8!important}
+html[data-theme="light"] :is(input,select,textarea){background:#101811!important;color:#f4f1e8!important}
+.b17-appearance-toggle,[data-dee-theme-toggle],#appearanceToggle,.mode-toggle{display:none!important}
+
+/* Build 17.48: permanent midnight starfield and high-contrast dark-only finish. */
+html,html body{background-color:#050914!important;color:#f5f3ec!important;color-scheme:dark!important}
+html body{background-image:radial-gradient(ellipse at 14% 8%,rgba(24,91,75,.22),transparent 42%),radial-gradient(ellipse at 86% 18%,rgba(42,57,116,.20),transparent 40%),linear-gradient(180deg,#050914 0%,#080d19 52%,#070b13 100%)!important}
+html :is(header,.top,.header,.mobile-head,.admin-top,nav,.site-nav,.admin-nav,.admin-sidebar,.admin-side,.drawer-panel,footer){background-color:rgba(8,14,26,.96)!important;color:#f5f3ec!important;border-color:rgba(216,180,90,.34)!important}
+html :is(.card,.panel,.service-card,.feature-card,.stat-card,.release,.release-feature,.release-tile,.release-highlight,.admin-section,.admin-card,.admin-panel,.dashboard-card,.modal,.modal-content,.fee-breakdown,.demo-card,.newsletter-composer,.cta,.donation-card,.profile-card,.pitch-total-card,.theme-admin-preview){background:linear-gradient(145deg,rgba(17,27,45,.97),rgba(10,17,30,.98))!important;color:#f5f3ec!important;border-color:rgba(216,180,90,.30)!important}
+html :is(p,li,label,small,.muted,.hint,.small,.section-note){color:#c2cbd9!important}
+html :is(h1,h2,h3,h4,h5,h6,strong){color:#fffaf0!important}
+html :is(input,select,textarea){background:#0c1422!important;color:#fff!important;border-color:rgba(216,180,90,.48)!important;color-scheme:dark!important}
+html :is(input,textarea)::placeholder{color:#aab6c8!important;opacity:1}
+html :is(a,.nav-link){color:#e8c878}
+#dee-stars{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;z-index:0!important;pointer-events:none!important;opacity:.58!important;mix-blend-mode:screen!important}
+body>*:not(#dee-stars):not(#dee-seasonal-layer){position:relative;z-index:1}
+html[data-theme="light"],html[data-mode="light"]{color-scheme:dark!important;background:#050914!important}
+html[data-theme="light"] body,html[data-mode="light"] body{background-color:#050914!important;color:#f5f3ec!important}

@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>A song for you | Riseroom</title><meta name="robots" content="noindex">
+<meta property="og:title" content="Someone dedicated a song to you on Riseroom"><meta property="og:description" content="Open it to see the message and play the song.">
+<link rel="icon" href="assets/riseroom-favicon.png">
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100dvh;background:radial-gradient(120% 80% at 80% 0%,#2b2140,#0a1430 60%);color:#eef2fb;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;align-items:center;justify-content:center;padding:24px}
+.c{width:100%;max-width:440px;text-align:center}.brand{font-weight:900;color:#e2bd65;letter-spacing:.02em}.brand small{display:block;color:#a9b7d8;font-weight:600;font-size:12px;margin-top:2px}
+.art{width:220px;height:220px;margin:26px auto 18px;border-radius:26px;background:#13204a center/cover no-repeat;display:grid;place-items:center;font-size:64px;box-shadow:0 24px 60px -20px rgba(0,0,0,.8)}
+.to{font-size:15px;color:#d9c6ef}.t{font-size:26px;font-weight:900;margin:6px 0 2px}.a{color:#a9b7d8;font-size:15px}
+.m{margin:22px 0 0;padding:16px 18px;border-radius:20px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);font-size:17px;line-height:1.5}
+.m small{display:block;margin-top:8px;color:#a9b7d8;font-size:13px}
+.go{display:block;margin:24px 0 0;padding:16px;border-radius:999px;background:linear-gradient(180deg,#ebc865,#c99a30);color:#15110a;font-weight:900;font-size:16px;text-decoration:none}
+.fine{margin-top:12px;font-size:12.5px;color:#a9b7d8}
+</style></head><body><main class="c" id="c"><div class="brand">Riseroom<small>by TURBO</small></div><p class="to" style="margin-top:40px">Opening your dedication…</p></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="assets/supabase-config.js"></script>
+<script>
+(async function(){
+  var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});};
+  var c=document.getElementById('c'),code=new URLSearchParams(location.search).get('c')||'';
+  var head='<div class="brand">Riseroom<small>by TURBO</small></div>';
+  try{
+    var db=window.supabase.createClient(window.DEE_SUPABASE_URL,window.DEE_SUPABASE_ANON_KEY,{auth:{persistSession:false}});
+    var r=await db.rpc('dee_dedication_get',{p_code:code});
+    var d=r&&r.data; if(r.error||!d) throw 0;
+    var link='/artist-portal?song='+encodeURIComponent(d.song_id)+'#tab-listen';
+    c.innerHTML=head+'<div class="art" '+(d.artwork?'style="background-image:url(\''+esc(d.artwork)+'\')"':'')+'>'+(d.artwork?'':'🎵')+'</div>'+
+      '<div class="to">For '+esc(d.to)+' 💌</div><div class="t">'+esc(d.title)+'</div><div class="a">'+esc(d.artist||'')+'</div>'+
+      (d.message?'<div class="m">“'+esc(d.message)+'”<small>From '+esc(d.from)+'</small></div>':'<div class="m"><small>From '+esc(d.from)+'</small></div>')+
+      '<a class="go" href="'+link+'">▶ Play the song</a><p class="fine">Free to join. Listen to new music and earn on Riseroom.</p>';
+  }catch(_){c.innerHTML=head+'<p class="to" style="margin-top:40px">This dedication link doesn\'t work. Check that you copied all of it.</p><a class="go" href="/">Open Riseroom</a>';}
+})();
+</script></body></html>

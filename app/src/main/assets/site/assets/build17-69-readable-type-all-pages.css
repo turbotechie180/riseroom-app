@@ -1,0 +1,22 @@
+/* Build 17.69: consistent readable typography and mobile text flow across every workspace. */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body, body * {
+  letter-spacing: normal !important;
+  word-spacing: normal !important;
+  overflow-wrap: break-word;
+}
+body { line-height: 1.55; }
+h1, h2, h3, h4, h5, h6 { letter-spacing: -0.015em !important; line-height: 1.2 !important; overflow-wrap: anywhere; }
+p, li, label, small, button, a, input, select, textarea, th, td {
+  line-height: 1.55;
+}
+p, li { max-width: 100%; }
+img, video, iframe, canvas, svg { max-width: 100%; }
+input, select, textarea, button { min-width: 0; max-width: 100%; }
+table { max-width: 100%; }
+@media (max-width: 700px) {
+  body { line-height: 1.6; }
+  p, li { line-height: 1.7; }
+  h1, h2, h3 { line-height: 1.22 !important; }
+  .admin-main, .ceo-shell, .p-wrap, main { min-width: 0; }
+}

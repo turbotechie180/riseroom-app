@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="wallet" android:enabled="true"
+        android:icon="@drawable/sc_wallet" android:shortcutShortLabel="@string/sc_wallet">
+        <intent android:action="android.intent.action.VIEW"
+            android:targetPackage="ng.com.riseroom.app"
+            android:targetClass="ng.com.riseroom.app.MainActivity"
+            android:data="https://riseroom.com.ng/artist-portal.html?tab=wallet" />
+    </shortcut>
+    <shortcut android:shortcutId="earn" android:enabled="true"
+        android:icon="@drawable/sc_earn" android:shortcutShortLabel="@string/sc_earn">
+        <intent android:action="android.intent.action.VIEW"
+            android:targetPackage="ng.com.riseroom.app"
+            android:targetClass="ng.com.riseroom.app.MainActivity"
+            android:data="https://riseroom.com.ng/artist-portal.html?tab=listen" />
+    </shortcut>
+    <shortcut android:shortcutId="submit" android:enabled="true"
+        android:icon="@drawable/sc_submit" android:shortcutShortLabel="@string/sc_submit">
+        <intent android:action="android.intent.action.VIEW"
+            android:targetPackage="ng.com.riseroom.app"
+            android:targetClass="ng.com.riseroom.app.MainActivity"
+            android:data="https://riseroom.com.ng/artist-portal.html?tab=submit" />
+    </shortcut>
+</shortcuts>

@@ -1,0 +1,45 @@
+/* Midnight blue theme for the artist portal. Loaded after artist-theme.css. Login area keeps its original colours. */
+html:not([data-ap-theme="light"]){
+  --bg:#081528;--bg2:#0c1d37;--panel:#102445;--panel2:#16305a;--panel3:#1d3c6e;
+  --line:rgba(120,170,255,.14);--line2:rgba(120,170,255,.24);--line-gold:rgba(77,155,255,.38);
+  --gold:#4d9bff;--gold2:#9cc8ff;--gold3:#2f72d9;
+  --text:#e8f0ff;--muted:#8aa3c7;--faint:#5d7596;
+  --info-bg:rgba(77,155,255,.09);
+}
+html[data-ap-theme="light"]{
+  --bg:#eef4fc;--bg2:#ffffff;--panel:#ffffff;--panel2:#f3f7fd;--panel3:#e4edf9;
+  --line:rgba(20,50,100,.10);--line2:rgba(20,50,100,.18);--line-gold:rgba(31,111,224,.36);
+  --gold:#1f6fe0;--gold2:#174fa3;--gold3:#5b9bf0;
+  --text:#0b2550;--muted:#4f6b93;--faint:#7d93b5;
+  --info-bg:rgba(31,111,224,.08);
+}
+html:not([data-ap-theme="light"]) #authArea{--bg:#15202b;--panel:#1e2c3b;--panel2:#243446;--panel3:#2b3d52;--line:rgba(255,255,255,.08);--line2:rgba(255,255,255,.14);--line-gold:rgba(217,182,93,.3);--gold:#d9b65d;--gold2:#f0d991;--gold3:#a5832c;--text:#f3f0e8;--muted:#9ca2ad;--faint:#6f7683;--info-bg:rgba(217,182,93,.07);}
+html[data-ap-theme="light"] #authArea{--bg:#f6f4ef;--panel:#ffffff;--panel2:#f8f6f1;--panel3:#efebe2;--line:rgba(20,18,12,.09);--line2:rgba(20,18,12,.16);--line-gold:rgba(156,122,36,.38);--gold:#8f6d1c;--gold2:#7a5c13;--gold3:#b8912f;--text:#1d1b16;--muted:#5d5a52;--faint:#8a867c;--info-bg:rgba(156,122,36,.08);}
+
+/* Light mode: replace hard-coded dark surfaces with light panels */
+html[data-ap-theme="light"] body.ap{background:var(--bg)!important;color:var(--text)!important}
+html[data-ap-theme="light"] body.ap header,
+html[data-ap-theme="light"] body.ap [class*="topbar"],
+html[data-ap-theme="light"] body.ap [class*="appbar"]{background:var(--bg2)!important;border-color:var(--line)!important;color:var(--text)!important}
+html[data-ap-theme="light"] body.ap .ah-hero-card,
+html[data-ap-theme="light"] body.ap .ah-stat,
+html[data-ap-theme="light"] body.ap .ah-tile,
+html[data-ap-theme="light"] body.ap .ah-qa button,
+html[data-ap-theme="light"] body.ap .ah-strip-head,
+html[data-ap-theme="light"] body.ap .p-card,
+html[data-ap-theme="light"] body.ap .ap-card,
+html[data-ap-theme="light"] body.ap .ax-card,
+html[data-ap-theme="light"] body.ap .dee-tabs-block,
+html[data-ap-theme="light"] body.ap [class*="-card"]{background:var(--panel)!important;border-color:var(--line)!important;color:var(--text)!important;box-shadow:0 6px 18px rgba(20,50,100,.08)!important}
+html[data-ap-theme="light"] body.ap .ah-qa button span,
+html[data-ap-theme="light"] body.ap .ah-stat span,
+html[data-ap-theme="light"] body.ap .ah-muted{color:var(--muted)!important}
+html[data-ap-theme="light"] body.ap .ah-qa button{background:var(--panel2)!important}
+html[data-ap-theme="light"] body.ap .ah-qa button[data-go="listen"]{background:var(--gold)!important;color:#ffffff!important}
+html[data-ap-theme="light"] body.ap .ah-qa button[data-go="listen"] span{color:#ffffff!important}
+html[data-ap-theme="light"] body.ap [class*="dock"]{background:var(--panel)!important;border-color:var(--line)!important;box-shadow:0 10px 28px rgba(20,50,100,.16)!important}
+html[data-ap-theme="light"] body.ap [class*="dock"] button,
+html[data-ap-theme="light"] body.ap [class*="dock"] a{color:var(--muted)!important}
+html[data-ap-theme="light"] body.ap [class*="dock"] .is-active,
+html[data-ap-theme="light"] body.ap [class*="dock"] [aria-current="page"]{color:var(--gold)!important}
+html[data-ap-theme="light"] body.ap .ah-strip .ah-tile{background:var(--panel)!important}

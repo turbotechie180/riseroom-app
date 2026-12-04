@@ -1,0 +1,18 @@
+/* Light cinematic touch for the artist portal. Opacity and transform only. Off when reduced motion is requested. Sign-in (#authArea) is not touched. */
+@media (prefers-reduced-motion: no-preference){
+  @keyframes apLiteSweep{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+  @keyframes apLiteGlow{0%,100%{opacity:.25}50%{opacity:.6}}
+  @keyframes apLiteFade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  html body .p-panel:not([hidden]) > h2,
+  html body .p-panel:not([hidden]) .section-title{position:relative}
+  html body .p-panel:not([hidden]) > h2::after{content:"";display:block;height:2px;width:56px;margin-top:8px;border-radius:2px;background:linear-gradient(90deg,#d8b45a,transparent);transform-origin:left;animation:apLiteSweep .8s cubic-bezier(.2,.8,.2,1) .15s both;pointer-events:none}
+  html body #tab-home .ah-hero-card{position:relative;overflow:hidden}
+  html body #tab-home .ah-hero-card::before{content:"";position:absolute;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle,rgba(216,180,90,.18),transparent 70%);top:-120px;right:-90px;pointer-events:none;z-index:0;animation:apLiteGlow 6s ease-in-out infinite}
+  html body #tab-home .ah-hero-card > *{position:relative;z-index:1}
+  html body #tab-home .ah-strip .ah-tile,
+  html body #tab-home .ah-qa button{animation:apLiteFade .5s cubic-bezier(.2,.8,.2,1) both}
+  html body #tab-home .ah-strip .ah-tile:nth-child(2),
+  html body #tab-home .ah-qa button:nth-child(2){animation-delay:.05s}
+  html body #tab-home .ah-strip .ah-tile:nth-child(3),
+  html body #tab-home .ah-qa button:nth-child(3){animation-delay:.1s}
+}

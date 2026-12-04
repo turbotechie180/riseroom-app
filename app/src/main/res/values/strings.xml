@@ -1,0 +1,11 @@
+<resources>
+    <string name="app_name">Riseroom</string>
+    <string name="cant_open_link">No app on this phone can open that link.</string>
+    <string name="choose_file">Choose a file</string>
+    <string name="no_file_app">No file picker found on this phone.</string>
+    <string name="channel_name">Riseroom alerts</string>
+    <string name="channel_desc">Earnings, withdrawals, song reviews and messages</string>
+    <string name="sc_wallet">Wallet</string>
+    <string name="sc_earn">Listen &amp; Earn</string>
+    <string name="sc_submit">Submit a song</string>
+</resources>

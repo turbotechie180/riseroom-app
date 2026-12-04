@@ -1,0 +1,202 @@
+/* Community: X-style composer in DEE gold, profile links and songs, like animation, diamond badge. */
+
+/* Composer: full-width sheet, big text, gold actions */
+.ac-form{gap:10px;padding:12px;border:1px solid rgba(216,180,90,.22);border-radius:18px;background:var(--panel)}
+.ac-sheet-top{position:sticky;top:0;z-index:2;background:var(--panel);padding-bottom:6px}
+.ac-sheet-top b{font-size:16px;letter-spacing:.02em}
+.ac-sheet-top .ac-btn.primary{border-radius:999px;padding:8px 18px;min-height:36px;font-weight:700}
+.ac-sheet-who{display:flex;gap:10px;align-items:flex-start}
+.ac-form textarea{border:0;background:transparent;color:inherit;font:inherit;font-size:19px;line-height:1.45;padding:6px 2px;min-height:120px;resize:none;outline:none;width:100%}
+.ac-form textarea::placeholder{color:color-mix(in srgb,var(--text,#fff) 45%,transparent)}
+.ac-count-row{text-align:right;border-top:1px solid color-mix(in srgb,var(--line,#888) 60%,transparent);padding-top:6px}
+.ac-toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;border-top:1px solid color-mix(in srgb,var(--line,#888) 60%,transparent);padding-top:10px}
+.ac-tool{border-radius:999px}
+.ac-toolbar input[type=url]{border:1px solid rgba(216,180,90,.28);background:rgba(216,180,90,.05);color:inherit;border-radius:12px;padding:10px 12px;font:inherit;font-size:14px}
+.ac-starters-head{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:color-mix(in srgb,var(--text,#fff) 55%,transparent)}
+
+/* Profile: small streaming logo buttons */
+.ac-linkrow{display:flex;gap:10px;justify-content:center;margin-top:10px}
+.ac-linkbtn{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:color-mix(in srgb,var(--panel2,#243446) 60%,transparent);border:1px solid rgba(216,180,90,.22);transition:transform .15s}
+.ac-linkbtn:active{transform:scale(.9)}
+.ac-linkbtn svg{display:block}
+
+/* Profile: approved songs */
+.ac-song-list{display:grid;gap:8px;padding:0 4px}
+.ac-song-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:14px;background:var(--panel2);border:1px solid rgba(216,180,90,.14)}
+.ac-song-t{min-width:0;overflow-wrap:anywhere;font-weight:600}
+.ac-song-play{flex:0 0 auto;border:0;border-radius:999px;padding:7px 12px;background:linear-gradient(135deg,#f3dc9a,#b8902f);color:#15110a;font:inherit;font-size:12px;font-weight:700;cursor:pointer;min-height:32px}
+.ac-song-play.playing{background:#d9b65d}
+.ac-links-form{display:grid;gap:8px;margin:8px 4px 0}
+.ac-links-form label{display:grid;gap:4px;font-size:12px}
+.ac-links-form input{border:1px solid rgba(216,180,90,.28);background:var(--panel);color:inherit;border-radius:12px;padding:10px 12px;font:inherit;font-size:14px}
+.ac-links-form[hidden]{display:none!important}
+
+/* Diamond badge for DEE RECORDS */
+.dee-diamond{display:inline-block;vertical-align:-2px;margin-left:4px;filter:drop-shadow(0 0 4px rgba(216,180,90,.55));animation:dee-shine 2.8s ease-in-out infinite}
+.dee-official-card .ac-profile-name{display:flex;align-items:center;justify-content:center;gap:6px}
+@keyframes dee-shine{0%,100%{filter:drop-shadow(0 0 3px rgba(216,180,90,.4))}50%{filter:drop-shadow(0 0 9px rgba(243,220,154,.9))}}
+
+/* Like: pop on press and floating hearts */
+.ig-like{position:relative;transition:transform .15s}
+.ig-like:active{transform:scale(.8)}
+.ig-like.pop svg{animation:dee-pop .5s cubic-bezier(.2,.9,.3,1.4)}
+@keyframes dee-pop{0%{transform:scale(1)}30%{transform:scale(1.45)}60%{transform:scale(.9)}100%{transform:scale(1)}}
+.dee-heart-fx{position:fixed;z-index:9999;pointer-events:none;color:#f3dc9a;font-size:16px;font-weight:700;transform:translate(-50%,-50%);animation:dee-float 1s ease-out forwards;text-shadow:0 0 8px rgba(216,180,90,.7)}
+@keyframes dee-float{0%{opacity:1;transform:translate(-50%,-50%) scale(.6)}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(1.3)}}
+@media (prefers-reduced-motion: reduce){.dee-heart-fx,.ig-like.pop svg,.dee-diamond{animation:none}}
+
+
+/* Fixes */
+[hidden]{display:none!important}
+.ac-form[hidden],.ac-links-form[hidden],.ac-profile[hidden]{display:none!important}
+.ac-form{max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:10px}
+.ac-form textarea{field-sizing:content;min-height:96px;max-height:40vh}
+.ac-song-row{min-width:0}
+.ac-song-row>.ac-song-t{flex:1 1 auto;min-width:0;line-height:1.3}
+.ac-song-play{color:#15110a!important;white-space:nowrap;max-width:55%;overflow:hidden;text-overflow:ellipsis}
+.ac-song-play .ig-play-t{color:#15110a}
+.ac-song-play:disabled{opacity:.85}
+.ac-add-clip{background:linear-gradient(135deg,#f3dc9a,#b8902f)!important;color:#15110a!important;border:0!important;font-weight:700}
+.ac-avatar{overflow:hidden;position:relative}
+.ac-avatar svg{width:100%;height:100%}
+.ac-logo{background:#0c0a06!important;padding:0;border:1px solid rgba(216,180,90,.5)}
+.ac-avatar-big.ac-logo{width:72px;height:72px}
+#headerBellCount[hidden]{display:none!important}
+
+/* Composer: compact, normal-sized post box */
+.ac-form{gap:8px!important;padding:10px 12px!important;max-width:640px}
+.ac-form textarea{height:84px!important;min-height:0!important;max-height:none!important;field-sizing:fixed!important;font-size:17px!important;line-height:1.4!important;padding:4px 2px!important}
+.ac-count-row{border-top:0!important;padding-top:0!important;margin-top:-4px}
+.ac-starters-head{display:none}
+.ac-starters{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.ac-starters::-webkit-scrollbar{display:none}
+.ac-toolbar{padding-top:8px!important;gap:6px!important}
+.ac-form .ac-status:empty{display:none}
+
+/* Official logo avatar: small, round, never oval */
+.ac-avatar.ac-logo{width:32px!important;height:32px!important;min-width:32px;flex:0 0 32px;border-radius:50%!important;overflow:hidden;padding:0!important;box-sizing:border-box}
+.ig-ring .ac-avatar.ac-logo{width:34px!important;height:34px!important;flex:0 0 34px}
+.ac-avatar.ac-logo img{display:block;width:76%!important;height:76%!important;margin:12% auto 0;padding:0!important;object-fit:contain}
+.ac-avatar-big.ac-logo{width:72px!important;height:72px!important;flex:0 0 72px}
+.ac-avatar-big.ac-logo img{width:78%!important;height:78%!important;margin:11% auto 0}
+
+/* DEE RECORDS round gold mark (CSS only, always a perfect circle) */
+.ac-logo{background:transparent!important;border:0!important;padding:0!important;overflow:hidden}
+.dee-mark{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;box-sizing:border-box;background:radial-gradient(circle at 32% 26%,#fbeeb9 0%,#e0bd63 42%,#9a7322 80%,#4a3610 100%);color:#15110a;font:800 15px/1 Georgia,'Times New Roman',serif;letter-spacing:.02em;box-shadow:inset 0 0 0 1px rgba(255,236,170,.55),0 0 8px rgba(216,180,90,.35)}
+.ac-avatar-big.ac-logo .dee-mark{font-size:34px}
+.ac-avatar-big.ac-logo{width:72px!important;height:72px!important;aspect-ratio:1}
+
+/* Composer must size to its content, never stretch to fill the page */
+.ac-compose{height:auto!important;min-height:0!important;flex:0 0 auto!important;align-self:flex-start!important;align-content:start;display:block!important}
+.ac-form{height:auto!important;min-height:0!important;max-height:none!important;flex:0 0 auto!important;align-self:flex-start!important;align-content:start;justify-content:start;grid-auto-rows:max-content;overflow:visible!important}
+.ac-form>*{flex:0 0 auto}
+
+/* Avatar rings are always round: never stretched by the header row */
+.ig-ring{align-self:flex-start!important;display:inline-grid!important;place-items:center;width:auto!important;height:auto!important;aspect-ratio:1;flex:0 0 auto!important;box-sizing:border-box}
+.ig-ring .ac-avatar{margin:0;aspect-ratio:1;width:32px;height:32px;flex:none}
+
+/* Composer: compact, labelled rows */
+.ac-sheet-top{background:transparent!important;padding:4px 0 8px!important}
+.ac-sheet-top .ac-btn.primary{min-height:34px;padding:6px 16px;font-size:14px}
+.ac-chips[aria-label]{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.ac-chips[aria-label]::before{content:attr(aria-label);font-size:10px;letter-spacing:.08em;text-transform:uppercase;opacity:.6;margin-right:4px;white-space:nowrap}
+.ac-chips[aria-label="Who can see it"]::before{content:"Who can see"}
+.ac-chips[aria-label="Post type"]::before{content:"Post type"}
+.ac-chips[aria-label] .ac-chip{min-height:30px;padding:4px 11px;font-size:12px}
+.ac-sheet-name .ac-chips{margin-top:6px}
+.ac-sheet-who{gap:10px;align-items:center}
+.ac-sheet-who>.ac-sheet-name{min-width:0}
+
+/* Song picker in the composer: opens near the top, compact and scrollable */
+.ac-songpick{display:flex;flex-wrap:wrap;gap:6px;max-height:150px;overflow-y:auto;padding:6px;border-radius:12px;border:1px solid rgba(216,180,90,.3);background:var(--panel2)}
+.ac-songpick[hidden]{display:none!important}
+.ac-songpick .ac-chip{min-height:30px;padding:4px 11px;font-size:12px}
+
+/* Composer links: a small box with up to 5 links */
+.ac-linkbox{display:grid;gap:8px;padding:10px;border-radius:14px;border:1px solid rgba(216,180,90,.3);background:var(--panel2)}
+.ac-linkbox[hidden]{display:none!important}
+.ac-linkin{display:flex;gap:6px;align-items:center}
+.ac-linkin select{flex:0 0 auto;border:1px solid rgba(216,180,90,.3);background:var(--panel);color:inherit;border-radius:10px;padding:8px;font:inherit;font-size:13px;min-height:38px}
+.ac-linkin input{flex:1 1 auto;min-width:0;border:1px solid rgba(216,180,90,.3);background:var(--panel);color:inherit;border-radius:10px;padding:8px 10px;font:inherit;font-size:14px;min-height:38px}
+.ac-linkin .ac-btn{flex:0 0 auto;min-height:38px}
+.ac-linklist{display:flex;flex-wrap:wrap;gap:6px}
+.ac-linklist:empty{display:none}
+.ac-linkchip{display:inline-flex;align-items:center;gap:6px;padding:4px 8px 4px 5px;border-radius:999px;border:1px solid rgba(216,180,90,.3);font-size:12px}
+.ac-linkchip svg{width:20px;height:20px;flex:0 0 20px}
+.ac-linkhint{margin:0;font-size:11px}
+/* Post link logos: small, in a row, no big buttons */
+.ac-plinks{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.ac-plinks:empty{display:none}
+.ac-plogo{width:30px;height:30px;border-radius:50%;display:inline-grid;place-items:center;border:1px solid rgba(216,180,90,.3);background:color-mix(in srgb,var(--panel2,#243446) 60%,transparent);transition:transform .15s}
+.ac-plogo:active{transform:scale(.9)}
+.ac-plogo svg{width:18px;height:18px;display:block}
+
+/* v12: link box stays inside the composer on phones (no sideways spill) */
+.ac-linkbox{width:100%;box-sizing:border-box;min-width:0;max-width:100%;overflow:hidden}
+.ac-linkin{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px;align-items:center;width:100%;min-width:0;box-sizing:border-box}
+.ac-linkin select{width:auto;max-width:128px;min-width:0;box-sizing:border-box}
+.ac-linkin input{width:100%;min-width:0;max-width:100%;box-sizing:border-box}
+.ac-linkin .ac-btn{white-space:nowrap}
+.ac-linklist,.ac-linkhint{min-width:0;max-width:100%;overflow-wrap:anywhere}
+
+/* v12: song name + artist name for a 60-second clip */
+.ac-clipmeta{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;padding:10px;border-radius:14px;border:1px solid rgba(216,180,90,.3);background:var(--panel2);box-sizing:border-box;width:100%;min-width:0;max-width:100%}
+.ac-clipmeta:not([hidden]){animation:dee-pop .35s cubic-bezier(.2,.8,.2,1) both}
+.ac-clipmeta-h{grid-column:1/-1;margin:0;font-size:12px;letter-spacing:.04em}
+.ac-clipmeta input{width:100%;min-width:0;max-width:100%;box-sizing:border-box;border:1px solid rgba(216,180,90,.3);background:var(--panel);color:inherit;border-radius:10px;padding:8px 10px;font:inherit;font-size:14px;min-height:38px;transition:border-color .2s ease,box-shadow .2s ease}
+.ac-clipmeta input:focus{outline:none;border-color:#f3dc9a;box-shadow:0 0 0 3px rgba(216,180,90,.18)}
+@media (max-width:420px){.ac-clipmeta{grid-template-columns:minmax(0,1fr)}}
+@media (prefers-reduced-motion:reduce){.ac-clipmeta:not([hidden]){animation:none}}
+
+/* v13: a song or clip under a photo post shows its player */
+.ig-audio-under{padding:10px 12px 0}
+.ig-audio-under .ig-song{margin:0}
+
+/* v14: live feed: new posts pill and pull-to-refresh */
+.ac-newpill{position:sticky;top:calc(env(safe-area-inset-top,0px) + 74px);z-index:30;display:block;margin:0 auto 10px;padding:8px 16px;border-radius:999px;border:1px solid rgba(243,220,154,.7);background:linear-gradient(135deg,#f3dc9a,#b8902f);color:#15110a;font:inherit;font-weight:800;font-size:13px;box-shadow:0 8px 22px rgba(0,0,0,.35);cursor:pointer;animation:dee-pop .4s cubic-bezier(.2,.8,.2,1) both}
+.ac-newpill:active{transform:scale(.96)}
+.ac-pullmsg{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 74px);z-index:9400;padding:7px 14px;border-radius:999px;background:var(--panel,#1e2c3b);border:1px solid rgba(216,180,90,.45);color:#f3dc9a;font-size:13px;font-weight:700}
+.ac-pullmsg[hidden]{display:none!important}
+
+/* v15: messages show avatar and active status */
+.ac-thread-row{text-align:left;display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%}
+.ac-thread-who{display:flex;align-items:center;gap:10px;min-width:0;flex:1 1 auto}
+.ac-thread-text{display:grid;gap:2px;min-width:0}
+.ac-thread-last{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.ac-presence{font-size:12px;color:rgba(255,255,255,.55);display:inline-flex;align-items:center;gap:6px}
+.ac-presence.on{color:#78c69a;font-weight:700}
+.ac-presence.on::before{content:"";width:8px;height:8px;border-radius:50%;background:#78c69a;animation:dee-online 2s ease-in-out infinite}
+@keyframes dee-online{0%,100%{box-shadow:0 0 0 0 rgba(120,198,154,.6)}50%{box-shadow:0 0 0 5px rgba(120,198,154,0)}}
+.ac-thread-head{display:flex;align-items:center;gap:10px;padding-bottom:8px;border-bottom:1px solid rgba(216,180,90,.2)}
+@media (prefers-reduced-motion:reduce){.ac-presence.on::before{animation:none}}
+
+/* Refresh button above the feed */
+.ac-refreshbar{display:flex;align-items:center;gap:10px;margin:0 0 8px}
+.ac-refresh{min-height:40px}
+/* Messenger attachments */
+.ac-msg-tools{display:flex;gap:6px;flex-wrap:wrap}
+.ac-stickers{display:flex;flex-wrap:wrap;gap:4px;padding:6px;border-radius:12px;background:var(--ac-soft, rgba(127,127,127,.08))}
+.ac-sticker-pick{font-size:28px;line-height:1;background:none;border:0;padding:4px;cursor:pointer}
+.ac-sticker{font-size:48px;line-height:1.1}
+.ac-msg-img{display:block;max-width:220px;width:100%;height:auto;border-radius:12px}
+.ac-msg-file{display:inline-block;word-break:break-word;text-decoration:underline}
+
+/* Official label on DEE RECORDS posts */
+.ig-official{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;border:1px solid rgba(216,180,90,.7);color:#d8b45a;font-size:11px;font-weight:700;letter-spacing:.04em;vertical-align:middle;white-space:nowrap}
+
+/* Build 18 fix: New post opens as a clean full-screen sheet with a solid header (no overlap), song chip, page locked behind */
+body.ac-composing{overflow:hidden!important}
+.ac-form:not([hidden]){position:fixed!important;inset:0!important;z-index:9000!important;height:100dvh!important;max-height:none!important;max-width:none!important;width:auto!important;margin:0!important;border:0!important;border-radius:0!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch;display:flex!important;flex-direction:column!important;gap:12px!important;align-self:auto!important;background:radial-gradient(circle at 100% 0,rgba(217,182,93,.14),transparent 55%),var(--bg,#141b26)!important;padding:0 16px calc(28px + env(safe-area-inset-bottom,0px))!important;box-sizing:border-box!important}
+.ac-form:not([hidden])>*{width:100%;max-width:640px;margin-left:auto!important;margin-right:auto!important;box-sizing:border-box}
+.ac-form:not([hidden]) .ac-sheet-top{position:sticky!important;top:0!important;z-index:5!important;display:flex!important;align-items:center!important;justify-content:space-between!important;gap:10px!important;background:var(--bg,#141b26)!important;padding:calc(10px + env(safe-area-inset-top,0px)) 0 10px!important;border-bottom:1px solid rgba(216,180,90,.18);max-width:none!important;margin:0 -16px!important;width:calc(100% + 32px)!important;padding-left:16px!important;padding-right:16px!important}
+.ac-form:not([hidden]) .ac-sheet-top b{flex:1;text-align:center;font-size:17px}
+.ac-form:not([hidden]) .ac-x{flex:none;width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.06)!important}
+.ac-form:not([hidden]) .ac-sheet-who{display:flex!important;align-items:center!important;gap:12px!important;margin-top:4px!important}
+.ac-form:not([hidden]) .ac-sheet-name{display:grid!important;gap:6px!important;min-width:0}
+.ac-form:not([hidden]) .ac-sheet-name>b{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ac-form:not([hidden]) .ac-chips{display:flex;flex-wrap:wrap;gap:8px}
+.ac-form:not([hidden]) .ac-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 0;border-top:1px solid rgba(216,180,90,.15)}
+#acSongName:not(:empty),#acClipName:not(:empty),#acPhotoName:not(:empty){display:inline-flex;align-items:center;max-width:70%;padding:6px 12px;border-radius:999px;background:rgba(216,180,90,.15);color:#f3dc9a;font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#acSongName:not(:empty)::before{content:"\1F3B5\00a0"}
+#acSongClear:not([hidden]),#acClipClear:not([hidden]),#acPhotoClear:not([hidden]){font-size:13px}
+.ac-form:not([hidden]) .ac-status:not(:empty){padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.05)}

@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 260" preserveAspectRatio="xMidYMid slice">
+<style>.w{transform-box:fill-box;transform-origin:50% 50%;animation:wv 1.1s ease-in-out infinite alternate}.w:nth-child(2n){animation-delay:.25s}.w:nth-child(3n){animation-delay:.5s}@keyframes wv{from{transform:scaleY(.35)}to{transform:scaleY(1.15)}}.bm{animation:bm 5s ease-in-out infinite alternate}@keyframes bm{from{opacity:.5}to{opacity:1}}.tw{animation:tw 2.4s ease-in-out infinite alternate}.tw:nth-child(2n){animation-delay:1s}@keyframes tw{from{opacity:.2}to{opacity:1}}</style><defs>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#14221c"/><stop offset=".55" stop-color="#0a0c0d"/><stop offset="1" stop-color="#1c1709"/></linearGradient>
+<radialGradient id="glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#f0d991" stop-opacity=".55"/><stop offset="1" stop-color="#d9b65d" stop-opacity="0"/></radialGradient>
+<linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3c4"/><stop offset=".5" stop-color="#d9b65d"/><stop offset="1" stop-color="#8a6b1f"/></linearGradient>
+<linearGradient id="beam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0d991" stop-opacity=".35"/><stop offset="1" stop-color="#f0d991" stop-opacity="0"/></linearGradient>
+</defs>
+<rect width="1100" height="260" fill="url(#bg)"/>
+<g class="bm"><polygon points="170,0 230,0 330,260 90,260" fill="url(#beam)"/>
+<polygon points="820,0 880,0 1010,260 760,260" fill="url(#beam)" opacity=".7"/></g>
+<circle cx="760" cy="130" r="150" fill="url(#glow)"/>
+<!-- vinyl -->
+<g transform="translate(760 130)"><g><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="9s" repeatCount="indefinite"/>
+<circle r="104" fill="#0b0b0c" stroke="#d9b65d" stroke-opacity=".5" stroke-width="2"/>
+<g fill="none" stroke="#2a2a2c" stroke-width="1.5"><circle r="94"/><circle r="84"/><circle r="74"/><circle r="64"/><circle r="54"/></g>
+<path d="M-70,-60 A92,92 0 0 1 20,-90" stroke="#fff" stroke-opacity=".18" stroke-width="6" fill="none" stroke-linecap="round"/>
+<circle r="34" fill="url(#gold)"/><circle r="34" fill="none" stroke="#6b5116" stroke-width="2"/>
+<path d="M-12,-14h14a14 14 0 0 1 0 28h-14z" fill="#0b0b0c"/><circle r="4" fill="#0b0b0c"/>
+</g></g>
+<!-- microphone -->
+<g transform="translate(300 128)">
+<rect x="-34" y="-96" width="68" height="104" rx="34" fill="#16181a" stroke="url(#gold)" stroke-width="4"/>
+<g stroke="#d9b65d" stroke-opacity=".55" stroke-width="2"><path d="M-30,-70h60M-33,-52h66M-33,-34h66M-31,-16h62"/><path d="M-12,-95v102M12,-95v102"/></g>
+<path d="M-56,-24v26a56 56 0 0 0 112 0v-26" fill="none" stroke="url(#gold)" stroke-width="6" stroke-linecap="round"/>
+<rect x="-5" y="60" width="10" height="42" fill="url(#gold)"/><rect x="-44" y="100" width="88" height="10" rx="5" fill="url(#gold)"/>
+</g>
+<!-- sound waves -->
+<g stroke="url(#gold)" stroke-width="6" stroke-linecap="round">
+<path class="w" d="M440 130v0"/><path class="w" d="M458 112v36"/><path class="w" d="M476 92v76"/><path class="w" d="M494 70v120"/><path class="w" d="M512 100v60"/><path class="w" d="M530 82v96"/><path class="w" d="M548 108v44"/><path class="w" d="M566 122v16"/>
+</g>
+<g stroke="#d9b65d" stroke-opacity=".45" stroke-width="4" stroke-linecap="round">
+<path class="w" d="M60 130v0"/><path class="w" d="M76 118v24"/><path class="w" d="M92 104v52"/><path class="w" d="M108 120v20"/><path class="w" d="M124 110v40"/>
+<path class="w" d="M940 120v20"/><path class="w" d="M956 100v60"/><path class="w" d="M972 84v92"/><path class="w" d="M988 108v44"/><path class="w" d="M1004 122v16"/><path class="w" d="M1020 112v36"/>
+</g>
+<g fill="#fff3c4" class="tws"><circle class="tw" cx="40" cy="30" r="1.8"/><circle class="tw" cx="210" cy="44" r="1.2"/><circle class="tw" cx="610" cy="28" r="1.6"/><circle class="tw" cx="660" cy="214" r="1.2"/><circle class="tw" cx="1050" cy="40" r="1.8"/><circle class="tw" cx="1070" cy="220" r="1.2"/><circle class="tw" cx="420" cy="230" r="1.4"/></g>
+</svg>

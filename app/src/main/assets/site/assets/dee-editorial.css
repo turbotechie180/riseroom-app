@@ -1,0 +1,43 @@
+/* DEE RECORDS · premium editorial layer for the artist portal.
+   Added on top of the existing styles: bigger, calmer type, more breathing room,
+   steadier surfaces. It does not move, hide or recolour any feature. Loaded last. */
+
+.p-main,.ap-auth{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility}
+
+/* Page openings: one confident title per tab, like a magazine section */
+.ap-page-head{margin:10px 0 30px!important;max-width:60ch}
+.ap-page-head .p-eyebrow{font-size:11px!important;letter-spacing:.14em!important;opacity:.9}
+.ap-page-title,#artistHomeWelcome,#authTitle{
+  font-family:system-ui,-apple-system,"SF Pro Display","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif!important;
+  font-weight:800!important;
+  font-size:clamp(32px,8.6vw,54px)!important;
+  line-height:1.02!important;
+  letter-spacing:-.035em!important;
+  margin:8px 0 12px!important;
+  text-wrap:balance;
+}
+#artistHomeWelcome{font-size:clamp(30px,8vw,48px)!important}
+#authTitle{font-size:clamp(30px,7.6vw,44px)!important}
+.ap-page-head .p-muted,.ap-auth-head .p-muted{font-size:16.5px!important;line-height:1.6!important;max-width:44ch}
+
+/* Section and card headings: quieter, tighter */
+.p-panel h3,.p-card h3,.ap-card h3{
+  font-family:system-ui,-apple-system,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif!important;
+  font-weight:700!important;
+  letter-spacing:-.015em!important;
+  line-height:1.25!important;
+}
+
+/* Reading comfort for body copy inside panels */
+.p-panel p{line-height:1.6}
+.p-panel .p-muted{line-height:1.6}
+
+/* Surfaces: one steady radius for cards, a hairline edge, no heavy shadow */
+.p-panel .p-card,.p-panel .ap-card{border-radius:20px!important;box-shadow:none!important}
+.p-panel .p-card + .p-card,.p-panel .ap-card + .ap-card{margin-top:14px}
+
+/* Buttons and fields: comfortable tap size, clear focus */
+.p-btn{min-height:44px;font-weight:600!important;letter-spacing:.005em}
+.p-field input,.p-field select,.p-field textarea{min-height:46px;font-size:16px!important}
+.p-main :focus-visible,.ap-auth :focus-visible,.ap-nav :focus-visible{outline:2px solid #d8b45a!important;outline-offset:3px!important}
+/* Motion: the portal already animates each tab, so this layer adds none. */

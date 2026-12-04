@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Add a gift card | Riseroom</title><link rel="icon" href="assets/riseroom-favicon.png">
+<style>body{margin:0;min-height:100dvh;background:#0a1430;color:#eef2fb;font-family:system-ui,-apple-system,sans-serif;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center}
+b{color:#e2bd65;font-size:22px}p{color:#a9b7d8}a{color:#f3d98d}</style></head>
+<body><main><b>Riseroom</b><p>Opening your wallet to add the gift card…</p><p><a id="go" href="/artist-portal?redeem=1">Tap here if nothing happens</a></p></main>
+<script>
+(function(){var c=(new URLSearchParams(location.search).get('c')||'').replace(/[^A-Za-z0-9-]/g,'').slice(0,20);
+var u='/artist-portal?tab=wallet&redeem='+(c?encodeURIComponent(c):'1');document.getElementById('go').href=u;setTimeout(function(){location.replace(u);},300);})();
+</script></body></html>

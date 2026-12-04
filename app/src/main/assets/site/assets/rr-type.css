@@ -1,0 +1,23 @@
+/* Riseroom type
+   Bricolage Grotesque: headlines, the Riseroom name and big numbers.
+   Figtree: everything else (text, buttons, forms, menus).
+   Loaded last on every Riseroom page so it wins over older styles. */
+:root{
+  --rr-text:"Figtree",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --rr-display:"Bricolage Grotesque","Figtree",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  --sans:var(--rr-text);
+  --display:var(--rr-display);
+  --b17-font-body:var(--rr-text);
+  --b17-font-display:var(--rr-display);
+}
+html body,
+html body *:not(#_rr){font-family:var(--rr-text)!important}
+
+html body :is(h1,h2,.ap-page-title,#artistHomeWelcome,#authTitle,.p-brand,.brand,.ax-stat b,.ax-num,.wallet-balance,
+  .payhead,.statement p,.beat h3,.band h2,.big,.st,.bal b):not(#_rr){
+  font-family:var(--rr-display)!important;
+  font-optical-sizing:auto;
+}
+html body :is(.ap-page-title,#artistHomeWelcome,#authTitle):not(#_rr){letter-spacing:-.025em!important}
+html body :is(.p-brand,.brand):not(#_rr){letter-spacing:-.01em!important}
+html body :is(h3,h4,.p-btn,button):not(#_rr){letter-spacing:-.005em}

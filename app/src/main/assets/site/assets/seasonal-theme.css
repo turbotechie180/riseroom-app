@@ -1,0 +1,64 @@
+
+/* DEE RECORDS seasonal design system — always dark, seasonal accents only */
+html[data-dee-season]{color-scheme:dark!important}
+html[data-dee-season] body{background-color:var(--bg,#070a08)!important;background-image:radial-gradient(ellipse at 12% 10%,var(--dee-season-glow),transparent 42%),radial-gradient(ellipse at 88% 20%,rgba(255,255,255,.035),transparent 38%)!important;color:var(--text,#f4f1e8)!important}
+html[data-dee-season] :is(header,.top,.header,.mobile-head,.site-nav,nav,.admin-top,.admin-nav,.admin-sidebar,.admin-side,.drawer-panel){background:color-mix(in srgb,var(--panel) 94%,transparent)!important;color:var(--text)!important;border-color:var(--line)!important}
+html[data-dee-season] :is(.card,.panel,.service-card,.feature-card,.stat-card,.release,.release-feature,.release-tile,.release-highlight,.admin-section,.admin-card,.admin-panel,.dashboard-card,.modal,.modal-content,.fee-breakdown,.demo-card,.newsletter-composer,.cta,.donation-card,.profile-card,.pitch-total-card){background:linear-gradient(145deg,var(--panel2),var(--panel))!important;color:var(--text)!important;border-color:var(--line)!important;box-shadow:0 12px 34px var(--dee-season-glow)!important}
+html[data-dee-season] :is(h1,h2,h3,h4,.eyebrow,.kicker,.accent,.accent-text,.gold-text){color:var(--gold)!important}
+html[data-dee-season] :is(.btn.gold,.btn.primary,button.primary,.primary-button,.btn-accent){background:linear-gradient(135deg,var(--gold2),var(--gold))!important;color:#15130d!important;border-color:var(--gold)!important}
+html[data-dee-season] :is(input,select,textarea){background:var(--panel)!important;color:var(--text)!important;border-color:var(--line)!important}
+html[data-dee-season] :is(a:not(.btn)){text-decoration-color:var(--gold)!important}
+html[data-dee-season="christmas"] body{background-image:radial-gradient(ellipse at 15% 10%,rgba(23,107,67,.22),transparent 45%),radial-gradient(ellipse at 85% 20%,rgba(255,255,255,.035),transparent 40%)!important}
+html[data-dee-season="newyear"] body{background-image:radial-gradient(ellipse at 50% 0%,rgba(76,102,167,.18),transparent 48%)!important}
+html[data-dee-season="easter"] body{background-image:radial-gradient(ellipse at 18% 12%,rgba(215,184,239,.12),transparent 42%),radial-gradient(ellipse at 82% 25%,rgba(123,175,139,.10),transparent 42%)!important}
+html[data-dee-season="valentines"] body{background-image:radial-gradient(ellipse at 15% 10%,rgba(154,73,97,.18),transparent 44%)!important}
+html[data-dee-season="independence"] body{background-image:radial-gradient(ellipse at 15% 10%,rgba(19,131,77,.18),transparent 44%)!important}
+#dee-seasonal-layer{z-index:0!important}
+
+html[data-dee-season="halloween"] body{background-image:radial-gradient(ellipse at 15% 8%,rgba(255,138,31,.16),transparent 44%),radial-gradient(ellipse at 85% 20%,rgba(123,63,228,.20),transparent 46%)!important}
+@keyframes deeGreet{0%,100%{filter:brightness(1)}50%{filter:brightness(1.18)}}
+@keyframes deeGlow{0%,100%{box-shadow:0 8px 30px var(--dee-season-glow)}50%{box-shadow:0 8px 46px var(--dee-season-glow),0 0 22px var(--dee-season-glow)}}
+html[data-dee-season="halloween"] .btn.gold,html[data-dee-season="halloween"] .btn.primary{}
+@media(prefers-reduced-motion:reduce){#dee-seasonal-greeting,html[data-dee-season] .btn{animation:none!important}}
+
+html body #dee-seasonal-greeting{position:fixed!important;left:50%!important;top:92px!important;transform:translateX(-50%);z-index:400!important;width:min(560px,calc(100vw - 24px));box-sizing:border-box;padding:14px 42px 14px 18px;border-radius:18px;text-align:center;font-size:14px;line-height:1.65;color:var(--text,#f4f1e8);background:linear-gradient(135deg,rgba(16,23,18,.96),rgba(8,12,9,.96));border:1px solid rgba(216,180,90,.5);box-shadow:0 16px 50px rgba(0,0,0,.5);animation:dsgIn .7s cubic-bezier(.2,.9,.3,1) both}
+#dee-seasonal-greeting strong{display:block;color:var(--gold,#d8b45a);font-size:15px;margin-bottom:2px}
+#dee-seasonal-greeting .dsg-x{position:absolute;right:8px;top:8px;width:30px;height:30px;border-radius:50%;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);color:inherit;font-size:18px;line-height:1;cursor:pointer}
+#dee-seasonal-greeting.out{animation:dsgOut .35s ease both}
+#dee-seasonal-greeting[data-season=independence]{background:linear-gradient(90deg,#0b8a4e 0 10px,#fbfbf6 10px calc(100% - 10px),#0b8a4e calc(100% - 10px));color:#0b3d24;border-color:#0b8a4e}
+#dee-seasonal-greeting[data-season=independence] strong{color:#0b6a3b}
+#dee-seasonal-greeting[data-season=christmas]{background:linear-gradient(135deg,#0f3d27,#5a1a22);border-color:rgba(255,255,255,.45)}
+#dee-seasonal-greeting[data-season=halloween]{background:linear-gradient(135deg,#2a1247,#5a2a08);border-color:#ff8a1f}
+#dee-seasonal-greeting[data-season=valentines]{background:linear-gradient(135deg,#5a1830,#8a3052);border-color:#e5a0b0}
+#dee-seasonal-greeting[data-season=easter]{background:linear-gradient(135deg,#2c2140,#1f3a2c);border-color:#c6a6df}
+#dee-seasonal-greeting[data-season=newyear]{background:linear-gradient(135deg,#15204a,#2a2410);border-color:#d9bd73}
+@keyframes dsgIn{from{opacity:0;transform:translate(-50%,-18px) scale(.96)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
+@keyframes dsgOut{to{opacity:0;transform:translate(-50%,-18px) scale(.96)}}
+html[data-dee-season]::before{content:"";position:fixed;inset:0;z-index:3;pointer-events:none}
+html[data-dee-season="independence"]::before{background:linear-gradient(90deg,rgba(11,138,78,.20) 0,rgba(11,138,78,.20) 31%,rgba(255,255,255,.05) 41%,rgba(255,255,255,.05) 59%,rgba(11,138,78,.20) 69%,rgba(11,138,78,.20) 100%)}
+html[data-dee-season="independence"]::after{content:"";position:fixed;inset:0;z-index:3;pointer-events:none;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.10) 50%,transparent 65%);background-size:260% 100%}
+@keyframes flagSheen{0%{background-position:130% 0}100%{background-position:-130% 0}}
+html[data-dee-season="christmas"]::before{background:radial-gradient(ellipse at 50% 108%,rgba(255,255,255,.20),transparent 55%),radial-gradient(ellipse at 10% 0%,rgba(215,60,70,.14),transparent 40%),radial-gradient(ellipse at 90% 0%,rgba(23,140,80,.16),transparent 40%)}
+html[data-dee-season="halloween"]::before{background:radial-gradient(ellipse at 20% 100%,rgba(255,138,31,.22),transparent 55%),radial-gradient(ellipse at 85% 90%,rgba(123,63,228,.24),transparent 55%)}
+html[data-dee-season="valentines"]::before{background:radial-gradient(ellipse at 50% 100%,rgba(231,100,140,.22),transparent 55%),radial-gradient(ellipse at 15% 10%,rgba(255,160,185,.12),transparent 40%)}
+html[data-dee-season="easter"]::before{background:radial-gradient(ellipse at 20% 100%,rgba(168,216,160,.20),transparent 50%),radial-gradient(ellipse at 85% 10%,rgba(215,184,239,.18),transparent 45%)}
+html[data-dee-season="newyear"]::before{background:radial-gradient(ellipse at 50% 0%,rgba(217,189,115,.20),transparent 50%),radial-gradient(ellipse at 50% 100%,rgba(77,105,174,.20),transparent 55%)}
+@keyframes ambient{from{opacity:.55}to{opacity:1}}
+
+@keyframes logoPulse{0%,100%{filter:drop-shadow(0 0 0 transparent)}50%{filter:drop-shadow(0 0 10px var(--dee-season-glow,rgba(216,180,90,.5)))}}
+@media(prefers-reduced-motion:reduce){html[data-dee-season]::before,html[data-dee-season]::after,#dee-seasonal-greeting,html[data-dee-season] .brand img{animation:none!important}}
+html body #dee-seasonal-greeting,html body #dee-seasonal-greeting div{color:#f4f1e8!important}
+html body #dee-seasonal-greeting strong{color:#f1cf6f!important}
+html body #dee-seasonal-greeting[data-season=independence],html body #dee-seasonal-greeting[data-season=independence] div{color:#0b3d24!important}
+html body #dee-seasonal-greeting[data-season=independence] strong{color:#0b6a3b!important}
+
+/* Black Friday, Eid and Detty December */
+html[data-dee-season="blackfriday"] body{background-image:radial-gradient(ellipse at 20% 0%,rgba(255,59,59,.18),transparent 55%)}
+html[data-dee-season="eid"] body{background-image:radial-gradient(ellipse at 80% 0%,rgba(232,199,106,.22),transparent 55%)}
+html[data-dee-season="detty"] body{background-image:radial-gradient(ellipse at 50% 0%,rgba(255,90,110,.18),transparent 60%),radial-gradient(ellipse at 90% 100%,rgba(232,184,74,.14),transparent 55%)}
+#dee-seasonal-greeting[data-season=blackfriday]{background:linear-gradient(135deg,#1a0a0a,#3a0c0c);border-color:#ff3b3b}
+#dee-seasonal-greeting[data-season=eid]{background:linear-gradient(135deg,#1f6f4a,#0f3d28);border-color:#e8c76a}
+#dee-seasonal-greeting[data-season=detty]{background:linear-gradient(135deg,#16090d,#3a0f1a);border-color:#e8b84a}
+
+/* Softer seasonal look: a gentle veil over light themes so they never glare */
+html[data-dee-season="christmas"]::after,html[data-dee-season="newyear"]::after,html[data-dee-season="easter"]::after,html[data-dee-season="valentines"]::after,html[data-dee-season="independence"]::after,html[data-dee-season="eid"]::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:3;background:rgba(20,28,24,.07)}

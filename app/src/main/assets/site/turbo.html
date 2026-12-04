@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><script src="assets/rr-consent.js?v=2"></script><script>(function(){try{if(new URLSearchParams(location.search).get("embed")==="1"){document.documentElement.classList.add("embed");var b=document.createElement("base");b.target="_top";document.head.appendChild(b);}}catch(e){}})();</script>
+<meta charset="utf-8">
+<meta name="robots" content="index,follow">
+<meta name="description" content="TURBO is the Riseroom helper. Ask about listening and earning, putting out your music, withdrawals, TURBO Pay and your account.">
+<link rel="canonical" href="https://riseroom.com.ng/turbo">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Riseroom">
+<meta property="og:title" content="TURBO help | Riseroom">
+<meta property="og:description" content="TURBO is the Riseroom helper. Ask about listening and earning, putting out your music, withdrawals, TURBO Pay and your account.">
+<meta property="og:url" content="https://riseroom.com.ng/turbo">
+<meta property="og:image" content="https://riseroom.com.ng/assets/riseroom-og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="TURBO help | Riseroom">
+<meta name="twitter:description" content="TURBO is the Riseroom helper. Ask about listening and earning, putting out your music, withdrawals, TURBO Pay and your account.">
+<meta name="twitter:image" content="https://riseroom.com.ng/assets/riseroom-og.jpg">
+<link rel="icon" href="assets/riseroom-favicon.png">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TURBO help | Riseroom</title>
+<style>
+  :root{--bg:#050912;--panel:#0b1422;--card:#101c2e;--line:#1c3350;--gold:#e2c46d;--cyan:#38e1ff;--cyan2:#14a6d0;--cream:#f4f1e8;--muted:#8fa3bb}
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;background:var(--bg);color:var(--cream);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;line-height:1.5;display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden;position:relative}
+
+  /* ---------- animated background ---------- */
+  .hud-bg{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;
+    background:radial-gradient(ellipse at 50% -15%,rgba(56,225,255,.2),transparent 58%),radial-gradient(ellipse at 100% 105%,rgba(226,196,109,.13),transparent 55%),var(--bg)}
+  .hud-bg::before{content:"";position:absolute;inset:-60px;opacity:.18;
+    background-image:linear-gradient(30deg,transparent 46%,rgba(56,225,255,.4) 47%,transparent 49%),linear-gradient(-30deg,transparent 46%,rgba(56,225,255,.4) 47%,transparent 49%);
+    background-size:80px 138px;animation:drift 16s linear infinite}
+  .hud-bg::after{content:"";position:absolute;left:0;right:0;height:140px;top:-140px;
+    background:linear-gradient(to bottom,transparent,rgba(56,225,255,.12),transparent);animation:scan 6s linear infinite}
+  .ring{position:absolute;left:50%;top:30%;width:360px;height:360px;margin:-180px 0 0 -180px;border-radius:50%;border:1px dashed rgba(56,225,255,.2);animation:spin 28s linear infinite}
+  .ring.r2{width:520px;height:520px;margin:-260px 0 0 -260px;border:1px solid rgba(226,196,109,.13);animation-duration:44s;animation-direction:reverse}
+  .ring.r3{width:250px;height:250px;margin:-125px 0 0 -125px;border:2px solid rgba(56,225,255,.1);border-top-color:rgba(56,225,255,.7);animation-duration:8s}
+  .spark{position:absolute;bottom:-10px;width:3px;height:3px;border-radius:50%;background:var(--cyan);box-shadow:0 0 8px var(--cyan);opacity:0;animation:rise 10s linear infinite}
+  .spark:nth-child(odd){background:var(--gold);box-shadow:0 0 8px var(--gold)}
+
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @keyframes drift{to{transform:translateY(138px)}}
+  @keyframes scan{to{top:110%}}
+  @keyframes rise{0%{transform:translateY(0);opacity:0}10%{opacity:.9}100%{transform:translateY(-100vh);opacity:0}}
+  @keyframes rise-in{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}
+  @keyframes blink{0%,80%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}
+  @keyframes cur{50%{opacity:0}}
+  @keyframes sheen{from{transform:translateX(-120%)}to{transform:translateX(220%)}}
+  @keyframes edge{0%{background-position:0 0}100%{background-position:0 300%}}
+  @keyframes glow{0%,100%{box-shadow:0 0 0 1px rgba(56,225,255,.25),0 0 14px rgba(56,225,255,.15)}50%{box-shadow:0 0 0 1px rgba(56,225,255,.6),0 0 24px rgba(56,225,255,.35)}}
+  @keyframes live{0%,100%{opacity:1}50%{opacity:.35}}
+  @keyframes hexSpin{to{transform:rotate(360deg)}}
+  @keyframes hexCounter{to{transform:rotate(-360deg)}}
+  @keyframes corePulse{0%,100%{r:9;opacity:1}50%{r:12;opacity:.7}}
+  @keyframes draw{from{stroke-dashoffset:320}to{stroke-dashoffset:0}}
+  @keyframes shimmer{0%{background-position:-200% 0}100%{background-position:200% 0}}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+  /* ---------- header with the TURBO logo ---------- */
+  .top{position:relative;z-index:2;display:flex;align-items:center;gap:14px;padding:14px 18px;flex:none;
+    background:linear-gradient(180deg,rgba(5,9,18,.96),rgba(5,9,18,.72));border-bottom:1px solid var(--line);overflow:hidden}
+  .top::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:linear-gradient(90deg,transparent,var(--cyan),var(--gold),transparent);background-size:200% 100%;animation:edge 4s linear infinite}
+
+  .logo{position:relative;width:56px;height:56px;flex:none}
+  .logo svg{width:100%;height:100%;overflow:visible}
+  .logo .hex-o{transform-origin:50% 50%;animation:hexSpin 14s linear infinite}
+  .logo .hex-i{transform-origin:50% 50%;animation:hexCounter 9s linear infinite}
+  .logo .core-dot{animation:corePulse 2.4s ease-in-out infinite}
+  .logo .edge{stroke-dasharray:320;stroke-dashoffset:0;animation:draw 1.6s ease-out both}
+
+  .brandbox{display:flex;flex-direction:column;line-height:1.1;min-width:0}
+  .brand{font-weight:900;letter-spacing:.28em;font-size:22px;
+    background:linear-gradient(90deg,var(--cyan) 0%,#ffffff 40%,var(--gold) 60%,var(--cyan) 100%);background-size:250% 100%;
+    -webkit-background-clip:text;background-clip:text;color:transparent;animation:shimmer 5s linear infinite}
+  .tag{margin-top:4px;font-size:11px;color:var(--muted);letter-spacing:.14em;text-transform:uppercase;display:flex;align-items:center;gap:7px}
+  .tag i{width:7px;height:7px;border-radius:50%;background:#4ade80;box-shadow:0 0 8px #4ade80;display:inline-block;animation:live 2s infinite}
+  .spacer{flex:1}
+  .dee{font-size:11px;color:var(--gold);letter-spacing:.2em;text-transform:uppercase;opacity:.85}
+
+  /* ---------- chat ---------- */
+  .msgs{position:relative;z-index:1;flex:1;overflow-y:auto;padding:18px 16px;display:flex;flex-direction:column;gap:14px;width:100%;max-width:720px;margin:0 auto;-webkit-overflow-scrolling:touch}
+  .m{padding:12px 15px;font-size:15px;max-width:86%;white-space:pre-wrap;word-wrap:break-word;animation:rise-in .4s ease both;position:relative}
+  .m.bot{background:linear-gradient(160deg,rgba(16,28,46,.96),rgba(9,16,28,.96));border:1px solid rgba(56,225,255,.26);border-radius:4px 18px 18px 18px;align-self:flex-start;box-shadow:0 0 22px rgba(56,225,255,.07),inset 0 1px 0 rgba(255,255,255,.04)}
+  .m.bot::before{content:"";position:absolute;left:-1px;top:12px;bottom:12px;width:3px;border-radius:3px;background:linear-gradient(var(--cyan),transparent,var(--gold));background-size:100% 300%;animation:edge 3s linear infinite}
+  .m.bot a{color:var(--gold)}
+  .m.me{background:linear-gradient(135deg,var(--gold),#b8903a);color:#17130a;align-self:flex-end;border-radius:18px 18px 4px 18px;font-weight:600;box-shadow:0 6px 24px rgba(226,196,109,.22)}
+  .dots span{display:inline-block;width:7px;height:7px;margin:0 3px;border-radius:50%;background:var(--cyan);box-shadow:0 0 8px var(--cyan);animation:blink 1.2s infinite}
+  .dots span:nth-child(2){animation-delay:.15s}
+  .dots span:nth-child(3){animation-delay:.3s}
+  .caret::after{content:"▍";color:var(--cyan);margin-left:2px;animation:cur 1s steps(1) infinite}
+
+  /* ---------- input area ---------- */
+  .bar{position:relative;z-index:2;border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom));flex:none;background:linear-gradient(0deg,rgba(5,9,18,.98),rgba(5,9,18,.82))}
+  .bar-in{max-width:720px;margin:0 auto}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+  .chips button{position:relative;overflow:hidden;background:rgba(56,225,255,.05);border:1px solid rgba(56,225,255,.3);color:var(--cream);border-radius:999px;padding:7px 13px;font-size:13px;cursor:pointer;transition:border-color .2s,color .2s,box-shadow .2s,transform .2s}
+  .chips button::after{content:"";position:absolute;top:0;bottom:0;width:40%;left:0;background:linear-gradient(90deg,transparent,rgba(56,225,255,.35),transparent);transform:translateX(-120%)}
+  .chips button:hover{border-color:var(--gold);color:var(--gold);box-shadow:0 0 14px rgba(226,196,109,.3);transform:translateY(-1px)}
+  .chips button:hover::after{animation:sheen .8s ease}
+  .row{display:flex;gap:8px}
+  .row input{flex:1;min-width:0;padding:13px 18px;border-radius:999px;border:1px solid var(--line);background:rgba(11,20,34,.92);color:var(--cream);font-size:16px;transition:box-shadow .25s,border-color .25s}
+  .row input:focus{outline:none;border-color:var(--cyan);animation:glow 2s ease-in-out infinite}
+  .row button{position:relative;overflow:hidden;padding:13px 22px;border-radius:999px;border:0;background:linear-gradient(135deg,var(--cyan),var(--cyan2));color:#03111a;font-weight:800;letter-spacing:.05em;cursor:pointer;box-shadow:0 0 20px rgba(56,225,255,.38);transition:transform .15s}
+  .row button:active{transform:scale(.97)}
+  .row button::after{content:"";position:absolute;top:0;bottom:0;width:35%;left:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);transform:translateX(-120%)}
+  .row button:hover::after{animation:sheen .9s ease}
+  .row button:disabled{opacity:.5;box-shadow:none}
+  .hide{display:none!important}
+
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.spark{display:none}}
+  h1.brand{margin:0}
+</style>
+<link rel="stylesheet" href="assets/dee-cinematic.css?v=3"><link rel="stylesheet" href="assets/turbo-blue.css?v=1"><style>.tp-close{display:none}html.embed .dee{display:none}html.embed .tp-close{display:grid;place-items:center;width:44px;height:44px;margin-left:6px;border-radius:50%;border:1px solid rgba(56,225,255,.3);background:rgba(4,10,20,.6);color:#f4f1e8;font-size:24px;line-height:1;cursor:pointer}html.embed .tp-close:focus-visible{outline:3px solid #38e1ff;outline-offset:2px}</style><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Figtree:ital,wght@0,400..800;1,400..600&display=swap"><link rel="stylesheet" href="assets/rr-type.css?v=1"></head>
+<body>
+<div class="hud-bg" aria-hidden="true">
+  <span class="ring r2"></span><span class="ring"></span><span class="ring r3"></span>
+  <span class="spark" style="left:8%;animation-delay:0s"></span><span class="spark" style="left:22%;animation-delay:2.4s"></span>
+  <span class="spark" style="left:38%;animation-delay:4.1s"></span><span class="spark" style="left:55%;animation-delay:1.2s"></span>
+  <span class="spark" style="left:71%;animation-delay:5.6s"></span><span class="spark" style="left:86%;animation-delay:3.3s"></span>
+</div>
+
+<header class="top">
+  <div class="logo" aria-hidden="true">
+    <svg viewBox="0 0 100 100" focusable="false">
+      <defs>
+        <linearGradient id="lg" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#38e1ff"/>
+          <stop offset="1" stop-color="#e2c46d"/>
+        </linearGradient>
+      </defs>
+      <g class="hex-o">
+        <polygon points="50,3 93,27 93,73 50,97 7,73 7,27" fill="#081426" stroke="url(#lg)" stroke-width="3.5"/>
+      </g>
+      <g class="hex-i">
+        <polygon class="edge" points="50,20 76,35 76,65 50,80 24,65 24,35" fill="none" stroke="#e2c46d" stroke-width="2.5" pathLength="320"/>
+      </g>
+      <circle class="core-dot" cx="50" cy="50" r="9" fill="#38e1ff"/>
+    </svg>
+  </div>
+  <div class="brandbox">
+    <h1 class="brand">TURBO</h1>
+    <span class="tag"><i></i>AI helper</span>
+  </div>
+  <span class="spacer"></span>
+  <span class="dee">Riseroom<small style="display:block;font-size:10px;opacity:.75;letter-spacing:.04em;font-weight:500">by TURBO</small></span>
+  <button class="tp-close" type="button" aria-label="Close TURBO">&times;</button>
+</header>
+
+<main class="msgs" id="msgs" aria-live="polite">
+  <div class="m bot">Hi, I'm TURBO, the Riseroom helper. Ask me about submitting, Listen &amp; Earn, tasks, withdrawals, referrals or your account.</div>
+</main>
+
+<footer class="bar">
+  <div class="bar-in">
+    <div class="chips" id="chips">
+      <button type="button" data-q="How do withdrawals work?">Withdrawals</button>
+      <button type="button" data-q="What tasks can I do and how much do they pay?">Tasks</button>
+      <button type="button" data-q="How does Listen &amp; Earn pay?">Listen &amp; Earn</button>
+      <button type="button" data-q="How do I submit a song?">Submit a song</button>
+      <button type="button" data-q="How do my referrals work?">Referrals</button>
+    </div>
+    <div class="row">
+      <input id="chatIn" type="text" maxlength="500" placeholder="Message TURBO…" aria-label="Your message" autocomplete="off">
+      <button id="chatGo" type="button">Send</button>
+    </div>
+  </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+.m.card-in{max-width:92%}
+.si-f{display:block;width:100%;box-sizing:border-box;margin:8px 0 0;padding:12px 14px;border-radius:12px;border:1px solid rgba(56,225,255,.3);background:rgba(4,10,20,.7);color:#fff;font-size:16px}
+.si-b{margin-top:10px;width:100%;padding:12px;border:0;border-radius:999px;background:linear-gradient(135deg,var(--gold),#b8903a);color:#17130a;font-weight:700;font-size:15px}
+.si-s{font-size:13px;opacity:.8;margin-top:8px;white-space:normal}
+.tb-bar{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px;opacity:.85;padding:0 4px 8px}
+.tb-bar button{background:transparent;border:1px solid rgba(56,225,255,.3);color:inherit;border-radius:999px;padding:6px 12px;font-size:13px}
+</style>
+<script>
+  (function(){
+    var URL_BASE="https://bgjnunzkasuptzdsorbv.supabase.co";
+    var KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJnam51bnprYXN1cHR6ZHNvcmJ2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTMzOTU4MjcsImV4cCI6MjEwODk3MTgyN30.VzHqRQ1V8QzuyLm9_AbpVu6K_FIDQv19hBOQo6KbP4Q";
+    var STORE='dee-turbo-chat-v1';
+    var msgs=document.getElementById('msgs'), inp=document.getElementById('chatIn'), btn=document.getElementById('chatGo');
+    var chips=document.getElementById('chips');
+    var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var sb=null; try{ if(window.supabase) sb=window.supabase.createClient(URL_BASE,KEY); }catch(e){ sb=null; }
+    var hist=[], lastQ='';
+    var esc=function(t){return String(t).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});};
+    var fixLinks=function(t){return String(t||'').replace(/https?:\/\/(?:www\.)?deerecords\.com\.ng\/(artist-portal|artist-reset-password|artist-summary|turbo)(?:\.html)?/gi,'https://riseroom.com.ng/$1.html');};
+    var linkify=function(t){return esc(fixLinks(t)).replace(/(https:\/\/(?:www\.)?(?:deerecords|riseroom)\.com\.ng\/?[^\s<]*)/g,'<a href="$1" target="_blank" rel="noopener">$1</a>');};
+    var clean=function(t){return String(t||'').replace(/\*+/g,'').replace(/^\s*[-•]\s+/gm,'');};
+
+    // Chat is kept on this device, so it is still here after a refresh.
+    function save(){ try{ localStorage.setItem(STORE, JSON.stringify(hist.slice(-40))); }catch(e){} }
+    function load(){ try{ var v=JSON.parse(localStorage.getItem(STORE)||'[]'); return Array.isArray(v)?v:[]; }catch(e){ return []; } }
+
+    function add(text,who){
+      var d=document.createElement('div'); d.className='m '+who; d.textContent=text;
+      msgs.appendChild(d); msgs.scrollTop=msgs.scrollHeight;
+      return d;
+    }
+    function typing(){
+      var d=document.createElement('div'); d.className='m bot';
+      d.innerHTML='<span class="dots"><span></span><span></span><span></span></span>';
+      msgs.appendChild(d); msgs.scrollTop=msgs.scrollHeight;
+      return d;
+    }
+    function typeOut(el,text,done){
+      text=fixLinks(text);
+      if(reduce){el.innerHTML=linkify(text);msgs.scrollTop=msgs.scrollHeight;done();return;}
+      var i=0; el.classList.add('caret');
+      var t=setInterval(function(){
+        i+=3; el.textContent=text.slice(0,i); msgs.scrollTop=msgs.scrollHeight;
+        if(i>=text.length){clearInterval(t); el.classList.remove('caret'); el.innerHTML=linkify(text); done();}
+      },16);
+    }
+
+    // Signed-in status above the chat, with sign out and new chat.
+    var bar=document.createElement('div'); bar.className='tb-bar';
+    msgs.parentNode.insertBefore(bar,msgs);
+    async function session(){ if(!sb) return null; try{ var r=await sb.auth.getSession(); return r.data&&r.data.session||null; }catch(e){ return null; } }
+    async function paintBar(){
+      var s=await session();
+      bar.innerHTML='<span>'+(s?'Signed in as '+esc(s.user.email||'artist'):'Not signed in')+'</span><span style="display:flex;gap:8px">'+(s?'<button type="button" data-a="out">Sign out</button>':'<button type="button" data-a="in">Sign in</button>')+'<button type="button" data-a="new">New chat</button></span>';
+    }
+    bar.addEventListener('click',async function(e){
+      var b=e.target.closest('button[data-a]'); if(!b) return;
+      if(b.dataset.a==='new'){ hist=[]; save(); msgs.innerHTML=''; add("Hi, I'm TURBO, the Riseroom helper. Ask me about submitting, Listen & Earn, tasks, withdrawals, referrals or your account.",'bot'); if(chips) chips.classList.remove('hide'); }
+      if(b.dataset.a==='out'&&sb){ await sb.auth.signOut(); add('You are signed out.','bot'); }
+      if(b.dataset.a==='in'){ lastQ=''; var w=add('Sign in and I can check your own withdrawals and account.','bot'); signInCard(w); }
+      paintBar();
+    });
+
+    // Sign-in card: the password goes only to DEE RECORDS sign-in, never into the chat.
+    function signInCard(bubble){
+      msgs.querySelectorAll('.si-card').forEach(function(x){ x.remove(); });
+      var d=document.createElement('div'); d.className='si-card';
+      d.style.cssText='margin-top:12px;padding-top:12px;border-top:1px solid rgba(56,225,255,.2);white-space:normal';
+      bubble.appendChild(d);
+      if(!sb){ d.innerHTML=linkify('Sign in on Riseroom, then come back here and ask again:\nhttps://riseroom.com.ng/artist-portal.html'); return; }
+      d.innerHTML='<b>Want me to check your own account?</b><div class="si-s" style="margin-top:4px">Sign in below and I\'ll tell you exactly where your withdrawal is.</div>'+
+        '<input class="si-f" type="email" autocomplete="email" placeholder="Email on your Riseroom account">'+
+        '<input class="si-f" type="password" autocomplete="current-password" placeholder="Password">'+
+        '<input class="si-f si-code" type="text" inputmode="numeric" maxlength="6" placeholder="6-digit code from your authenticator app" style="display:none">'+
+        '<button type="button" class="si-b">Sign in and check</button>'+
+        '<div class="si-s">Your password goes only to Riseroom sign-in, not to TURBO. <a href="https://riseroom.com.ng/artist-reset-password" target="_blank" rel="noopener">Forgot password?</a></div>'+
+        '<div class="si-s si-msg"></div>';
+      msgs.scrollTop=msgs.scrollHeight;
+      var f=d.querySelectorAll('.si-f'), go=d.querySelector('.si-b'), out=d.querySelector('.si-msg'), code=d.querySelector('.si-code');
+      var stage='pw', factor=null;
+      go.addEventListener('click',async function(){
+        go.disabled=true; out.textContent='Checking…';
+        try{
+          if(stage==='pw'){
+            var r=await sb.auth.signInWithPassword({email:f[0].value.trim(),password:f[1].value});
+            if(r.error){ out.textContent='Sign-in failed: '+r.error.message; go.disabled=false; return; }
+            var lvl=await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+            if(lvl.data&&lvl.data.nextLevel==='aal2'&&lvl.data.currentLevel!=='aal2'){
+              var fs=await sb.auth.mfa.listFactors(); factor=fs.data&&fs.data.totp&&fs.data.totp[0];
+              if(factor){ stage='code'; code.style.display='block'; go.textContent='Verify code'; out.textContent='Enter the code from your authenticator app.'; go.disabled=false; return; }
+            }
+          } else {
+            var v=await sb.auth.mfa.challengeAndVerify({factorId:factor.id,code:code.value.trim()});
+            if(v.error){ out.textContent='That code did not work: '+v.error.message; go.disabled=false; return; }
+          }
+          d.innerHTML='<div class="si-s">Signed in. Checking your account…</div>';
+          await paintBar();
+          if(lastQ) ask(lastQ, true);
+          else d.innerHTML='<div class="si-s">Signed in. Ask me about your withdrawal, wallet or account.</div>';
+        }catch(e){ out.textContent='Sign-in failed. Try again, or sign in on Riseroom.'; go.disabled=false; }
+      });
+    }
+
+    async function ask(q,again){
+      q=(q||inp.value).trim(); if(!q) return;
+      if(chips) chips.classList.add('hide');
+      if(!again){ add(q,'me'); }
+      inp.value=''; btn.disabled=true; lastQ=q;
+      var wait=typing();
+      var prior=hist.slice(-8);
+      var s=await session();
+      try{
+        var r=await fetch(URL_BASE+'/functions/v1/turbo-chat',{method:'POST',headers:{'content-type':'application/json','apikey':KEY,'authorization':'Bearer '+(s?s.access_token:KEY)},body:JSON.stringify({question:q,history:prior})});
+        var data=await r.json().catch(function(){return {};});
+        if(r.ok&&data.answer){
+          var text=clean(data.answer);
+          if(!again) hist.push({role:'user',content:q});
+          hist.push({role:'assistant',content:text}); save();
+          wait.innerHTML='';
+          typeOut(wait,text,function(){
+            btn.disabled=false; inp.focus();
+            // Money question and not signed in: offer to check their own account under the answer.
+            if(!s && !data.signed_in && (data.signin || /withdraw|my money|payment|paid|pay me|balance|wallet|bank|alert|credited|transfer/i.test(q))) signInCard(wait);
+          });
+          return;
+        }
+        wait.textContent=(data&&data.error)||'TURBO couldn\'t answer right now. Please contact the team.';
+      }catch(e){
+        wait.textContent='TURBO couldn\'t connect. Please try again or contact the team.';
+      }
+      btn.disabled=false; inp.focus();
+    }
+
+    // Bring back the saved chat.
+    hist=load();
+    if(hist.length){
+      if(chips) chips.classList.add('hide');
+      hist.forEach(function(m){ var d=add('', m.role==='user'?'me':'bot'); if(m.role==='user') d.textContent=m.content; else d.innerHTML=linkify(m.content); });
+    }
+    paintBar();
+
+    btn.addEventListener('click',function(){ask();});
+    inp.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();ask();}});
+    if(chips) chips.addEventListener('click',function(e){
+      var b=e.target.closest('button[data-q]'); if(b) ask(b.getAttribute('data-q'));
+    });
+  })();
+</script>
+<script defer src="assets/dee-cinematic.js?v=2"></script><script>(function(){var c=document.querySelector(".tp-close");if(c)c.addEventListener("click",function(){try{parent.postMessage({rr:"turbo-close"},location.origin);}catch(e){}});})();</script>
+</body>
+</html>
