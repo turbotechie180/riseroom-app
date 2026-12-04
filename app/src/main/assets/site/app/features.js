@@ -466,7 +466,7 @@
       return A.head(sup.conv.subject || 'Support', true) +
         '<section class="chat" id="chatBox">' + (sup.msgs == null ? A.skel(3) : sup.msgs.length ? sup.msgs.map(function (m) {
           var me = m.sender_role === 'artist';
-          return '<div class="bub ' + (me ? 'me' : '') + '"><span class="who">' + esc(me ? 'You' : (m.sender_name || 'Riseroom Support')) + '</span>' + esc(m.message) + '<span class="t">' + esc(A.when(m.created_at)) + '</span></div>';
+          return '<div class="bub ' + (me ? 'me' : '') + '"><span class="who">' + esc(me ? 'You' : supName(m.sender_name)) + '</span>' + esc(brand(m.message)) + '<span class="t">' + esc(A.when(m.created_at)) + '</span></div>';
         }).join('') : '<p class="empty">No messages yet.</p>') + '</section>' +
         '<form id="repForm" class="replybar"><textarea class="input" id="repText" rows="1" placeholder="Type a message" maxlength="2000"></textarea><button class="btn gold press" id="repGo" style="width:auto;padding:0 18px" aria-label="Send">' + IC.send + '</button></form>';
     }
@@ -672,6 +672,10 @@
     var body = rules.html == null ? A.skel(5) : rules.html ? rules.html : '<p class="empty">Couldn\'t load the rules. Check your connection and pull down to try again.</p>';
     return A.head('Artist rules', true) + body;
   });
+
+  // Our name is always written "Riseroom", and support always speaks as Riseroom Support.
+  function brand(t) { return String(t == null ? '' : t).replace(/\bRise[\s\-_]*room\b/gi, 'Riseroom').replace(/\bN(?=\d)/g, '₦'); }
+  function supName(n) { n = String(n || ''); return /turbo|\bai\b|bot/i.test(n) ? 'Riseroom Support · TURBO' : 'Riseroom Support'; }
 
   // ================= Payments & receipts =================
   var pay = { rows: null };

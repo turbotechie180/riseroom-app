@@ -35,6 +35,8 @@
   }
   function when(t) { try { return new Date(t).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Lagos' }); } catch (_) { return ''; } }
   function lagosDay() { try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Lagos' }).format(new Date()); } catch (_) { return new Date().toISOString().slice(0, 10); } }
+  function brandText(t) { return t == null ? t : String(t).replace(/\bRise[\s\-_]*room\b/gi, 'Riseroom').replace(/DEE RECORDS Support/g, 'Riseroom Support').replace(/\bN(?=\d)/g, '₦'); }
+  function brandNote(n) { if (!n || typeof n !== 'object') return n; var o = Object.assign({}, n); ['title', 'body', 'message'].forEach(function (k) { if (o[k]) o[k] = brandText(o[k]); }); return o; }
   function initials(t) { return String(t || '?').replace(/[^A-Za-z ]/g, '').split(' ').filter(Boolean).slice(0, 2).map(function (w) { return w[0]; }).join('').toUpperCase() || 'R'; }
   function greeting() { var h = Number(new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hour12: false, timeZone: 'Africa/Lagos' }).format(new Date())); return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'; }
   function short(n) { if (n == null) return '–'; n = Number(n) || 0; return n >= 1e6 ? (n / 1e6).toFixed(1).replace(/\.0$/, '') + 'm' : n >= 1e3 ? (n / 1e3).toFixed(1).replace(/\.0$/, '') + 'k' : String(n); }
@@ -310,7 +312,7 @@
     if (Array.isArray(res[3])) S.tasks = res[3];
     if (Array.isArray(res[4])) S.subs = res[4];
     S.stats = Array.isArray(res[5]) ? res[5][0] : (res[5] || S.stats);
-    if (Array.isArray(res[6])) { S.notes = res[6]; S.unread = res[6].filter(function (n) { return !n.read_at; }).length; }
+    if (Array.isArray(res[6])) { S.notes = res[6].map(brandNote); S.unread = res[6].filter(function (n) { return !n.read_at; }).length; }
     if (!S.bal && !S.earn) { S.bal = S.bal || { balance_kobo: 0 }; }
     saveCache();
     paint();
@@ -1126,7 +1128,7 @@
   function gotNote(n) {
     if (!n || (lastNoteId && n.id === lastNoteId)) return;
     lastNoteId = n.id;
-    S.notes = [n].concat((S.notes || []).filter(function (x) { return x.id !== n.id; }));
+    n = brandNote(n); S.notes = [n].concat((S.notes || []).filter(function (x) { return x.id !== n.id; }));
     S.unread = (S.unread || 0) + 1;
     saveCache();
     if (document.hidden) { try { if (NATIVE && NATIVE.notify) NATIVE.notify(n.title || 'Riseroom', n.message || '', 'https://riseroom.com.ng/app/index.html?tab=alerts'); } catch (_) {} }
@@ -1143,6 +1145,7 @@
     else if (n && !lastNoteId) lastNoteId = n.id;
   }, 45000);
   function banner(title, body) {
+    title = brandText(title); body = brandText(body);
     var b = document.createElement('button');
     b.className = 'banner';
     b.innerHTML = '<span class="bi">' + IC.bell + '</span><span class="grow"><b class="ellip">' + esc(title) + '</b><span class="small ellip">' + esc(body) + '</span></span>';

@@ -211,13 +211,13 @@ async function boot(user){
     try {
       deviceId=localStorage.getItem('dee_device_id')||'';
       if(!deviceId){deviceId=(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(36).slice(2));localStorage.setItem('dee_device_id',deviceId);}
-    } catch(_) { throw new Error('RiseRoom could not identify this device securely. Enable site storage and sign in again.'); }
+    } catch(_) { throw new Error('Riseroom could not identify this device securely. Enable site storage and sign in again.'); }
     const deviceCheck=await db.rpc('dee_turbo_device_check',{p_device_id:deviceId,p_user_agent:(navigator.userAgent||'').slice(0,300)});
     if(deviceCheck.error){
-      console.error('RiseRoom device check failed:',{code:deviceCheck.error.code,message:deviceCheck.error.message,details:deviceCheck.error.details,hint:deviceCheck.error.hint});
-      throw new Error('RiseRoom could not verify this browser. Check your connection and site storage, then select Retry. If it continues, contact support and mention device check.');
+      console.error('Riseroom device check failed:',{code:deviceCheck.error.code,message:deviceCheck.error.message,details:deviceCheck.error.details,hint:deviceCheck.error.hint});
+      throw new Error('Riseroom could not verify this browser. Check your connection and site storage, then select Retry. If it continues, contact support and mention device check.');
     }
-    if(!deviceCheck.data || typeof deviceCheck.data!=='object') throw new Error('RiseRoom received an incomplete device-security response. Select Retry.');
+    if(!deviceCheck.data || typeof deviceCheck.data!=='object') throw new Error('Riseroom received an incomplete device-security response. Select Retry.');
     // Face/camera verification has been removed. Device recognition still runs above.
     window.__rrBootStage='opening your artist dashboard';
     account=data;bootedUserId=user.id;lastActivityPing=0;document.dispatchEvent(new CustomEvent('dee:artist',{detail:{type:'account',account:data}}));touchActivity();startActivityLoop();
