@@ -97,3 +97,31 @@ html body.ap :is(.ap-sheet:not([hidden]) .ap-sheet-panel,.rs-sheet,.rx-sheet) { 
 
 /* ---------- No ads in the app ---------- */
 html body :is(.rr-ad,.ap-ad,.dee-ad,[data-ad-slot],[id*="adsterra"],[class*="adsterra"],.native-ad,.wallet-ad,.auth-ad,.release-ad,.ap-ad-slot,[id$="AdsBlock"],#deeSponsor) { display:none !important; }
+
+/* ---------- App sign-in screen (clean, like a normal app) ---------- */
+html.rr-app body.ap:has(#authArea:not([hidden])) :is(.p-head,.ap-top,.p-footer,#rrNav) { display:none !important; }
+html.rr-app #authArea .ap-auth-aside, html.rr-app #authArea #rrMoved { display:none !important; }
+html.rr-app #authArea { min-height:100vh; display:flex; align-items:flex-start; justify-content:center; padding:0 !important; background:#081528 !important; }
+html.rr-app #authArea .ap-auth-grid { display:block !important; width:100%; max-width:440px; margin:0 auto; padding:28px 22px 40px !important; }
+html.rr-app #authArea .ap-auth-card { background:transparent !important; border:0 !important; padding:0 !important; box-shadow:none !important; }
+html.rr-app #authArea .ap-auth-head { text-align:center; margin-bottom:22px; }
+html.rr-app #authArea #authTitle { font-family:"Bricolage Grotesque",sans-serif !important; font-size:28px !important; font-weight:800 !important; margin:0 0 6px !important; }
+html.rr-app #authArea #authIntro { font-size:15px !important; color:#a9b4c6 !important; margin:0 !important; }
+.rr-app-logo { display:flex; flex-direction:column; align-items:center; gap:14px; margin:18px 0 26px; animation:rrAppIn .5s cubic-bezier(.2,.7,.2,1) both; }
+.rr-app-logo svg { width:86px; height:86px; filter:drop-shadow(0 12px 28px rgba(47,111,219,.45)); }
+html.rr-app #authArea .ap-seg { display:grid !important; grid-template-columns:1fr 1fr; gap:6px; padding:5px; border-radius:16px; background:#0f2242; border:1px solid #1f3558; margin:0 0 18px; }
+html.rr-app #authArea .ap-seg .p-tab { border:0 !important; border-radius:12px !important; background:transparent !important; color:#a9b4c6 !important; font-weight:700 !important; padding:12px !important; }
+html.rr-app #authArea .ap-seg .p-tab[aria-selected="true"], html.rr-app #authArea .ap-seg .p-tab.active, html.rr-app #authArea .ap-seg .p-tab.on { background:#1d3a66 !important; color:#f3f0e8 !important; }
+html.rr-app #authArea .p-field label { font-size:13px !important; color:#a9b4c6 !important; font-weight:600 !important; }
+html.rr-app #authArea input:not([type=checkbox]):not([type=radio]) { min-height:54px; font-size:16px !important; padding:14px 16px !important; }
+html.rr-app #authArea #authSubmit { width:100%; min-height:54px; font-size:16px !important; margin-top:6px; }
+html.rr-app #authArea .ap-google { width:100%; min-height:52px; border-radius:14px !important; background:#0f2242 !important; border:1px solid #2a5aa8 !important; color:#f3f0e8 !important; }
+html.rr-app #authArea .ap-ghost { background:transparent !important; border:0 !important; color:#e2c06b !important; }
+html.rr-app #authArea .ap-nl-note, html.rr-app #authArea .p-small { font-size:12px !important; color:#8592a8 !important; }
+html.rr-app #artistSessionLoading { background:#081528 !important; }
+html.rr-app body #authArea #authSubmit:not(#_a):not(#_b) { background:#e2c06b !important; color:#1a1405 !important; box-shadow:0 10px 26px -12px rgba(226,192,107,.7) !important; border:0 !important; border-radius:16px !important; }
+html.rr-app body #authArea .ap-seg .p-tab:is([aria-selected="true"],.active,.on,[aria-pressed="true"]):not(#_a):not(#_b) { background:#e2c06b !important; color:#1a1405 !important; box-shadow:none !important; }
+html.rr-app body #authArea .ap-seg:not(#_a):not(#_b) { border-radius:16px !important; }
+html.rr-app body #authArea .ap-seg .p-tab:not(#_a):not(#_b) { border-radius:12px !important; }
+html.rr-app body #authArea .ap-auth-card:not(#_a):not(#_b) { background:#0f2242 !important; border:1px solid #1f3558 !important; border-radius:24px !important; padding:24px 20px !important; box-shadow:none !important; }
+html.rr-app body #authArea .ap-google:not(#_a):not(#_b) { border-radius:16px !important; }

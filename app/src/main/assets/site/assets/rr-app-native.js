@@ -30,6 +30,20 @@
     }, 150);
   })();
 
+  // ---------- App logo on the sign-in screen ----------
+  (function logo() {
+    var card = document.querySelector('#authArea .ap-auth-card');
+    if (!card) { setTimeout(logo, 300); return; }
+    if (document.querySelector('.rr-app-logo')) return;
+    var d = document.createElement('div');
+    d.className = 'rr-app-logo';
+    d.innerHTML = '<svg viewBox="0 0 120 120" aria-hidden="true"><defs><linearGradient id="rrLg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5aa2ff"/><stop offset="1" stop-color="#2f6fdb"/></linearGradient></defs>' +
+      '<rect width="120" height="120" rx="28" fill="#10284f"/><path d="M30 92V56a30 30 0 0 1 60 0v36z" fill="url(#rrLg)"/>' +
+      '<rect x="40" y="70" width="10" height="18" rx="3" fill="#eef2fb"/><rect x="55" y="60" width="10" height="28" rx="3" fill="#fff"/><rect x="70" y="48" width="10" height="40" rx="3" fill="#e2c06b"/>' +
+      '<rect x="26" y="90" width="68" height="5" rx="2.5" fill="#eef2fb"/></svg>';
+    card.parentNode.insertBefore(d, card);
+  })();
+
   // ---------- Push notifications ----------
   var client = null;
   function db() {
