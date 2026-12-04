@@ -293,10 +293,15 @@ html body .tp-wrap.tp-wrap.tp-wrap.tp-wrap .tp-tick { background:#e2c06b !import
 
 /* ================= v2.2: alive and stable ================= */
 /* Screen transitions: tabs fade, pushed screens slide in from the right */
-.page.in-tab > * { animation:rise .38s cubic-bezier(.2,.7,.2,1) both; }
-.page.in-push { animation:slidein .34s cubic-bezier(.2,.7,.2,1) both; }
-.page.in-push > * { animation:none; }
-@keyframes slidein { from { opacity:0; transform:translateX(28px); } to { opacity:1; transform:none; } }
+/* Opening a screen: a quick fade only. Sliding moved fixed bars (chat box, buttons) and made phones shake sideways. */
+.page.in-tab, .page.in-push { animation:fadein .22s ease-out both; }
+.page.in-tab > *, .page.in-push > * { animation:none; }
+@keyframes fadein { from { opacity:0; } to { opacity:1; } }
+html, body { overflow-x:clip; max-width:100%; }
+body { overscroll-behavior-y:contain; }
+img, video, svg, canvas { max-width:100%; }
+.screen { overflow-x:clip; }
+@media (prefers-reduced-motion: reduce) { .page.in-tab, .page.in-push, .hero::before, .confetti i, .cover, .key { animation:none !important; } }
 .page:not(.in-tab):not(.in-push) > * { animation:none; }   /* refreshes of the same screen don't re-animate */
 
 /* Wallet card: slow shine */

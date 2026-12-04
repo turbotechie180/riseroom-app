@@ -210,8 +210,11 @@
     var c = {}; CACHE_KEYS.forEach(function (k) { c[k] = S[k]; });
     try { localStorage.setItem('rr-app-cache-' + S.user.id, JSON.stringify(c)); } catch (_) {}
   }
+  var tabUsed = false;
   function startRoute() {
-    var t = new URLSearchParams(location.search).get('tab') || '';
+    var q = new URLSearchParams(location.search), t = tabUsed ? '' : (q.get('tab') || '');
+    tabUsed = true;
+    if (q.has('tab')) { q.delete('tab'); try { history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') ); } catch (_) {} }
     var map = { wallet: 'wallet', listen: 'earn', earn: 'earn', submit: 'submit', tasks: 'tasks', notifications: 'alerts', alerts: 'alerts', promote: 'promote', plans: 'passes', support: 'support', payments: 'payments', releases: 'music', music: 'music' };
     return map[t] || 'home';
   }
@@ -387,8 +390,29 @@
   window.addEventListener('touchcancel', function () { touching = false; setTimeout(flushPaint, 420); }, { passive: true, capture: true });
   document.addEventListener('click', function () { lastTap = Date.now(); }, true);
   function flushPaint() { if (pendingPaint && !busyScrolling()) { pendingPaint = false; if (S.route === 'earn') paintEarn(); else paint(); } else if (pendingPaint) setTimeout(flushPaint, 300); }
+  function morph(a, b) {
+    if (a.nodeType !== b.nodeType || a.nodeName !== b.nodeName) { a.replaceWith(b); return; }
+    if (a.nodeType === 3) { if (a.nodeValue !== b.nodeValue) a.nodeValue = b.nodeValue; return; }
+    if (a.nodeType !== 1) return;
+    if (a.isEqualNode(b)) return;
+    if (a.nodeName === 'svg' || a.nodeName === 'INPUT' && a.type !== b.type) { a.replaceWith(b); return; }
+    var i, at;
+    for (i = a.attributes.length - 1; i >= 0; i--) { at = a.attributes[i].name; if (!b.hasAttribute(at)) a.removeAttribute(at); }
+    for (i = 0; i < b.attributes.length; i++) { at = b.attributes[i]; if (a.getAttribute(at.name) !== at.value) a.setAttribute(at.name, at.value); }
+    var ak = Array.prototype.slice.call(a.childNodes), bk = Array.prototype.slice.call(b.childNodes);
+    if (ak.length !== bk.length) { a.replaceChildren.apply(a, bk); return; }
+    for (i = 0; i < ak.length; i++) morph(ak[i], bk[i]);
+  }
   function swap(html, r) {
     var same = paintedRoute === r, y = window.scrollY;
+    if (same && root.firstElementChild) {
+      var t = document.createElement('div'); t.innerHTML = html;
+      var ok = true;
+      try { if (t.childNodes.length === root.childNodes.length) { var kids = Array.prototype.slice.call(t.childNodes); for (var i = 0; i < kids.length; i++) morph(root.childNodes[i], kids[i]); } else ok = false; } catch (_) { ok = false; }
+      if (!ok) root.innerHTML = html;
+      if (Math.abs(window.scrollY - y) > 2) window.scrollTo(0, y);
+      paintedRoute = r; return;
+    }
     root.innerHTML = html;
     if (same) window.scrollTo(0, y);
     else { window.scrollTo(0, 0); var pg = root.querySelector('.page'); if (pg) pg.classList.add(TABS[r] ? 'in-tab' : 'in-push'); }
@@ -857,7 +881,7 @@
     var id = P.song.song_id, r = null;
     try { r = await rpc('dee_record_listen', { p_song_id: id }); } catch (_) { P.msg = 'Could not check your earning right now.'; paintEarn(true); return; }
     var why = r && r.reason;
-    if (r && r.counted) { markEarned(id); setCount(getCount() + 1); P.msg = r.amount_kobo ? 'You earned ' + naira(r.amount_kobo) + '!' : 'You earned for this listen!'; S.loadedAt = 0; loadAll(true); try { navigator.vibrate && navigator.vibrate([30, 40, 60]); } catch (_) {} if (window.RRFeatures && window.RRFeatures.earned) window.RRFeatures.earned(); }
+    if (r && r.counted) { markEarned(id); setCount(getCount() + 1); P.msg = r.amount_kobo ? 'You earned ' + naira(r.amount_kobo) + '!' : 'You earned for this listen!'; S.loadedAt = 0; setTimeout(function () { loadAll(true); }, 1800); try { navigator.vibrate && navigator.vibrate([30, 40, 60]); } catch (_) {} if (window.RRFeatures && window.RRFeatures.earned) window.RRFeatures.earned(); }
     else if (why === 'already_listened_today') { markEarned(id); P.msg = 'You already earned from this song today.'; }
     else if (why === 'own_song') P.msg = 'Listening to your own song isn\'t paid.';
     else if (why === 'daily_budget_reached') P.msg = 'Today\'s earning limit is reached. Try again tomorrow.';
@@ -866,8 +890,8 @@
     else if (why === 'daily_song_limit') { setCount(DAY_MAX); P.msg = 'You\'ve reached today\'s limit of ' + DAY_MAX + ' songs.'; }
     else if (why === 'not_public') P.msg = 'This song isn\'t open for earning.';
     else P.msg = 'This listen wasn\'t counted.';
-    paintEarn(true);
-    var el = $('pmsg'); if (el && r && r.counted) { el.classList.add('earned'); confetti(); }
+    paintEarn();
+    var el = $('pmsg'); if (el && r && r.counted) { el.classList.add('earned'); requestAnimationFrame(confetti); }
   }
   P.audio.addEventListener('timeupdate', function () {
     if (!P.song) return;
