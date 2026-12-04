@@ -1,54 +1,18 @@
-/* Riseroom in the TURBO style: Saira type, chamfered buttons, HUD frames, speed and haptics.
-   Design only. Loaded after the page's own styles; nothing here changes text, links or meta tags. */
-:root{--tf-1:#5b9bff;--tf-2:#9cc8ff;--tf-3:#e3b95b;--tf-frame:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60'%3E%3Cpath d='M1 17V1h16M43 1h16v16M59 43v16H43M17 59H1V43' fill='none' stroke='rgba(143,196,255,.85)' stroke-width='2'/%3E%3Cpath d='M20 .5h20M.5 20v20M59.5 20v20M20 59.5h20' stroke='rgba(255,255,255,.1)'/%3E%3C/svg%3E");--tf-cut:polygon(0 0,calc(100% - 11px) 0,100% 11px,100% 100%,11px 100%,0 calc(100% - 11px))}
-:root:is(html,#tf) body{font-family:Saira,"Figtree",system-ui,sans-serif!important;background:
-linear-gradient(rgba(143,196,255,.045) 1px,transparent 1px) 0 0/56px 56px,
-linear-gradient(90deg,rgba(143,196,255,.045) 1px,transparent 1px) 0 0/56px 56px,
-radial-gradient(120% 60% at 50% 0%,#12254a 0%,rgba(18,37,74,0) 60%),#070f20!important}
-:root:is(html,#tf) body :is(button,input,select,textarea){font-family:Saira,"Figtree",system-ui,sans-serif!important}
-:root:is(html,#tf) body :is(h1,h2,h3,h4){font-family:Saira,"Bricolage Grotesque",sans-serif!important}
-:root:is(html,#tf) body :is(h1,h2.big,h2.payhead,h2.sec){font-weight:800!important;font-stretch:110%;text-transform:uppercase;letter-spacing:-.005em!important;line-height:1!important;overflow-wrap:break-word}
-:root:is(html,#tf) body h1{line-height:.98!important}
-:root:is(html,#tf) body h3{font-weight:700!important;font-stretch:106%;letter-spacing:0!important}
-:root:is(html,#tf) body .brand{font-family:Saira,sans-serif!important;font-weight:800!important;font-stretch:112%}
-/* chamfered buttons (the phone mock-ups keep their own look) */
-:root:is(html,#tf) body :is(.btn,input[type=submit]):not(.phone *){border-radius:0!important;clip-path:var(--tf-cut);font-family:Saira,sans-serif!important;font-weight:700!important;font-stretch:112%;text-transform:uppercase;letter-spacing:.06em!important;transition:transform .15s ease,filter .15s ease,background-color .15s ease!important}
-:root:is(html,#tf) body .btn:hover{filter:brightness(1.08)}
-:root:is(html,#tf) body .btn:active{transform:scale(.96)!important}
-:root:is(html,#tf) body .btn.primary:not(.phone *){background:linear-gradient(100deg,#7fb0ff,#3d7bff 55%,#2b5fe0)!important;color:#fff!important}
-:root:is(html,#tf) body .btn:focus-visible{clip-path:none!important;outline:2px solid var(--tf-2)!important;outline-offset:2px}
-/* HUD frames on panels and cards */
-:root:is(html,#tf) body :is(.panel,.card,.faq details,.qa details):not(.phone *){border-radius:4px!important;border-style:solid!important;border-width:1px!important;border-image:var(--tf-frame) 20 / 20px / 0 stretch!important}
-/* fields */
-:root:is(html,#tf) body :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=submit]),select,textarea){border-radius:3px!important}
-:root:is(html,#tf) body :is(input,select,textarea):focus{outline:none!important;border-color:#5b9bff!important;box-shadow:0 0 0 3px rgba(91,155,255,.2),0 0 26px rgba(91,155,255,.18)!important}
-a,button{-webkit-tap-highlight-color:transparent}
-html{touch-action:manipulation}
-:root:is(html,#tf) body :is(iframe,embed,object,video,ins){max-width:100%!important}
-@media (max-width:760px){:root:is(html,#tf) body :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea){font-size:max(16px,1em)!important}}
-@media (max-width:520px){:root:is(html,#tf) body .top .btn{padding:0 12px!important;min-height:40px!important;font-size:13px!important;letter-spacing:.03em!important;font-stretch:104%}:root:is(html,#tf) body .top .nav{gap:6px!important}}
-@media (max-width:600px){:root:is(html,#tf) body h1{font-size:clamp(32px,9.6vw,46px)!important}:root:is(html,#tf) body :is(h2.big,h2.payhead){font-size:clamp(26px,7.6vw,36px)!important}}
-
-/* ---------- TURBO motion layer: progress bar, speed streaks, Boost gauge, hero warp ---------- */
-:root:is(html,#tf) body>#tf-prog{position:fixed!important;left:0!important;right:0!important;top:0!important;bottom:auto!important;width:auto!important;height:2px!important;z-index:2147483000!important;margin:0!important;transform-origin:0 50%;transform:scaleX(0);background:linear-gradient(90deg,#9cc8ff,#5b9bff,#e3b95b);pointer-events:none}
-:root:is(html,#tf) body>#tf-speed{position:fixed!important;inset:0!important;width:auto!important;height:auto!important;margin:0!important;z-index:2147482990!important;pointer-events:none!important;opacity:0;overflow:hidden!important}
-#tf-speed i{position:absolute;top:-600px;height:calc(100% + 1200px);width:min(9vw,110px);will-change:transform;
-background:linear-gradient(transparent 20%,rgba(91,155,255,.9) 50%,transparent 80%) 18% 0/2px 260px repeat-y,
-linear-gradient(transparent 30%,rgba(255,255,255,.75) 50%,transparent 70%) 46% 90px/1px 190px repeat-y,
-linear-gradient(transparent 25%,rgba(227,185,91,.75) 50%,transparent 75%) 70% 40px/2px 330px repeat-y,
-linear-gradient(transparent 35%,rgba(91,155,255,.9) 50%,transparent 65%) 88% 150px/1px 230px repeat-y}
-#tf-speed i:first-child{left:0;-webkit-mask-image:linear-gradient(90deg,#000,transparent);mask-image:linear-gradient(90deg,#000,transparent)}
-#tf-speed i:last-child{right:0;-webkit-mask-image:linear-gradient(270deg,#000,transparent);mask-image:linear-gradient(270deg,#000,transparent)}
-#tf-speed.kick i{background-color:rgba(91,155,255,.2)}
-:root:is(html,#tf) body>#tf-gauge{position:fixed!important;left:14px!important;bottom:14px!important;top:auto!important;right:auto!important;margin:0!important;z-index:2147482995!important;width:70px!important;height:70px!important;display:grid;place-items:center;border-radius:50%;background:rgba(2,3,8,.84);box-shadow:0 0 0 1px rgba(143,196,255,.3),0 10px 30px rgba(0,0,0,.5);pointer-events:none;opacity:0;transform:translateY(16px) scale(.85);transition:opacity .25s,transform .3s cubic-bezier(.2,.9,.2,1);font-family:Saira,system-ui,sans-serif;color:#fff}
-#tf-gauge.on{opacity:1;transform:none}
-#tf-gauge svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(135deg)}
-#tf-gauge b{position:relative;margin-top:-4px;font-size:18px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1}
-#tf-gauge small{position:absolute;bottom:13px;font-size:8.5px;font-weight:700;letter-spacing:.12em;color:rgba(255,255,255,.6)}
-#tf-gauge.max{animation:tfKick .6s cubic-bezier(.2,.9,.2,1)}
-#tf-gauge.max b{color:#5b9bff}
-@keyframes tfKick{0%{box-shadow:0 0 0 1px #5b9bff,0 0 0 0 rgba(91,155,255,.2)}100%{box-shadow:0 0 0 1px rgba(143,196,255,.3),0 0 0 26px transparent}}
-.tf-warp-host{isolation:isolate}
-:root:is(html,#tf) body .tf-warp-host>canvas.tf-warp{position:absolute!important;inset:0!important;margin:0!important;padding:0!important;width:100%!important;height:100%!important;max-width:none!important;transform:none!important;z-index:-1!important;pointer-events:none!important;opacity:.6;grid-area:auto!important;order:99}
-@media (max-width:760px){:root:is(html,#tf) body .tf-warp-host>canvas.tf-warp{opacity:.38}:root:is(html,#tf) body>#tf-gauge{width:60px!important;height:60px!important;left:10px!important;bottom:10px!important}#tf-gauge b{font-size:15px}#tf-gauge small{bottom:10px;font-size:7.5px}#tf-speed i{width:12vw}}
-@media (prefers-reduced-motion:reduce){#tf-speed,#tf-gauge,.tf-warp{display:none!important}}
+/* Riseroom 2026 web design: the same navy and gold look as the Riseroom app.
+   Loaded after each page's own styles. Design only: no text, links or meta tags change. */
+:root{--rr-bg:#081528;--rr-card:#0f2242;--rr-line:#1f3558;--rr-gold:#e2c06b;--rr-gold2:#f0d991;--rr-ink:#1a1405;--rr-text:#f3f0e8;--rr-muted:#a9b4c6}
+:root:is(html,#tf) body{background:#081528!important;color:var(--rr-text);font-family:Figtree,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif!important}
+:root:is(html,#tf) body :is(button,input,select,textarea){font-family:Figtree,system-ui,sans-serif!important}
+:root:is(html,#tf) body :is(h1,h2,h3,h4,.brand){font-family:"Bricolage Grotesque",system-ui,sans-serif!important;letter-spacing:-.01em!important;text-transform:none!important;font-style:normal!important}
+:root:is(html,#tf) body h1{font-weight:800!important;line-height:1.08!important}
+:root:is(html,#tf) body a{color:var(--rr-gold)}
+:root:is(html,#tf) body :is(.top,header.top){background:rgba(8,21,40,.96)!important;border-bottom:1px solid rgba(120,160,230,.14)!important;backdrop-filter:none!important}
+:root:is(html,#tf) body :is(.btn,.btn.main,.pl-go,.go,button[type=submit]):not(.alt):not(.ghost){background:var(--rr-gold)!important;color:var(--rr-ink)!important;border:0!important;border-radius:14px!important;clip-path:none!important;font-weight:700!important;text-transform:none!important;letter-spacing:0!important;box-shadow:0 8px 22px -10px rgba(226,192,107,.6)!important}
+:root:is(html,#tf) body :is(.btn.alt,.btn.ghost){background:var(--rr-card)!important;color:var(--rr-text)!important;border:1px solid var(--rr-line)!important;border-radius:14px!important;clip-path:none!important;text-transform:none!important}
+:root:is(html,#tf) body :is(.box,.card,.sec,.pl-form,.sum,.note){border-radius:20px!important;clip-path:none!important}
+:root:is(html,#tf) body :is(.box,.card,.pl-form,.sum){background:var(--rr-card)!important;border:1px solid var(--rr-line)!important;box-shadow:none!important}
+:root:is(html,#tf) body :is(input:not([type=checkbox]):not([type=radio]),select,textarea){background:#081528!important;border:1px solid #24406b!important;border-radius:14px!important;color:var(--rr-text)!important;clip-path:none!important}
+:root:is(html,#tf) body :is(input,select,textarea):focus{border-color:var(--rr-gold)!important;outline:none!important;box-shadow:0 0 0 3px rgba(226,192,107,.18)!important}
+:root:is(html,#tf) body :is(p,li){color:#d6deeb}
+:root:is(html,#tf) body ::selection{background:var(--rr-gold);color:var(--rr-ink)}
+:root:is(html,#tf) body .rr-yes{background:var(--rr-gold)!important;color:var(--rr-ink)!important;border:0!important}

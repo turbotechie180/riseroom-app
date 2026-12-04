@@ -562,6 +562,7 @@
     }).join('') + '</section>';
   });
 
+  window.RRPay = checkout;
   window.RRFeatures = {
     afterSignIn: function () { confirmReturn(); },
     earned: function () {

@@ -7,6 +7,10 @@
   // ================= Setup =================
   var URL0 = window.DEE_SUPABASE_URL, KEY0 = window.DEE_SUPABASE_ANON_KEY;
   var NATIVE = window.RiseroomNative || null, BILL = window.RiseroomBilling || null;
+  // In the Android app everything is here. On riseroom.com.ng this is the lite web version:
+  // money, services and support; listening, Discover and tasks live in the app.
+  var IS_APP = !!NATIVE;
+  var APP_ONLY = { earn: 'Listen & Earn', discover: 'Discover', song: 'Discover', tasks: 'Tasks' };
   var root = document.getElementById('root');
   var SB = null;
   try { SB = window.supabase.createClient(URL0, KEY0); } catch (e) { SB = null; }
@@ -151,7 +155,7 @@
   async function google() {
     try {
       $('gBtn').disabled = true;
-      var r = await SB.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: 'https://riseroom.com.ng/artist-portal.html', queryParams: { prompt: 'select_account' } } });
+      var r = await SB.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: IS_APP ? 'https://riseroom.com.ng/artist-portal.html' : location.origin + '/app/index.html', queryParams: { prompt: 'select_account' } } });
       if (r.error) throw r.error;
     } catch (e) { showAuth(authMode, safeMsg(e)); }
   }
@@ -170,7 +174,7 @@
         var dv = deviceId();
         if (dv) { var taken = await soft(SB.rpc('dee_device_taken', { p_device_id: dv })); if (taken === true) throw new Error('This phone already has a Riseroom account. Sign in with that account instead. Riseroom allows one account per person.'); }
         var ref = ($('aRef').value || '').trim().toUpperCase();
-        var up = await SB.auth.signUp({ email: email, password: pass, options: { emailRedirectTo: 'https://riseroom.com.ng/artist-portal.html', data: {
+        var up = await SB.auth.signUp({ email: email, password: pass, options: { emailRedirectTo: IS_APP ? 'https://riseroom.com.ng/artist-portal.html' : location.origin + '/app/index.html', data: {
           account_type: 'dee_artist', display_name: name, phone: ($('aPhone').value || '').trim(), country: 'Nigeria',
           genre: ($('aGenre').value || '').trim(), referral_code: ref.indexOf('-') >= 0 ? '' : ref, promo_code: '' } } });
         if (up.error) throw up.error;
@@ -239,6 +243,7 @@
       pushSetup();
       liveAlerts();
       if (window.RRFeatures && window.RRFeatures.afterSignIn) window.RRFeatures.afterSignIn();
+      setTimeout(welcomeBack, 900);
     } catch (e) {
       entering = false;
       root.innerHTML = '<div class="auth"><div class="wrap"><div class="logo">' + LOGO + '<h1>Couldn\'t open</h1><p>' + esc(safeMsg(e)) + '</p></div><button class="btn gold" id="retry">Try again</button><button class="btn ghost" id="so">Sign out</button></div></div>';
@@ -265,6 +270,16 @@
         enter(user);
       } catch (e) { var m = $('mfaMsg'); m.hidden = false; m.textContent = /invalid/i.test(String(e.message)) ? 'That code didn\'t work. Try the newest code.' : safeMsg(e); b.disabled = false; }
     };
+  }
+
+  function welcomeBack() {
+    try { if (localStorage.getItem('rr-welcome-2026')) return; } catch (_) { return; }
+    if (!$('sheet').hidden || new URLSearchParams(location.search).get('tx_ref')) return;
+    try { localStorage.setItem('rr-welcome-2026', '1'); } catch (_) {}
+    openSheet('<div class="done" style="gap:14px"><span class="appicon big">' + LOGO + '</span><h2>Welcome to the new Riseroom</h2>' +
+      '<p style="margin:0;line-height:1.6;color:#dbe4f3">We\'re sorry for the problems Riseroom had in the past, and that balances were cleared. We\'ve rebuilt Riseroom from the ground up, faster and more reliable.</p>' +
+      '<div class="gift"><b>₦500 is coming to your wallet</b><span>As a thank-you for staying with us, every existing member gets ₦500 when the new Riseroom app launches.</span></div>' +
+      '<p class="muted small" style="margin:0">Riseroom by TURBO · Runs on TURBO OS</p><button class="btn gold" data-close>Let\'s go</button></div>');
   }
 
   async function signOut() {
@@ -316,7 +331,7 @@
   }
 
   // ================= Navigation =================
-  var TABS = { home: 1, discover: 1, submit: 1, earn: 1, wallet: 1 };
+  var TABS = IS_APP ? { home: 1, discover: 1, submit: 1, earn: 1, wallet: 1 } : { home: 1, promote: 1, submit: 1, wallet: 1, more: 1 };
   var soonDefault = 'Community';
   function go(route, reset) {
     if (reset) S.stack = [];
@@ -341,10 +356,13 @@
     return '<div class="screen"><div class="page" data-r="' + r + '">' + inner + '</div></div>' +
       '<nav class="nav" aria-label="App navigation">' +
       '<button class="navb" data-go="home"' + cur('home') + '>' + IC.home + 'Home</button>' +
-      '<button class="navb" data-go="discover"' + cur('discover') + '>' + IC.search + 'Discover</button>' +
+      (IS_APP ? '<button class="navb" data-go="discover"' + cur('discover') + '>' + IC.search + 'Discover</button>'
+              : '<button class="navb" data-go="promote"' + cur('promote') + '>' + IC.send + 'Promote</button>') +
       '<button class="navb cta" data-go="submit" aria-label="Submit a song"' + cur('submit') + '><span class="plus">' + IC.plus + '</span>Submit</button>' +
-      '<button class="navb" data-go="earn"' + cur('earn') + '>' + IC.earn + 'Earn</button>' +
-      '<button class="navb" data-go="wallet"' + cur('wallet') + '>' + IC.wallet + 'Wallet</button></nav>';
+      (IS_APP ? '<button class="navb" data-go="earn"' + cur('earn') + '>' + IC.earn + 'Earn</button>'
+              : '<button class="navb" data-go="wallet"' + cur('wallet') + '>' + IC.wallet + 'Wallet</button>') +
+      (IS_APP ? '<button class="navb" data-go="wallet"' + cur('wallet') + '>' + IC.wallet + 'Wallet</button>'
+              : '<button class="navb" data-go="more"' + cur('more') + '>' + IC.grid + 'More</button>') + '</nav>';
   }
   function head(title, back) {
     if (!title) {
@@ -361,6 +379,7 @@
     if (!S.user) return;
     var r = S.route, html;
     try {
+    if (!IS_APP && APP_ONLY[r]) { html = shell(vGetApp(APP_ONLY[r])); lastHtml = html; root.innerHTML = html; ready(); return; }
     if (r === 'earn') return paintEarn(force);
     if (VIEWS[r]) html = VIEWS[r]();
     else html = r === 'wallet' ? vWallet() : r === 'music' ? vMusic() : r === 'submit' ? vSubmit() : r === 'tasks' ? vTasks() :
@@ -412,18 +431,29 @@
     var latest = (S.subs || [])[0], mb = 0;
     try { mb = NATIVE && NATIVE.savedMB ? Number(NATIVE.savedMB()) || 0 : 0; } catch (_) {}
     return head() +
-      '<div class="chip ok">' + IC.signal + '<span>Data saver on' + (mb >= 0.1 ? ' · ' + mb.toLocaleString('en-NG') + ' MB saved this week' : '') + '</span></div>' +
+      (IS_APP ? '<div class="chip ok">' + IC.signal + '<span>Data saver on' + (mb >= 0.1 ? ' · ' + mb.toLocaleString('en-NG') + ' MB saved this week' : '') + '</span></div>' : '') +
       '<section class="hero"><div class="between"><p class="lbl">Wallet balance</p>' + wdBadge() + '</div>' + amtHtml(balance()) + owedHtml() +
       '<div class="two"><button class="btn gold press" data-a="withdraw">Withdraw</button><button class="btn dark press" data-a="add">Add money</button></div></section>' +
-      (VIEWS.streakCard ? VIEWS.streakCard() : '') +
-      '<section class="quick">' + q('earn', 'Listen &amp; Earn', IC.earn, 'gold') + q('promote', 'Promote', IC.send, 'gold') + q('tasks', 'Tasks', IC.task) + q('distribute', 'Distribute', IC.upload) +
-        q('music', 'My music', IC.music) + q('pitch', 'Pitching', IC.star) + q('passes', 'Passes', IC.doc) + q('ai', 'TURBO AI', IC.spark) + '</section>' +
-      (tasks.length ? '<section class="card"><div class="between"><h2>Today\'s tasks</h2><span class="muted">' + done + ' of ' + tasks.length + ' done</span></div><div class="prog"><i style="width:' + Math.round(done / tasks.length * 100) + '%"></i></div>' +
+      (IS_APP ? (VIEWS.streakCard ? VIEWS.streakCard() : '') : appCard()) +
+      (IS_APP ? '<section class="quick">' + q('earn', 'Listen &amp; Earn', IC.earn, 'gold') + q('promote', 'Promote', IC.send, 'gold') + q('tasks', 'Tasks', IC.task) + q('distribute', 'Distribute', IC.upload) +
+        q('music', 'My music', IC.music) + q('pitch', 'Pitching', IC.star) + q('passes', 'Passes', IC.doc) + q('ai', 'TURBO AI', IC.spark) + '</section>'
+       : '<section class="quick">' + q('promote', 'Promote', IC.send, 'gold') + q('distribute', 'Distribute', IC.upload) + q('pitch', 'Pitching', IC.star) + q('passes', 'Passes', IC.doc) +
+        q('music', 'My music', IC.music) + q('services', 'Services', IC.grid) + q('payments', 'Receipts', IC.doc) + q('support', 'Support', IC.help) + '</section>') +
+      (tasks.length && IS_APP ? '<section class="card"><div class="between"><h2>Today\'s tasks</h2><span class="muted">' + done + ' of ' + tasks.length + ' done</span></div><div class="prog"><i style="width:' + Math.round(done / tasks.length * 100) + '%"></i></div>' +
         (open.length ? open.map(function (t) { return '<button class="li" data-task="' + esc(t.id) + '"><span class="lii info">' + IC.task + '</span><span class="grow"><b class="ellip">' + esc(t.title || 'Task') + '</b><span class="muted small ellip">' + taskState(t).label + '</span></span>' + (Number(t.reward_kobo) > 0 ? '<b style="color:var(--gold)">+' + naira(t.reward_kobo) + '</b>' : '') + '</button>'; }).join('')
           : '<p class="muted" style="margin:4px 0 0">All done for today. Come back tomorrow for new tasks.</p>') + '</section>' : '') +
       (latest ? '<button class="cardrow press" data-go="music"><span class="art" style="background:' + artFor(latest.id) + '">' + esc(initials(latest.song_title)) + '</span><span class="grow"><span class="muted small">Your latest release</span><b class="ellip">' + esc(latest.song_title || 'Untitled') + '</b><span class="tag ' + statusOf(latest.status).k + '" style="margin-top:4px">' + statusOf(latest.status).label + '</span></span>' + IC.chev + '</button>'
         : '<button class="cardrow press" data-go="submit"><span class="art" style="background:' + ART[1] + '">' + IC.plus + '</span><span class="grow"><b>Release your first song</b><span class="muted small">Reviewed and sent to stores by DEE RECORDS</span></span>' + IC.chev + '</button>') +
       (VIEWS.inviteCard ? VIEWS.inviteCard() : '');
+  }
+  var PLAY_URL = 'https://play.google.com/store/apps/details?id=ng.com.riseroom.app';
+  function appCard() {
+    return '<section class="card appcard"><div class="row"><span class="appicon">' + LOGO + '</span><span class="grow"><span class="tag pay" style="margin-bottom:4px">Coming soon</span><b style="font-size:17px">The Riseroom app is coming</b><span class="muted small">Listen &amp; Earn, Discover and tasks move to the app on Google Play. It uses less data and works like a real app.</span></span></div></section>';
+  }
+  function vGetApp(name) {
+    return head(name, true) +
+      '<div class="soon">' + LOGO.replace('<svg ', '<svg class="mark" ') + '<span class="badge">In the Riseroom app</span><h2>' + esc(name) + ' is in the app</h2><p class="muted" style="margin:0;line-height:1.55">Listening, earning, Discover and tasks are moving to the Riseroom app for Android. It\'s faster, uses less data and sends you alerts.</p></div>' +
+      appCard() + '<p class="muted small" style="text-align:center;margin:0">Your account, wallet and songs are the same on the app and the website.</p>';
   }
   function q(go, label, icon, tone) { return '<button class="q" data-go="' + go + '"><span class="qi ' + (tone || '') + '">' + icon + '</span>' + label + '</button>'; }
 
@@ -534,14 +564,16 @@
 
   function vMore() {
     var m = function (icon, label, attr, tone) { return '<button ' + attr + '><span class="mi ' + (tone || '') + '">' + icon + '</span><span class="grow"><b>' + label + '</b></span>' + IC.chev + '</button>'; };
-    return head('Riseroom', true) +
-      '<p class="menuhead">Earn</p><section class="menu">' + m(IC.earn, 'Listen &amp; Earn', 'data-go="earn"', 'gold') + m(IC.task, 'Tasks', 'data-go="tasks"') + m(IC.wallet, 'Wallet', 'data-go="wallet"') + '</section>' +
+    return head(IS_APP ? 'Riseroom' : 'More', !IS_APP ? false : true) +
+      (IS_APP ? '<p class="menuhead">Earn</p><section class="menu">' + m(IC.earn, 'Listen &amp; Earn', 'data-go="earn"', 'gold') + m(IC.task, 'Tasks', 'data-go="tasks"') + m(IC.wallet, 'Wallet', 'data-go="wallet"') + '</section>'
+              : appCard() + '<p class="menuhead">Money</p><section class="menu">' + m(IC.wallet, 'Wallet', 'data-go="wallet"', 'gold') + '</section>') +
       '<p class="menuhead">Artists</p><section class="menu">' + m(IC.music, 'My music', 'data-go="music"') + m(IC.plus, 'Submit a song', 'data-go="submit"', 'gold') + m(IC.send, 'Promote a song', 'data-go="promote"', 'gold') + m(IC.star, 'Playlist pitching', 'data-go="pitch"') + m(IC.upload, 'Distribution', 'data-go="distribute"') + m(IC.doc, 'Artist passes', 'data-go="passes"') + m(IC.grid, 'Services', 'data-go="services"') + '</section>' +
       '<p class="menuhead">Community</p><section class="menu">' + m(IC.users, 'Community <span class="tag pay" style="margin-left:6px">Coming soon</span>', 'data-soon="Community"') + m(IC.bell, 'Notifications', 'data-go="alerts"') + '</section>' +
       '<p class="menuhead">TURBO</p><section class="menu">' + m(IC.spark, 'TURBO AI <span class="tag pay" style="margin-left:6px">Coming soon</span>', 'data-go="ai"', 'gold') + m(IC.shield, 'TURBO Pay', 'data-go="wallet"') + m(IC.doc, 'Payments &amp; receipts', 'data-go="payments"') + '</section>' +
       '<p class="menuhead">Account</p><section class="menu">' + m(IC.user, 'Profile', 'data-go="profile"') + m(IC.help, 'Support', 'data-go="support"') +
         '<a href="/artist-rules"><span class="mi">' + IC.doc + '</span><span class="grow"><b>Rules</b></span>' + IC.chev + '</a>' +
         '<a href="/privacy"><span class="mi">' + IC.lock + '</span><span class="grow"><b>Privacy</b></span>' + IC.chev + '</a>' +
+        (IS_APP ? '' : '<a href="/artist-portal-classic.html"><span class="mi">' + IC.grid + '</span><span class="grow"><b>Classic site</b><span class="muted small">The old Riseroom portal</span></span>' + IC.chev + '</a>') +
         '<button data-a="signout"><span class="mi">' + IC.out + '</span><span class="grow"><b style="color:var(--bad)">Sign out</b></span></button></section>' +
       '<div class="os"><span class="tm">' + TMARK + 'Runs on TURBO OS</span><span>Riseroom by TURBO · Services powered by DEE RECORDS</span><span>Version ' + esc(NATIVE && NATIVE.version ? NATIVE.version() : '1.0') + '</span></div>';
   }
@@ -804,10 +836,38 @@
   var billBusy = false, billProducts = null;
   function addMoneySheet() {
     var badge = '<div class="row" style="padding:12px 14px;border-radius:14px;background:rgba(226,192,107,.1);border:1px solid rgba(226,192,107,.35)">' + IC.shield + '<span class="small"><b style="color:var(--gold2)">TURBO Pay</b> · our secure and fast payment system</span></div>';
-    if (!BILL) { return openSheet('<h2>Add money</h2>' + badge + '<p class="msg info">Adding money is available in the Riseroom app from Google Play.</p><button class="btn line" data-close>OK</button>'); }
+    if (!BILL) { return webAddMoney(badge); }
     openSheet('<h2>Add money to TURBO Pay</h2>' + badge + '<div id="packs"><p class="empty">Loading prices…</p></div><p class="msg info" id="pMsg" hidden></p>' +
       '<p class="muted small" style="margin:0">Added money is for gifts, promotions and services. It can\'t be withdrawn, or used for airtime or data.</p><button class="btn ghost" data-close>Close</button>');
     try { BILL.products(); } catch (_) { packMsg('Google Play isn\'t available right now.'); }
+  }
+  // Website: add money with TURBO Pay (bank transfer or card), the same flow as before.
+  function webAddMoney(badge) {
+    var amt = 1000, MIN = Number(S.bal && S.bal.deposit_min_kobo || 50000) / 100, MAX = Number(S.bal && S.bal.deposit_max_kobo || 10000000) / 100;
+    var quick = [500, 1000, 2000, 5000].filter(function (v) { return v >= MIN && v <= MAX; });
+    openSheet('<h2>Add money</h2>' + badge + '<div class="pills" style="flex-wrap:wrap">' + quick.map(function (v) { return '<button type="button" class="pill" data-amt="' + v + '" aria-pressed="' + (v === amt) + '">₦' + v.toLocaleString('en-NG') + '</button>'; }).join('') + '</div>' +
+      '<input class="amtinput" id="wa" type="number" inputmode="numeric" min="' + MIN + '" max="' + MAX + '" value="' + amt + '" aria-label="Amount in naira">' +
+      '<div><div class="kv"><span class="muted">Added to your wallet</span><b id="waW">₦' + amt.toLocaleString('en-NG') + '</b></div><div class="kv"><span class="muted">Checkout fee</span><b>₦50</b></div><div class="kv big"><span>You pay</span><span id="waT" style="color:var(--gold)">₦' + (amt + 50).toLocaleString('en-NG') + '</span></div></div>' +
+      '<p class="msg bad" id="waMsg" hidden></p><button class="btn gold press" id="waGo">Pay with TURBO Pay</button>' +
+      '<p class="muted small" style="margin:0">Added money is for gifts, promotions and services. It can\'t be withdrawn, or used for airtime or data.</p><button class="btn ghost" data-close>Close</button>');
+    var inp = $('wa');
+    var sync = function () { amt = Math.floor(Number(inp.value) || 0); $('waW').textContent = '₦' + amt.toLocaleString('en-NG'); $('waT').textContent = '₦' + (amt + 50).toLocaleString('en-NG'); document.querySelectorAll('[data-amt]').forEach(function (b) { b.setAttribute('aria-pressed', String(Number(b.dataset.amt) === amt)); }); };
+    inp.oninput = sync;
+    document.querySelectorAll('[data-amt]').forEach(function (b) { b.onclick = function () { inp.value = b.dataset.amt; sync(); }; });
+    $('waGo').onclick = async function () {
+      var m = $('waMsg'), b = $('waGo');
+      if (!(amt >= MIN)) { m.hidden = false; m.textContent = 'The smallest amount is ₦' + MIN.toLocaleString('en-NG') + '.'; return; }
+      if (amt > MAX) { m.hidden = false; m.textContent = 'The most you can add at once is ₦' + MAX.toLocaleString('en-NG') + '.'; return; }
+      b.disabled = true; b.innerHTML = '<span class="spin"></span>Getting your payment ready…';
+      try {
+        var dep = await rpc('dee_deposit_create', { p_amount_kobo: amt * 100 });
+        if (!window.RRPay) throw new Error('Payments are loading. Try again in a moment.');
+        await window.RRPay({ service: 'Riseroom wallet top-up', service_name: 'Riseroom wallet top-up', service_slug: 'wallet-top-up', package: 'Add ₦' + amt.toLocaleString('en-NG'), package_name: 'Add ₦' + amt.toLocaleString('en-NG'),
+          custom_amount: amt, package_amount: amt, service_fee: 50, total_amount: amt + 50, email: String(dep.email || S.user.email || '').toLowerCase(),
+          details: 'Riseroom wallet top-up\nDeposit ID: ' + dep.id + '\nAmount: ₦' + amt.toLocaleString('en-NG') }, 'Add ₦' + amt.toLocaleString('en-NG') + ' to your wallet',
+          function (ref) { return rpc('dee_deposit_attach', { p_id: dep.id, p_reference: ref }); });
+      } catch (e) { b.disabled = false; b.textContent = 'Pay with TURBO Pay'; m.hidden = false; m.textContent = safeMsg(e) + ' You have not been charged.'; }
+    };
   }
   function packMsg(t) { var m = $('pMsg'); if (m) { m.hidden = !t; m.textContent = t || ''; } }
   function paintPacks() {
