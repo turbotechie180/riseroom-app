@@ -46,6 +46,7 @@ public class MainActivity extends Activity {
             "(function(){try{" +
             "var b=document.querySelector('.ap-sheet:not([hidden]) [data-sheet-close]');" +
             "if(b){b.click();return true}" +
+            "if(window.rrAppBack&&window.rrAppBack())return true;" +
             "var d=document.querySelector('dialog[open]');if(d){d.close();return true}" +
             "}catch(e){}return false})()";
 
@@ -285,6 +286,7 @@ public class MainActivity extends Activity {
     protected void onPause() {
         web.onPause();
         CookieManager.getInstance().flush();
+        if (bridge != null) bridge.persistSaved();
         super.onPause();
     }
 

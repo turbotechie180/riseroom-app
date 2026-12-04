@@ -70,6 +70,23 @@ final class NativeBridge {
         return BuildConfigHelper.versionName(activity);
     }
 
+    /** Megabytes the app has saved this week by loading from the phone. */
+    @JavascriptInterface
+    public double savedMB() {
+        android.content.SharedPreferences p = activity.getSharedPreferences(PushService.PREFS, Activity.MODE_PRIVATE);
+        long week = System.currentTimeMillis() / (7L * 24 * 60 * 60 * 1000);
+        long base = p.getLong("saved_week", -1) == week ? p.getLong("saved_bytes", 0) : 0;
+        return Math.round((base + LocalSite.SAVED.get()) / 104857.6) / 10.0;
+    }
+
+    /** Called when the app goes to the background: keeps this week's total. */
+    void persistSaved() {
+        android.content.SharedPreferences p = activity.getSharedPreferences(PushService.PREFS, Activity.MODE_PRIVATE);
+        long week = System.currentTimeMillis() / (7L * 24 * 60 * 60 * 1000);
+        long base = p.getLong("saved_week", -1) == week ? p.getLong("saved_bytes", 0) : 0;
+        p.edit().putLong("saved_week", week).putLong("saved_bytes", base + LocalSite.SAVED.getAndSet(0)).apply();
+    }
+
     /** Opens the phone's share sheet (WhatsApp, Instagram, SMS ...). */
     @JavascriptInterface
     public void share(String title, String text, String url) {

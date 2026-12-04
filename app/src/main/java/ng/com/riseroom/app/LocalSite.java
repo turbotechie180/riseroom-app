@@ -61,6 +61,9 @@ final class LocalSite {
     private static final Set<String> AD_SCRIPTS = new HashSet<>(java.util.Arrays.asList(
             "assets/auth-ads.js", "assets/wallet-ads.js", "assets/artist-native-ads.js", "assets/release-ads.js"));
 
+    /** Bytes served from the phone instead of the internet (shown as "data saved"). */
+    static final java.util.concurrent.atomic.AtomicLong SAVED = new java.util.concurrent.atomic.AtomicLong();
+
     private final AssetManager assets;
     private volatile Set<String> files;
 
@@ -94,7 +97,14 @@ final class LocalSite {
         if (file == null) return null; // not packed: load from the internet
 
         try {
-            InputStream in = assets.open(ROOT + "/" + file);
+            InputStream in = new java.io.FilterInputStream(assets.open(ROOT + "/" + file)) {
+                @Override
+                public int read(byte[] b, int off, int len) throws IOException {
+                    int n = super.read(b, off, len);
+                    if (n > 0) SAVED.addAndGet(n);
+                    return n;
+                }
+            };
             String mime = mimeOf(file);
             boolean text = mime.startsWith("text/") || mime.endsWith("json") || mime.endsWith("xml");
             WebResourceResponse res = new WebResourceResponse(mime, text ? "utf-8" : null, in);

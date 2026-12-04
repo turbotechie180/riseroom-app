@@ -131,6 +131,7 @@ final class DataSaver {
     private static WebResourceResponse fromDisk(File body, File meta) {
         try {
             String type = new String(readAll(new FileInputStream(meta)), StandardCharsets.UTF_8);
+            LocalSite.SAVED.addAndGet(body.length());
             return response(type, new FileInputStream(body));
         } catch (IOException e) {
             return null;

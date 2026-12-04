@@ -96,4 +96,4 @@ html body.ap :is(.ap-sheet:not([hidden]) .ap-sheet-panel,.rs-sheet,.rx-sheet) { 
 }
 
 /* ---------- No ads in the app ---------- */
-html body :is(.rr-ad,.ap-ad,.dee-ad,[data-ad-slot],[id*="adsterra"],[class*="adsterra"],.native-ad,.wallet-ad,.auth-ad,.release-ad,.ap-ad-slot) { display:none !important; }
+html body :is(.rr-ad,.ap-ad,.dee-ad,[data-ad-slot],[id*="adsterra"],[class*="adsterra"],.native-ad,.wallet-ad,.auth-ad,.release-ad,.ap-ad-slot,[id$="AdsBlock"],#deeSponsor) { display:none !important; }

@@ -9,5 +9,7 @@
       if (!o || o.v !== 'essential') localStorage.setItem('rr-cookie-consent', JSON.stringify({ v: 'essential', t: Date.now() }));
     }
   } catch (e) {}
+  // The website's welcome tour points at the website layout; the app has its own screens.
+  try { localStorage.setItem('dee-tour-v1', '1'); } catch (e) {}
   document.documentElement.classList.add('rr-app', 'rr-noads');
 })();
