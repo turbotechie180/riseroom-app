@@ -19,6 +19,17 @@
     navigator.canShare = function () { return true; };
   } catch (_) {}
 
+  // ---------- Tell the app when the screen is ready (ends the opening animation) ----------
+  (function readyWatch() {
+    var shown = function (id) { var e = document.getElementById(id); return e && !e.hidden && getComputedStyle(e).display !== 'none'; };
+    var n = 0, iv = setInterval(function () {
+      if (shown('dashboard') || shown('authArea') || ++n > 40) {
+        clearInterval(iv);
+        try { if (nat.ready) nat.ready(); } catch (_) {}
+      }
+    }, 150);
+  })();
+
   // ---------- Push notifications ----------
   var client = null;
   function db() {

@@ -33,6 +33,13 @@ final class DataSaver {
     private static final long KEEP_MS = 30L * 24 * 60 * 60 * 1000;
     private static final int MAX_BYTES = 4 * 1024 * 1024;
 
+    private static final String[] AD_HOSTS = {
+            "bicea.org", "adsterra.com", "adsterratools.com", "highperformanceformat.com",
+            "profitableratecpm.com", "effectiveratecpm.com", "effectivegatecpm.com",
+            "googlesyndication.com", "doubleclick.net", "adservice.google.com",
+            "propellerads.com", "monetag.com"
+    };
+
     private final File dir;
 
     DataSaver(File dir) {
@@ -46,7 +53,12 @@ final class DataSaver {
         Uri u = req.getUrl();
         String host = u.getHost();
         String path = u.getPath();
-        return "www.gstatic.com".equals(host) && path != null && path.startsWith("/firebasejs/");
+        if (host == null) return false;
+        host = host.toLowerCase(Locale.ROOT);
+        if ("www.gstatic.com".equals(host) && path != null && path.startsWith("/firebasejs/")) return true;
+        // Ad networks: never loaded in the app (no ads, less data).
+        for (String ad : AD_HOSTS) if (host.equals(ad) || host.endsWith("." + ad)) return true;
+        return false;
     }
 
     static WebResourceResponse skipped() {

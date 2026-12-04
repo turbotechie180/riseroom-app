@@ -55,6 +55,7 @@ public class MainActivity extends Activity {
     private PlayBilling billing;
     private NativeBridge bridge;
     private PlayExtras play;
+    private IntroView intro;
     private ValueCallback<Uri[]> fileCallback;
     private String failedUrl;
 
@@ -70,7 +71,13 @@ public class MainActivity extends Activity {
         web.setBackgroundColor(BG);
         root.addView(web, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        intro = new IntroView(this);
+        root.addView(intro, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         setContentView(root);
+        if (state == null) intro.start(); else intro.setVisibility(View.GONE);
+        // Never keep the intro longer than 7 seconds, even on a very slow phone.
+        root.postDelayed(this::hideIntro, 7000);
 
         ViewCompat.setOnApplyWindowInsetsListener(root, (v, insets) -> {
             Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars()
@@ -90,6 +97,7 @@ public class MainActivity extends Activity {
         billing = new PlayBilling(this, web);
         web.addJavascriptInterface(billing, "RiseroomBilling"); // Google Play wallet top-ups
         bridge = new NativeBridge(this, web);
+        bridge.setOnReady(this::hideIntro);
         web.addJavascriptInterface(bridge, "RiseroomNative");   // share, notifications
         PushService.createChannel(this);
         play = new PlayExtras(this);
@@ -120,6 +128,11 @@ public class MainActivity extends Activity {
         web.setWebChromeClient(new Chrome());
         web.setDownloadListener((url, ua, disposition, mime, length) -> openOutside(Uri.parse(url)));
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
+    }
+
+    /** Fades the opening animation away once the page is showing. */
+    void hideIntro() {
+        if (intro != null && intro.getVisibility() == View.VISIBLE) intro.finish(null);
     }
 
     // ---------- Opening links ----------
@@ -299,6 +312,12 @@ public class MainActivity extends Activity {
         @Override
         public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest req) {
             return handleLink(req);
+        }
+
+        @Override
+        public void onPageFinished(WebView view, String url) {
+            // The page says when it's ready (sign-in or dashboard showing); this is a fallback.
+            view.postDelayed(MainActivity.this::hideIntro, 2500);
         }
 
         @Override

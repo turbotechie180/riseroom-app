@@ -1,0 +1,99 @@
+/* Riseroom app design (Android app only, not the website).
+   Navy and gold, as in the app design preview: deep navy ground, navy cards with a
+   thin blue line, gold for money and the main action, Bricolage headings, Figtree text.
+   Colours, shapes and motion only: every button, tab and feature stays where it is. */
+
+/* ---------- Colours and type for every screen ---------- */
+html, html[data-ap-theme], html:not([data-ap-theme="light"]), html[data-ap-theme="light"],
+html #authArea, html:not([data-ap-theme="light"]) #authArea, html[data-ap-theme="light"] #authArea {
+  --bg:#081528; --bg2:#0b1c37; --panel:#0f2242; --panel2:#13284a; --panel3:#1a3256;
+  --line:rgba(120,160,230,.16); --line2:rgba(120,160,230,.26); --line-gold:rgba(226,192,107,.45);
+  --gold:#e2c06b; --gold2:#f0d991; --gold3:#b8912f;
+  --text:#f3f0e8; --muted:#a9b4c6; --faint:#8592a8;
+  --info-bg:rgba(226,192,107,.08);
+  --ok:#9fe0b9; --ok-bg:rgba(47,122,87,.18); --ok-line:rgba(47,122,87,.6);
+  --r:20px; --r-sm:14px;
+  --display:"Bricolage Grotesque",system-ui,sans-serif;
+  --sans:Figtree,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --rr-gold:#e2c06b; --rr-gold2:#f0d991; --rr-blue:#2f6fdb; --rr-blue2:#5aa2ff; --rr-sky:#9cc2ff;
+  color-scheme:dark;
+}
+html body.ap:not(#_a) { background:#081528 !important; color:#f3f0e8; font-family:var(--sans) !important; }
+html body.ap :is(h1,h2,h3,.p-title,.ap-page-head h2):not(#_a) { font-family:var(--display) !important; letter-spacing:-.01em; }
+
+/* The moving star background is off in the app: smoother on every phone, kinder to the battery. */
+#dee-stars, #dee-stars-depth { display:none !important; }
+
+/* ---------- Header ---------- */
+html body.ap :is(.p-head,.ap-top):not(#_a) {
+  background:rgba(8,21,40,.97) !important; border-bottom:1px solid rgba(120,160,230,.14) !important; box-shadow:none !important;
+}
+html body.ap :is(.p-eyebrow,.ap-page-head .p-eyebrow):not(#_a) { color:#e2c06b !important; }
+
+/* ---------- Cards ---------- */
+html body.ap :is(.p-card,.ap-card,.rs-card,.ax-card):not(#_a) {
+  background:#0f2242 !important; border:1px solid rgba(120,160,230,.16) !important;
+  border-radius:20px !important; box-shadow:none !important;
+}
+
+/* ---------- Buttons ---------- */
+html body.ap :is(.p-btn.primary,button.primary,.rs-go,.rx-go,.dw-btn.gold):not(#_a) {
+  background:#e2c06b !important; color:#1a1405 !important; border:0 !important;
+  border-radius:14px !important; font-weight:700 !important; box-shadow:0 8px 22px -10px rgba(226,192,107,.55) !important;
+}
+html body.ap :is(.p-btn:not(.primary),.dw-btn.dark,.rx-link):not(#_a) {
+  border-radius:14px !important;
+}
+html body.ap :is(button,a,.p-btn) { -webkit-tap-highlight-color:transparent; }
+html body.ap :is(button,.p-btn,.dw-btn):active:not(:disabled) { transform:scale(.97); transition:transform .12s; }
+
+/* ---------- Fields ---------- */
+html body.ap :is(input:not([type=checkbox]):not([type=radio]),select,textarea):not(#_a) {
+  background:#081528 !important; border:1px solid rgba(120,160,230,.26) !important;
+  border-radius:14px !important; color:#f3f0e8 !important;
+}
+html body.ap :is(input,select,textarea):focus:not(#_a) {
+  border-color:#e2c06b !important; outline:none !important; box-shadow:0 0 0 3px rgba(226,192,107,.18) !important;
+}
+
+/* ---------- Bottom bar (as in the design: gold Submit in the middle) ---------- */
+html body.ap .artist-bottom-dock:not(#_a) {
+  background:rgba(11,28,55,.97) !important; border-top:1px solid rgba(120,160,230,.18) !important;
+  backdrop-filter:none !important; box-shadow:0 -10px 30px -18px rgba(0,0,0,.8) !important;
+}
+html body.ap .artist-bottom-dock button:not(#_a) { color:#a9b4c6 !important; }
+html body.ap .artist-bottom-dock button[aria-current="page"]:not(#_a) { color:#e2c06b !important; }
+html body.ap .artist-bottom-dock .ap-dock-cta .ap-dock-plus:not(#_a) {
+  background:#e2c06b !important; color:#1a1405 !important; border-radius:16px !important;
+  box-shadow:0 8px 20px rgba(226,192,107,.35),0 0 0 4px #081528 !important;
+}
+
+/* ---------- Wallet card (gradient, as in the design) ---------- */
+html body.ap #tab-wallet .dw-hero:not(#_a) {
+  background:linear-gradient(150deg,#1b4d9e 0%,#123266 55%,#0e2448 100%) !important;
+  border:1px solid #2a5aa8 !important; border-radius:24px !important;
+}
+html body.ap #tab-wallet .dw-amt:not(#_a) { font-family:var(--display) !important; font-weight:800 !important; }
+
+/* ---------- Chips and filters ---------- */
+html body.ap :is(.ap-filter,.rs-amts button,.rs-seg button):not(#_a) { border-radius:999px !important; }
+html body.ap :is(.ap-filter[aria-pressed="true"],.rs-amts button.on,.rs-seg button.on):not(#_a) {
+  background:#e2c06b !important; color:#1a1405 !important; border-color:#e2c06b !important;
+}
+
+/* ---------- Sheets (More menu, pop-ups) ---------- */
+html body.ap :is(.ap-sheet-panel,.rs-sheet,.rx-sheet):not(#_a) {
+  background:#0f2242 !important; border-top:1px solid #2a5aa8 !important; border-radius:28px 28px 0 0 !important;
+}
+
+/* ---------- Motion: screens slide in softly ---------- */
+@keyframes rrAppIn { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:none; } }
+html body.ap .p-panel:not([hidden]) { animation:rrAppIn .32s cubic-bezier(.2,.7,.2,1) both; }
+@keyframes rrSheetUp { from { transform:translateY(40px); opacity:.4; } to { transform:none; opacity:1; } }
+html body.ap :is(.ap-sheet:not([hidden]) .ap-sheet-panel,.rs-sheet,.rx-sheet) { animation:rrSheetUp .3s cubic-bezier(.2,.7,.2,1) both; }
+@media (prefers-reduced-motion:reduce) {
+  html body.ap .p-panel:not([hidden]), html body.ap :is(.ap-sheet-panel,.rs-sheet,.rx-sheet) { animation:none !important; }
+}
+
+/* ---------- No ads in the app ---------- */
+html body :is(.rr-ad,.ap-ad,.dee-ad,[data-ad-slot],[id*="adsterra"],[class*="adsterra"],.native-ad,.wallet-ad,.auth-ad,.release-ad,.ap-ad-slot) { display:none !important; }

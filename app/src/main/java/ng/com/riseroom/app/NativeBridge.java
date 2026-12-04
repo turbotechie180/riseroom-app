@@ -32,6 +32,17 @@ final class NativeBridge {
     private final Activity activity;
     private final WebView web;
     private final Handler main = new Handler(Looper.getMainLooper());
+    private Runnable onReady;
+
+    void setOnReady(Runnable r) {
+        onReady = r;
+    }
+
+    /** The page calls this when the sign-in screen or dashboard is showing. */
+    @JavascriptInterface
+    public void ready() {
+        if (onReady != null) main.post(onReady);
+    }
 
     NativeBridge(Activity activity, WebView web) {
         this.activity = activity;

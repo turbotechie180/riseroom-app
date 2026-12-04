@@ -57,6 +57,10 @@ final class LocalSite {
         MIME.put("mp4", "video/mp4");
     }
 
+    /** Ad scripts the website uses. The app answers them with nothing. */
+    private static final Set<String> AD_SCRIPTS = new HashSet<>(java.util.Arrays.asList(
+            "assets/auth-ads.js", "assets/wallet-ads.js", "assets/artist-native-ads.js", "assets/release-ads.js"));
+
     private final AssetManager assets;
     private volatile Set<String> files;
 
@@ -82,6 +86,9 @@ final class LocalSite {
         // The website's offline service worker isn't needed in the app (the files are
         // already on the phone). Answering "not found" makes the page skip it quietly.
         if (rel.equals("sw.js")) return empty(404, "text/javascript");
+
+        // No ads in the app.
+        if (AD_SCRIPTS.contains(rel)) return emptyScript();
 
         String file = resolve(rel);
         if (file == null) return null; // not packed: load from the internet
@@ -143,6 +150,11 @@ final class LocalSite {
         String ext = dot < 0 ? "" : name.substring(dot + 1).toLowerCase(Locale.ROOT);
         String m = MIME.get(ext);
         return m != null ? m : "application/octet-stream";
+    }
+
+    static WebResourceResponse emptyScript() {
+        return new WebResourceResponse("text/javascript", "utf-8",
+                new ByteArrayInputStream("/* no ads in the Riseroom app */".getBytes(java.nio.charset.StandardCharsets.UTF_8)));
     }
 
     static WebResourceResponse empty(int code, String mime) {
