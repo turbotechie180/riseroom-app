@@ -1,0 +1,848 @@
+/* Riseroom app by TURBO. Runs on TURBO OS.
+   A brand-new app, built from scratch, on the same Riseroom database as the website.
+   The database decides every naira: this app only asks and shows, exactly like the website does. */
+(function () {
+  'use strict';
+
+  // ================= Setup =================
+  var URL0 = window.DEE_SUPABASE_URL, KEY0 = window.DEE_SUPABASE_ANON_KEY;
+  var NATIVE = window.RiseroomNative || null, BILL = window.RiseroomBilling || null;
+  var root = document.getElementById('root');
+  var SB = null;
+  try { SB = window.supabase.createClient(URL0, KEY0); } catch (e) { SB = null; }
+
+  var S = { user: null, account: null, route: 'home', stack: [], unread: 0,
+    bal: null, earn: null, acc: null, tasks: null, subs: null, stats: null, notes: null, songs: null, loadedAt: 0 };
+  var MIN_WD = 100000, FEE = 5000;
+
+  // ================= Small helpers =================
+  function $(id) { return document.getElementById(id); }
+  function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
+  function naira(k) { var n = Math.round((Number(k) || 0) / 100); return (n < 0 ? '−₦' : '₦') + Math.abs(n).toLocaleString('en-NG'); }
+  function amtHtml(k) {
+    if (k == null) return '<p class="amt"><span class="skel" style="width:170px;height:36px"></span></p>';
+    var v = Math.abs(Number(k) || 0) / 100, w = Math.floor(v), ko = Math.round((v - w) * 100);
+    return '<p class="amt">' + (Number(k) < 0 ? '−' : '') + '₦' + w.toLocaleString('en-NG') + '<span>.' + (ko < 10 ? '0' : '') + ko + '</span></p>';
+  }
+  function safeMsg(m) {
+    var t = String((m && m.message) || m || '');
+    if (/column|relation|function|permission denied|violates|duplicate key|syntax|PGRST|schema|constraint|could not find|postgres|sql|jwt|rpc|stack/i.test(t)) return 'Something went wrong on our side. Please try again.';
+    return t || 'Something went wrong. Please try again.';
+  }
+  function when(t) { try { return new Date(t).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Lagos' }); } catch (_) { return ''; } }
+  function lagosDay() { try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Lagos' }).format(new Date()); } catch (_) { return new Date().toISOString().slice(0, 10); } }
+  function initials(t) { return String(t || '?').replace(/[^A-Za-z ]/g, '').split(' ').filter(Boolean).slice(0, 2).map(function (w) { return w[0]; }).join('').toUpperCase() || 'R'; }
+  function greeting() { var h = Number(new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hour12: false, timeZone: 'Africa/Lagos' }).format(new Date())); return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'; }
+  function short(n) { if (n == null) return '–'; n = Number(n) || 0; return n >= 1e6 ? (n / 1e6).toFixed(1).replace(/\.0$/, '') + 'm' : n >= 1e3 ? (n / 1e3).toFixed(1).replace(/\.0$/, '') + 'k' : String(n); }
+  function deviceId() {
+    try { var d = localStorage.getItem('dee_device_id'); if (!d) { d = crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(36).slice(2); localStorage.setItem('dee_device_id', d); } return d; } catch (_) { return ''; }
+  }
+  function toast(t) { var el = $('toast'); el.textContent = t; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(function () { el.hidden = true; }, 3800); }
+  function ready() { try { if (NATIVE && NATIVE.ready) NATIVE.ready(); } catch (_) {} }
+  async function rpc(fn, args) { var r = await SB.rpc(fn, args || {}); if (r.error) throw r.error; return r.data; }
+  async function soft(p) { try { var r = await p; return r && !r.error ? r.data : null; } catch (_) { return null; } }
+  var ART = ['linear-gradient(135deg,#e2c06b,#b8912f)', 'linear-gradient(135deg,#2b6fe0,#1b3f80)', 'linear-gradient(135deg,#7a5cd6,#2b2a4a)', 'linear-gradient(135deg,#2f7a57,#0f3a2b)', 'linear-gradient(135deg,#d6705c,#5a1f2b)', 'linear-gradient(135deg,#59d1ff,#1638a8)'];
+  function artFor(id) { var h = 0; String(id || '').split('').forEach(function (c) { h = (h * 31 + c.charCodeAt(0)) >>> 0; }); return ART[h % ART.length]; }
+
+  // ================= Icons =================
+  function I(d, w, sz) { return '<svg width="' + (sz || 22) + '" height="' + (sz || 22) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + (w || 2) + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'; }
+  var IC = {
+    home: I('<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>'),
+    music: I('<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>'),
+    plus: I('<path d="M12 5v14M5 12h14"/>', 2.6, 24),
+    earn: I('<path d="M3 14v-2a9 9 0 0 1 18 0v2"/><rect x="2" y="14" width="5" height="7" rx="2"/><rect x="17" y="14" width="5" height="7" rx="2"/>'),
+    wallet: I('<rect x="2" y="6" width="20" height="14" rx="3"/><path d="M16 13h2M2 10h20"/>'),
+    bell: I('<path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/>'),
+    grid: I('<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>'),
+    back: I('<path d="M15 6l-6 6 6 6"/>'),
+    chev: I('<path d="M9 6l6 6-6 6"/>', 2, 18),
+    signal: I('<path d="M2 20h.01M7 20v-4M12 20v-8M17 20V8M22 4v16"/>', 2, 16),
+    upload: I('<path d="M12 3v12M7 8l5-5 5 5"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/>'),
+    send: I('<path d="M3 11l18-8-8 18-2-8-8-2z"/>'),
+    task: I('<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>'),
+    bank: I('<path d="M3 10l9-6 9 6M5 10v8M19 10v8M9 10v8M15 10v8M3 20h18"/>'),
+    shield: I('<path d="M12 2l8 4v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6z"/><path d="M9 12l2 2 4-4"/>', 2, 18),
+    up: I('<path d="M12 19V5M5 12l7-7 7 7"/>', 2, 18), down: I('<path d="M12 5v14M5 12l7 7 7-7"/>', 2, 18),
+    clock: I('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', 2, 18),
+    tick: I('<path d="M5 12l5 5 9-10"/>', 3, 30),
+    play: '<svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>',
+    pause: '<svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>',
+    next: I('<path d="M5 5l10 7-10 7zM19 5v14"/>'),
+    eye: I('<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', 2, 20),
+    user: I('<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>'),
+    lock: I('<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>'),
+    help: I('<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.7M12 17h.01"/>'),
+    users: I('<circle cx="9" cy="8" r="4"/><path d="M2 21c1-4 3.5-6 7-6s6 2 7 6M16 4a4 4 0 0 1 0 8M22 21c-.6-2.6-2-4.4-4-5.3"/>'),
+    out: I('<path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 17l5-5-5-5M15 12H3"/>'),
+    spark: I('<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>'),
+    doc: I('<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>'),
+    star: I('<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>'),
+    google: '<svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.9 6.2C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.9 7.2l7.6 5.9c4.4-4.1 7.1-10.1 7.1-17.6z"/><path fill="#FBBC05" d="M10.6 28.5c-.5-1.4-.8-2.9-.8-4.5s.3-3.1.8-4.5l-7.9-6.2C1 16.6 0 20.2 0 24s1 7.4 2.7 10.7l7.9-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.2 0-11.5-4.1-13.4-9.8l-7.9 6.2C6.6 42.6 14.6 48 24 48z"/></svg>'
+  };
+  var LOGO = '<svg viewBox="0 0 120 120" aria-hidden="true"><defs><linearGradient id="lg1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5aa2ff"/><stop offset="1" stop-color="#2f6fdb"/></linearGradient></defs><rect width="120" height="120" rx="30" fill="#10284f"/><path d="M30 92V56a30 30 0 0 1 60 0v36z" fill="url(#lg1)"/><rect x="40" y="70" width="10" height="18" rx="3" fill="#eef2fb"/><rect x="55" y="60" width="10" height="28" rx="3" fill="#fff"/><rect x="70" y="48" width="10" height="40" rx="3" fill="#e2c06b"/><rect x="26" y="90" width="68" height="5" rx="2.5" fill="#eef2fb"/></svg>';
+  var TMARK = '<svg class="mark" viewBox="0 0 200 200" aria-hidden="true"><defs><linearGradient id="tb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9cc6ff"/><stop offset=".5" stop-color="#2b6cff"/><stop offset="1" stop-color="#1638a8"/></linearGradient><linearGradient id="tg" gradientUnits="userSpaceOnUse" x1="62" y1="0" x2="158" y2="0"><stop offset="0" stop-color="#f6e2a8"/><stop offset=".5" stop-color="#c9973d"/><stop offset="1" stop-color="#f3d68e"/></linearGradient></defs><rect x="6" y="6" width="188" height="188" rx="48" fill="#0a1a46"/><g transform="skewX(-12) translate(22 0)"><path d="M62 52H158V84H124V152H96V84H62Z" fill="url(#tb)"/><path d="M62 52H158" stroke="url(#tg)" stroke-width="6" stroke-linecap="round"/><rect x="24" y="56" width="28" height="7" rx="3.5" fill="#59d1ff"/><rect x="34" y="69" width="18" height="7" rx="3.5" fill="#59d1ff" opacity=".7"/><rect x="42" y="80" width="10" height="5" rx="2.5" fill="#59d1ff" opacity=".45"/></g></svg>';
+  function byTurbo() { return '<div class="byturbo"><span class="tm">' + TMARK + 'Riseroom by TURBO</span><span>Runs on TURBO OS · Payments by TURBO Pay</span></div>'; }
+
+  // ================= Sheet =================
+  function openSheet(html) { $('sheetBody').innerHTML = html; $('sheet').hidden = false; }
+  function closeSheet() { $('sheet').hidden = true; $('sheetBody').innerHTML = ''; }
+  $('sheet').addEventListener('click', function (e) { if (e.target.closest('[data-close]')) closeSheet(); });
+
+  // ================= Boot and sign-in =================
+  function bootScreen(text) { root.innerHTML = '<div class="boot"><div class="ring"></div><span>' + esc(text || 'Opening Riseroom…') + '</span></div>'; }
+
+  async function start() {
+    if (!SB) { root.innerHTML = '<div class="boot"><span>Riseroom couldn\'t start. Check your connection and reopen the app.</span></div>'; ready(); return; }
+    bootScreen();
+    var s = null;
+    try { var r = await SB.auth.getSession(); s = r && r.data && r.data.session; } catch (_) {}
+    if (s && s.user) enter(s.user); else showAuth('login');
+    SB.auth.onAuthStateChange(function (ev, session) {
+      if (ev === 'SIGNED_IN' && session && session.user && !S.user) enter(session.user);
+    });
+  }
+
+  var authMode = 'login', authBusy = false;
+  function showAuth(mode, msg, kind) {
+    S.user = null; S.account = null;
+    authMode = mode || authMode;
+    var signup = authMode === 'signup';
+    root.innerHTML = '<div class="auth"><div class="wrap">' +
+      '<div class="logo">' + LOGO + '<h1>' + (signup ? 'Join Riseroom' : 'Welcome back') + '</h1><p>' + (signup ? 'Artists get heard. Music lovers get paid to listen.' : 'Sign in to continue') + '</p></div>' +
+      '<div class="seg" role="tablist"><button type="button" role="tab" data-mode="login" aria-selected="' + !signup + '">Sign in</button><button type="button" role="tab" data-mode="signup" aria-selected="' + signup + '">Create account</button></div>' +
+      '<button type="button" class="btn google press" id="gBtn">' + IC.google + 'Continue with Google</button>' +
+      '<div class="or">or use your email</div>' +
+      (msg ? '<p class="msg ' + (kind || 'bad') + '" role="alert">' + esc(msg) + '</p>' : '') +
+      '<form id="authForm" novalidate style="display:flex;flex-direction:column;gap:14px">' +
+      (signup ? field('aName', 'Artist or display name', 'text', 'name', 'Your name') + field('aPhone', 'Phone number', 'tel', 'tel', '0803 123 4567') +
+        field('aGenre', 'Main genre (optional)', 'text', 'off', 'Afrobeats, Gospel…') + field('aRef', 'Referral code (optional)', 'text', 'off', '') : '') +
+      field('aEmail', 'Email address', 'email', 'email', 'you@example.com') +
+      '<div class="field"><label for="aPass">Password</label><div class="pw"><input class="input" id="aPass" type="password" autocomplete="' + (signup ? 'new-password' : 'current-password') + '" placeholder="' + (signup ? 'At least 8 characters' : 'Your password') + '"><button type="button" id="pwT" aria-label="Show password">' + IC.eye + '</button></div></div>' +
+      '<button type="submit" class="btn gold press" id="aGo">' + (signup ? 'Create account' : 'Sign in') + '</button>' +
+      '</form>' +
+      (signup ? '<p class="muted small" style="text-align:center;margin:0">By creating an account you agree to the <a href="/terms">Terms</a> and <a href="/privacy">Privacy policy</a>.</p>'
+              : '<button type="button" class="btn ghost" id="forgot">Forgot password?</button>') +
+      byTurbo() + '</div></div>';
+    ready();
+    root.querySelectorAll('[data-mode]').forEach(function (b) { b.onclick = function () { showAuth(b.dataset.mode); }; });
+    $('pwT').onclick = function () { var p = $('aPass'); p.type = p.type === 'password' ? 'text' : 'password'; };
+    $('gBtn').onclick = google;
+    if ($('forgot')) $('forgot').onclick = function () {
+      var e = ($('aEmail').value || '').trim().toLowerCase();
+      location.href = '/artist-reset-password.html' + (/^[^\s@]+@[^\s@]+$/.test(e) ? '?email=' + encodeURIComponent(e) : '');
+    };
+    $('authForm').onsubmit = function (e) { e.preventDefault(); submitAuth(); };
+  }
+  function field(id, label, type, ac, ph) {
+    return '<div class="field"><label for="' + id + '">' + label + '</label><input class="input" id="' + id + '" type="' + type + '" autocomplete="' + ac + '" placeholder="' + esc(ph) + '"' + (type === 'tel' ? ' inputmode="tel"' : '') + '></div>';
+  }
+  function setGo(on, label) { var b = $('aGo'); if (!b) return; b.disabled = on; b.innerHTML = on ? '<span class="spin"></span>' + esc(label) : (authMode === 'signup' ? 'Create account' : 'Sign in'); }
+
+  async function google() {
+    try {
+      $('gBtn').disabled = true;
+      var r = await SB.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: 'https://riseroom.com.ng/artist-portal.html', queryParams: { prompt: 'select_account' } } });
+      if (r.error) throw r.error;
+    } catch (e) { showAuth(authMode, safeMsg(e)); }
+  }
+
+  async function submitAuth() {
+    if (authBusy) return;
+    var email = ($('aEmail').value || '').trim().toLowerCase(), pass = $('aPass').value || '';
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return showAuth(authMode, 'Enter a valid email address.');
+    if (pass.length < (authMode === 'signup' ? 8 : 1)) return showAuth(authMode, authMode === 'signup' ? 'Use a password of at least 8 characters.' : 'Enter your password.');
+    authBusy = true;
+    try {
+      if (authMode === 'signup') {
+        var name = ($('aName').value || '').trim();
+        if (name.length < 2) throw new Error('Enter your artist or display name.');
+        setGo(true, 'Creating your account…');
+        var dv = deviceId();
+        if (dv) { var taken = await soft(SB.rpc('dee_device_taken', { p_device_id: dv })); if (taken === true) throw new Error('This phone already has a Riseroom account. Sign in with that account instead. Riseroom allows one account per person.'); }
+        var ref = ($('aRef').value || '').trim().toUpperCase();
+        var up = await SB.auth.signUp({ email: email, password: pass, options: { emailRedirectTo: 'https://riseroom.com.ng/artist-portal.html', data: {
+          account_type: 'dee_artist', display_name: name, phone: ($('aPhone').value || '').trim(), country: 'Nigeria',
+          genre: ($('aGenre').value || '').trim(), referral_code: ref.indexOf('-') >= 0 ? '' : ref, promo_code: '' } } });
+        if (up.error) throw up.error;
+        var exists = up.data && up.data.user && Array.isArray(up.data.user.identities) && up.data.user.identities.length === 0;
+        authBusy = false;
+        if (exists) return showAuth('login', 'An account with this email already exists. Sign in instead.', 'info');
+        if (up.data && up.data.session && up.data.user) return enter(up.data.user);
+        return showAuth('login', 'Account created. We sent a link to ' + email + '. Open it to verify your email, then sign in. Check spam if you don\'t see it.', 'good');
+      }
+      setGo(true, 'Signing in…');
+      var gate = await soft(SB.rpc('dee_login_gate', { p_email: email }));
+      if (gate && gate.locked) throw new Error('Too many wrong passwords. Please wait ' + (gate.minutes || 15) + ' minutes, then try again.');
+      var r = await SB.auth.signInWithPassword({ email: email, password: pass });
+      if (r.error) {
+        var f = await soft(SB.rpc('dee_login_failed', { p_email: email }));
+        if (f && f.locked) throw new Error('Too many wrong passwords. Please wait 15 minutes, then try again.');
+        throw new Error(/invalid login/i.test(r.error.message) ? 'Wrong email or password.' : /not confirmed/i.test(r.error.message) ? 'Verify your email first. Check your inbox for the link.' : r.error.message);
+      }
+      soft(SB.rpc('dee_login_ok', { p_email: email }));
+      authBusy = false;
+      enter(r.data.user);
+    } catch (e) { authBusy = false; showAuth(authMode, safeMsg(e)); }
+  }
+
+  var entering = false;
+  async function enter(user) {
+    if (entering || !user) return; entering = true;
+    bootScreen('Loading your account…');
+    try {
+      // Two-step sign-in, if this account uses an authenticator app
+      var aal = await SB.auth.mfa.getAuthenticatorAssuranceLevel();
+      if (aal.data && aal.data.nextLevel === 'aal2' && aal.data.currentLevel !== 'aal2') { entering = false; return mfaScreen(user); }
+      var prov = (user.app_metadata && user.app_metadata.providers) || [];
+      if ((user.app_metadata && user.app_metadata.provider) === 'google' || prov.indexOf('google') >= 0) {
+        var g = await rpc('dee_complete_google_artist_signup');
+        if (!g || !g.success) throw new Error('Google sign-in worked, but your account could not be prepared. Contact Riseroom support.');
+      }
+      var acct = null;
+      for (var i = 0; i < 6 && !acct; i++) {
+        var a = await SB.from('dee_artist_accounts').select('*').eq('auth_user_id', user.id).maybeSingle();
+        acct = a.data;
+        if (!acct) await new Promise(function (r) { setTimeout(r, 500 * (i + 1)); });
+      }
+      if (!acct) throw new Error('Your account is not ready yet. Try again in a moment.');
+      var dc = await SB.rpc('dee_turbo_device_check', { p_device_id: deviceId(), p_user_agent: (navigator.userAgent || '').slice(0, 300) });
+      if (dc.error || !dc.data || typeof dc.data !== 'object') throw new Error('Riseroom could not verify this phone. Check your connection and try again.');
+      S.user = user; S.account = acct;
+      soft(SB.rpc('dee_artist_touch_activity'));
+      entering = false;
+      var t = new URLSearchParams(location.search).get('tab');
+      go(t === 'wallet' ? 'wallet' : t === 'listen' ? 'earn' : t === 'submit' ? 'submit' : 'home', true);
+      loadAll();
+      pushSetup();
+    } catch (e) {
+      entering = false;
+      root.innerHTML = '<div class="auth"><div class="wrap"><div class="logo">' + LOGO + '<h1>Couldn\'t open</h1><p>' + esc(safeMsg(e)) + '</p></div><button class="btn gold" id="retry">Try again</button><button class="btn ghost" id="so">Sign out</button></div></div>';
+      ready();
+      $('retry').onclick = function () { enter(user); };
+      $('so').onclick = signOut;
+    }
+  }
+
+  async function mfaScreen(user) {
+    root.innerHTML = '<div class="auth"><div class="wrap"><div class="logo">' + LOGO + '<h1>Two-step sign-in</h1><p>Enter the 6-digit code from your authenticator app.</p></div>' +
+      '<input class="input" id="mfaCode" inputmode="numeric" maxlength="6" placeholder="123456" style="text-align:center;font-size:24px;letter-spacing:.3em"><p class="msg bad" id="mfaMsg" hidden></p>' +
+      '<button class="btn gold" id="mfaGo">Verify</button><button class="btn ghost" id="so">Sign out</button></div></div>';
+    ready();
+    $('so').onclick = signOut;
+    $('mfaCode').oninput = function (e) { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6); };
+    $('mfaGo').onclick = async function () {
+      var b = $('mfaGo'); b.disabled = true;
+      try {
+        var f = await SB.auth.mfa.listFactors(); var fac = ((f.data && f.data.totp) || []).find(function (x) { return x.status === 'verified'; });
+        if (!fac) throw new Error('No authenticator found on this account. Contact Riseroom support.');
+        var v = await SB.auth.mfa.challengeAndVerify({ factorId: fac.id, code: $('mfaCode').value.trim() });
+        if (v.error) throw v.error;
+        enter(user);
+      } catch (e) { var m = $('mfaMsg'); m.hidden = false; m.textContent = /invalid/i.test(String(e.message)) ? 'That code didn\'t work. Try the newest code.' : safeMsg(e); b.disabled = false; }
+    };
+  }
+
+  async function signOut() {
+    stopSong();
+    try { await SB.auth.signOut(); } catch (_) {}
+    S = { user: null, account: null, route: 'home', stack: [], unread: 0, bal: null, earn: null, acc: null, tasks: null, subs: null, stats: null, notes: null, songs: null, loadedAt: 0 };
+    showAuth('login');
+  }
+
+  // ================= Data =================
+  async function loadAll(force) {
+    if (!S.user) return;
+    if (!force && Date.now() - S.loadedAt < 15000) return;
+    S.loadedAt = Date.now();
+    var uid = S.user.id;
+    var res = await Promise.all([
+      soft(SB.rpc('dee_balance_summary')), soft(SB.rpc('dee_my_earnings')), soft(SB.rpc('dee_my_payout_account')),
+      soft(SB.rpc('dee_tasks_for_me')),
+      soft(SB.from('dee_artist_portal_submissions').select('id,song_title,genre,status,created_at,album_title').eq('auth_user_id', uid).order('created_at', { ascending: false }).limit(40)),
+      soft(SB.rpc('dee_my_artist_stats')),
+      soft(SB.from('dee_artist_notifications').select('id,title,message,read_at,created_at').eq('auth_user_id', uid).order('created_at', { ascending: false }).limit(40))
+    ]);
+    if (res[0] && res[0].balance_kobo != null) S.bal = res[0];
+    if (res[1]) { S.earn = res[1]; if (Number(res[1].min_withdraw_kobo) > 0) MIN_WD = Math.max(100000, Number(res[1].min_withdraw_kobo)); }
+    if (res[2] && res[2].account_number) S.acc = res[2];
+    if (Array.isArray(res[3])) S.tasks = res[3];
+    if (Array.isArray(res[4])) S.subs = res[4];
+    S.stats = Array.isArray(res[5]) ? res[5][0] : (res[5] || S.stats);
+    if (Array.isArray(res[6])) { S.notes = res[6]; S.unread = res[6].filter(function (n) { return !n.read_at; }).length; }
+    if (!S.bal && !S.earn) { S.bal = S.bal || { balance_kobo: 0 }; }
+    paint();
+  }
+  function balance() { return S.bal ? Number(S.bal.balance_kobo) : (S.earn ? Number(S.earn.available_kobo || 0) : null); }
+  function canWithdraw() { return Number(S.earn && (S.earn.withdrawable_kobo != null ? S.earn.withdrawable_kobo : S.earn.available_kobo) || 0); }
+  function wdToday() { var b = S.bal; var days = b && b.withdraw_days && b.withdraw_days !== 'any day' ? b.withdraw_days : ''; return !days || b.withdraw_next === 'today'; }
+  function wdBadge() {
+    var b = S.bal; if (!b) return '';
+    if ((S.earn && S.earn.withdrawals_on === false)) return '<span class="badge warn">Withdrawals paused</span>';
+    return wdToday() ? '<span class="badge ok">Withdrawals open today</span>' : '<span class="badge">Next withdrawal: ' + esc(b.withdraw_next || b.withdraw_days) + '</span>';
+  }
+  function owedHtml() { var o = Number(S.bal && S.bal.owed_kobo || 0); return o > 0 ? '<p class="owed">You owe ' + naira(o) + ' in song fees. Your next money pays this first.</p>' : ''; }
+  function statusOf(s) {
+    var st = String(s || '').toLowerCase();
+    if (/awaiting_payment|unpaid/.test(st)) return { k: 'pay', label: 'Pay to send' };
+    if (/live|approved|published|released|distributed|complete/.test(st)) return { k: 'live', label: 'Live' };
+    if (/reject|declin|cancel/.test(st)) return { k: 'bad', label: 'Not approved' };
+    return { k: 'review', label: 'In review' };
+  }
+
+  // ================= Navigation =================
+  var TABS = { home: 1, music: 1, submit: 1, earn: 1, wallet: 1 };
+  function go(route, reset) {
+    if (reset) S.stack = [];
+    else if (S.route && S.route !== route && !TABS[route]) S.stack.push(S.route);
+    else if (TABS[route]) S.stack = [];
+    S.route = route;
+    paint(true);
+    window.scrollTo(0, 0);
+    if (route !== 'earn') ready();
+  }
+  window.rrAppBack = function () {
+    if (!$('sheet').hidden) { closeSheet(); return true; }
+    if (!S.user) return false;
+    if (S.stack.length) { S.route = S.stack.pop(); paint(true); return true; }
+    if (S.route !== 'home') { go('home', true); return true; }
+    return false;
+  };
+
+  function shell(inner) {
+    var r = S.route;
+    var cur = function (n) { return r === n ? ' aria-current="page"' : ''; };
+    return '<div class="screen"><div class="page" data-r="' + r + '">' + inner + '</div></div>' +
+      '<nav class="nav" aria-label="App navigation">' +
+      '<button class="navb" data-go="home"' + cur('home') + '>' + IC.home + 'Home</button>' +
+      '<button class="navb" data-go="music"' + cur('music') + '>' + IC.music + 'Music</button>' +
+      '<button class="navb cta" data-go="submit" aria-label="Submit a song"' + cur('submit') + '><span class="plus">' + IC.plus + '</span>Submit</button>' +
+      '<button class="navb" data-go="earn"' + cur('earn') + '>' + IC.earn + 'Earn</button>' +
+      '<button class="navb" data-go="wallet"' + cur('wallet') + '>' + IC.wallet + 'Wallet</button></nav>';
+  }
+  function head(title, back) {
+    if (!title) {
+      var a = S.account || {}; var name = a.display_name || a.artist_name || 'Riseroom';
+      return '<header class="head"><div class="row" style="min-width:0"><span class="av">' + (a.avatar_url ? '<img alt="" src="' + esc(a.avatar_url) + '">' : esc(initials(name))) + '</span><div class="grow"><p class="hi">' + greeting() + '</p><h1 class="ellip">' + esc(name) + '</h1></div></div>' +
+        '<div class="row" style="gap:8px"><button class="ib" data-go="alerts" aria-label="Notifications">' + IC.bell + (S.unread ? '<span class="dot"></span>' : '') + '</button><button class="ib" data-go="more" aria-label="All sections">' + IC.grid + '</button></div></header>';
+    }
+    return '<header class="head"><div class="row">' + (back ? '<button class="back" data-back aria-label="Back">' + IC.back + '</button>' : '') + '<h1 class="title">' + esc(title) + '</h1></div>' +
+      (back ? '' : '<button class="ib" data-go="more" aria-label="All sections">' + IC.grid + '</button>') + '</header>';
+  }
+
+  var lastHtml = '';
+  function paint(force) {
+    if (!S.user) return;
+    var r = S.route, html;
+    if (r === 'earn') return paintEarn(force);
+    html = r === 'wallet' ? vWallet() : r === 'music' ? vMusic() : r === 'submit' ? vSubmit() : r === 'tasks' ? vTasks() :
+      r === 'alerts' ? vAlerts() : r === 'more' ? vMore() : r === 'ai' ? vAI() : r === 'profile' ? vProfile() : r === 'soon' ? vSoon() : vHome();
+    html = shell(html);
+    if (!force && html === lastHtml) return;
+    lastHtml = html;
+    root.innerHTML = html;
+  }
+
+  root.addEventListener('click', function (e) {
+    var t = e.target.closest('[data-go],[data-back],[data-a],[data-wt],[data-mf],[data-task],[data-soon],[data-pick]');
+    if (!t) return;
+    if (t.hasAttribute('data-back')) return window.rrAppBack();
+    if (t.dataset.go) { if (t.dataset.go === 'alerts') markRead(); return go(t.dataset.go); }
+    if (t.dataset.wt) { walletTab = t.dataset.wt; return paint(true); }
+    if (t.dataset.mf) { musicFilter = t.dataset.mf; return paint(true); }
+    if (t.dataset.task) return taskSheet(t.dataset.task);
+    if (t.dataset.soon) { soonName = t.dataset.soon; return go('soon'); }
+    if (t.dataset.pick) return pickSong(t.dataset.pick);
+    var a = t.dataset.a;
+    if (a === 'withdraw') return withdrawSheet();
+    if (a === 'add') return addMoneySheet();
+    if (a === 'bank') return bankSheet(false);
+    if (a === 'signout') return signOut();
+    if (a === 'play') return togglePlay();
+    if (a === 'next') return nextSong();
+    if (a === 'share') return shareApp();
+  });
+
+  // ================= Screens =================
+  function vHome() {
+    var tasks = S.tasks || [], done = tasks.filter(function (t) { return t.my_status === 'approved'; }).length;
+    var open = tasks.filter(function (t) { return t.my_status !== 'approved'; }).slice(0, 2);
+    var latest = (S.subs || [])[0], mb = 0;
+    try { mb = NATIVE && NATIVE.savedMB ? Number(NATIVE.savedMB()) || 0 : 0; } catch (_) {}
+    return head() +
+      '<div class="chip ok">' + IC.signal + '<span>Data saver on' + (mb >= 0.1 ? ' · ' + mb.toLocaleString('en-NG') + ' MB saved this week' : '') + '</span></div>' +
+      '<section class="hero"><div class="between"><p class="lbl">Wallet balance</p>' + wdBadge() + '</div>' + amtHtml(balance()) + owedHtml() +
+      '<div class="two"><button class="btn gold press" data-a="withdraw">Withdraw</button><button class="btn dark press" data-a="add">Add money</button></div></section>' +
+      '<section class="quick">' + q('earn', 'Listen &amp; Earn', IC.earn, 'gold') + q('tasks', 'Tasks', IC.task) + q('music', 'My music', IC.music) + q('ai', 'TURBO AI', IC.spark) + '</section>' +
+      (tasks.length ? '<section class="card"><div class="between"><h2>Today\'s tasks</h2><span class="muted">' + done + ' of ' + tasks.length + ' done</span></div><div class="prog"><i style="width:' + Math.round(done / tasks.length * 100) + '%"></i></div>' +
+        (open.length ? open.map(function (t) { return '<button class="li" data-task="' + esc(t.id) + '"><span class="lii info">' + IC.task + '</span><span class="grow"><b class="ellip">' + esc(t.title || 'Task') + '</b><span class="muted small ellip">' + taskState(t).label + '</span></span>' + (Number(t.reward_kobo) > 0 ? '<b style="color:var(--gold)">+' + naira(t.reward_kobo) + '</b>' : '') + '</button>'; }).join('')
+          : '<p class="muted" style="margin:4px 0 0">All done for today. Come back tomorrow for new tasks.</p>') + '</section>' : '') +
+      (latest ? '<button class="cardrow press" data-go="music"><span class="art" style="background:' + artFor(latest.id) + '">' + esc(initials(latest.song_title)) + '</span><span class="grow"><span class="muted small">Your latest release</span><b class="ellip">' + esc(latest.song_title || 'Untitled') + '</b><span class="tag ' + statusOf(latest.status).k + '" style="margin-top:4px">' + statusOf(latest.status).label + '</span></span>' + IC.chev + '</button>'
+        : '<button class="cardrow press" data-go="submit"><span class="art" style="background:' + ART[1] + '">' + IC.plus + '</span><span class="grow"><b>Release your first song</b><span class="muted small">Reviewed and sent to stores by DEE RECORDS</span></span>' + IC.chev + '</button>');
+  }
+  function q(go, label, icon, tone) { return '<button class="q" data-go="' + go + '"><span class="qi ' + (tone || '') + '">' + icon + '</span>' + label + '</button>'; }
+
+  var walletTab = 'activity';
+  var KIND = { listener: 'Listen earnings', owner: 'Song earnings', referral: 'Referral', migrated: 'Opening balance', admin_credit: 'Credit from Riseroom', task_reward: 'Task reward', gift: 'Gift from a fan', deposit: 'Added with TURBO Pay', song_fee: 'Song fee' };
+  var ACT = { pending: 'Being checked', available: 'Available', requested: 'Withdrawing', paid: 'Paid out', reversed: 'Cancelled', spent: 'Spent' };
+  var WST = { pending: 'Waiting for approval', paid: 'Sent to your bank', rejected: 'Returned to balance' };
+  function vWallet() {
+    var b = S.bal, e = S.earn, acc = S.acc;
+    var list = walletTab === 'activity' ? (e && e.recent) || [] : (e && e.withdrawals) || [];
+    return head('Wallet') +
+      '<section class="hero"><div class="between"><p class="lbl">Total balance</p><span class="badge" style="color:var(--gold2)">TURBO Pay</span></div>' + amtHtml(balance()) + owedHtml() +
+      (b && b.earn_kobo != null ? '<div class="split"><div><span>Earnings</span><b>' + naira(b.earn_kobo) + '</b><small class="ok">You can withdraw this</small></div><div><span>Added money</span><b>' + naira(b.added_kobo) + '</b><small>For gifts, promotions and services</small></div></div>' : '') +
+      '<div class="two"><button class="btn gold press" data-a="withdraw">Withdraw</button><button class="btn dark press" data-a="add">Add money</button></div>' +
+      '<div class="between">' + wdBadge() + '<span class="muted small">₦50 fee · from ' + naira(MIN_WD) + '</span></div></section>' +
+      '<button class="cardrow press" data-a="bank"><span class="qi" style="width:44px;height:44px;border-radius:12px">' + IC.bank + '</span><span class="grow">' +
+        (acc ? '<b class="ellip">' + esc(acc.bank_name || 'Bank') + ' · ' + esc(acc.account_name || '') + '</b><span class="muted small">•••• ' + esc(String(acc.account_number || '').slice(-4)) + '</span>' : '<b>Add your bank account</b><span class="muted small">Needed to withdraw your earnings</span>') +
+      '</span><b style="color:var(--gold);font-size:14px">' + (acc ? 'Change' : 'Add') + '</b></button>' +
+      '<div class="tabs" role="tablist"><button role="tab" data-wt="activity" aria-selected="' + (walletTab === 'activity') + '">Activity</button><button role="tab" data-wt="withdrawals" aria-selected="' + (walletTab === 'withdrawals') + '">Withdrawals</button></div>' +
+      '<section>' + (e == null ? skel(3) : list.length ? list.slice(0, 25).map(function (r) {
+        var isW = walletTab === 'withdrawals', neg = isW || Number(r.amount_kobo) < 0;
+        var label = isW ? 'Withdrawal' + (r.account_last4 ? ' to •••• ' + esc(r.account_last4) : '') : esc(KIND[r.kind] || String(r.kind || 'Activity').replace(/_/g, ' '));
+        var sub = isW ? (WST[r.status] || r.status) : (ACT[r.status] || r.status || '');
+        return '<div class="li"><span class="lii ' + (neg ? 'out' : 'in') + '">' + (neg ? (r.status === 'pending' ? IC.clock : IC.down) : IC.up) + '</span><div class="grow"><b class="ellip">' + label + '</b><span class="muted small">' + esc(when(r.created_at)) + (sub ? ' · ' + esc(sub) : '') + '</span></div><b class="' + (neg ? '' : 'ok') + '">' + (neg ? '−' + naira(Math.abs(Number(r.amount_kobo))) : '+' + naira(r.amount_kobo)) + '</b></div>';
+      }).join('') : '<p class="empty">' + (walletTab === 'activity' ? 'No earnings yet. Listen &amp; Earn to get started.' : 'No withdrawals yet.') + '</p>') + '</section>' +
+      '<p class="turbo">' + IC.shield + '<span>Your wallet and withdrawals are protected by <b>TURBO Pay</b>, our secure and fast payment system.</span></p>';
+  }
+  function skel(n) { var s = ''; for (var i = 0; i < n; i++) s += '<div class="li"><span class="skel" style="width:40px;height:40px;border-radius:50%"></span><div class="grow"><span class="skel" style="width:60%"></span><span class="skel" style="width:35%;margin-top:6px"></span></div></div>'; return s; }
+
+  var musicFilter = 'all';
+  function vMusic() {
+    var subs = S.subs, st = S.stats || {};
+    var rows = (subs || []).filter(function (s) { var k = statusOf(s.status).k; return musicFilter === 'all' || (musicFilter === 'live' ? k === 'live' : k !== 'live'); });
+    var f = function (id, l) { return '<button class="pill" data-mf="' + id + '" aria-pressed="' + (musicFilter === id) + '">' + l + '</button>'; };
+    return head('My music') +
+      '<button class="submitcard press" data-go="submit"><span class="si">' + IC.plus + '</span><span class="grow"><b>Submit a new release</b><span class="s">Reviewed and sent to stores by DEE RECORDS</span></span></button>' +
+      '<section class="stats"><div><b>' + (subs ? subs.length : '–') + '</b><span>Releases</span></div><div><b>' + short(st.total_plays) + '</b><span>Plays</span></div><div><b>' + short(st.unique_listeners) + '</b><span>Listeners</span></div></section>' +
+      '<div class="pills">' + f('all', 'All') + f('live', 'Live') + f('other', 'In progress') + '</div>' +
+      '<section style="display:flex;flex-direction:column;gap:10px">' + (subs == null ? skel(3) : rows.length ? rows.map(function (s) {
+        var so = statusOf(s.status);
+        return '<div class="cardrow"><span class="art" style="background:' + artFor(s.id) + '">' + esc(initials(s.song_title)) + '</span><span class="grow"><b class="ellip">' + esc(s.song_title || 'Untitled') + '</b><span class="muted small">' + esc([s.album_title, s.genre].filter(Boolean).join(' · ') || when(s.created_at)) + '</span></span><span class="tag ' + so.k + '" style="align-self:center">' + so.label + '</span></div>';
+      }).join('') : '<p class="empty">' + (subs.length ? 'Nothing here yet.' : 'No releases yet. Tap Submit to send your first song.') + '</p>') + '</section>';
+  }
+
+  function vSubmit() {
+    return head('Submit a song') +
+      '<section class="hero"><p class="lbl">Get your song heard</p><h2 style="font-size:24px">Submit for ₦1,550</h2><p style="margin:0;color:#dbe4f3;line-height:1.5">The DEE RECORDS team reviews your song. Once approved, it goes into Listen &amp; Earn, where real listeners play it.</p></section>' +
+      '<section class="card"><h2>How it works</h2>' +
+        step(1, 'Upload your song and cover art', 'Audio and artwork you own.') +
+        step(2, 'Pay from your TURBO Pay wallet', '₦1,550, paid from your wallet balance.') +
+        step(3, 'DEE RECORDS reviews it', 'Usually within a few days. You get a notification.') +
+        step(4, 'It goes live in Listen &amp; Earn', 'Listeners are paid to play it. You see every play.') + '</section>' +
+      '<div class="soon"><span class="badge">Coming in the next update</span><h2>Submitting from the app</h2><p class="muted" style="margin:0;line-height:1.5">We\'re rebuilding song submission for the new app with uploads and wallet payment. Your releases and their status already show in My music.</p></div>';
+  }
+  function step(n, t, d) { return '<div class="row" style="align-items:flex-start"><span class="qi gold" style="width:34px;height:34px;border-radius:50%;font-weight:800;font-size:14px">' + n + '</span><span class="grow"><b>' + t + '</b><span class="muted small">' + d + '</span></span></div>'; }
+
+  function taskState(t) {
+    if (t.my_status === 'approved' && !t.my_reviewed) return { k: 'pending', label: 'Pending confirmation' };
+    if (t.my_status === 'approved') return { k: 'paid', label: 'Paid' };
+    if (t.my_status === 'rejected') return { k: 'rejected', label: 'Not approved, send a new screenshot' };
+    return { k: 'open', label: 'Open · do it, then send a screenshot' };
+  }
+  function vTasks() {
+    var tasks = S.tasks;
+    return head('Tasks', true) +
+      '<p class="muted" style="margin:0">Do a task, send a screenshot as proof, and earn once it\'s confirmed.</p>' +
+      '<section style="display:flex;flex-direction:column;gap:10px">' + (tasks == null ? skel(3) : tasks.length ? tasks.map(function (t) {
+        var s = taskState(t);
+        return '<button class="cardrow press" data-task="' + esc(t.id) + '"><span class="lii ' + (s.k === 'paid' ? 'in' : s.k === 'rejected' ? 'out' : 'info') + '">' + (s.k === 'paid' ? IC.up : IC.task) + '</span><span class="grow"><b class="ellip">' + esc(t.title || 'Task') + '</b><span class="muted small">' + s.label + '</span></span>' + (Number(t.reward_kobo) > 0 ? '<b style="color:var(--gold)">' + naira(t.reward_kobo) + '</b>' : '') + '</button>';
+      }).join('') : '<p class="empty">No tasks right now. New ones appear here.</p>') + '</section>';
+  }
+
+  function vAlerts() {
+    var n = S.notes;
+    return head('Notifications', true) + '<section class="card" style="padding:4px 16px">' + (n == null ? skel(3) : n.length ? n.map(function (x) {
+      return '<div class="li"><span class="lii ' + (x.read_at ? 'info' : 'out') + '">' + IC.bell + '</span><div class="grow"><b>' + esc(x.title || 'Riseroom') + '</b><span class="muted small" style="white-space:normal;line-height:1.45">' + esc(x.message || '') + '</span><span class="faint small">' + esc(when(x.created_at)) + '</span></div></div>';
+    }).join('') : '<p class="empty">No notifications yet.</p>') + '</section>';
+  }
+  async function markRead() {
+    if (!S.unread || !S.user) return;
+    S.unread = 0;
+    try { await SB.from('dee_artist_notifications').update({ read_at: new Date().toISOString() }).eq('auth_user_id', S.user.id).is('read_at', null); } catch (_) {}
+  }
+
+  function vAI() {
+    return head('TURBO AI', true) +
+      '<div class="soon">' + TMARK + '<span class="badge">Coming soon</span><h2 style="font-size:26px">TURBO AI</h2><p class="muted" style="margin:0;line-height:1.55">Your Riseroom assistant. Ask anything about submitting songs, Listen &amp; Earn, payments and withdrawals, and get an answer straight away.</p></div>' +
+      '<section class="card"><h2>What it will do</h2>' + step(1, 'Answer questions instantly', 'About songs, earnings, payments and withdrawals.') + step(2, 'Know your account', 'With your permission, answers about your own songs and earnings.') + step(3, 'Help you grow', 'Ideas for release plans, captions and promotion.') + '</section>';
+  }
+
+  var soonName = '';
+  function vSoon() {
+    return head(soonName || 'Coming soon', true) + '<div class="soon">' + TMARK + '<span class="badge">Coming in the next update</span><h2>' + esc(soonName) + '</h2><p class="muted" style="margin:0;line-height:1.55">We\'re rebuilding this for the new Riseroom app. It will be here in an upcoming update.</p></div>';
+  }
+
+  function vProfile() {
+    var a = S.account || {}, u = S.user || {};
+    return head('Profile', true) +
+      '<section class="card" style="align-items:center;text-align:center;padding:24px 16px"><span class="av" style="width:76px;height:76px;font-size:26px">' + (a.avatar_url ? '<img alt="" src="' + esc(a.avatar_url) + '">' : esc(initials(a.display_name))) + '</span><h2 style="font-size:22px">' + esc(a.display_name || 'Riseroom member') + '</h2><span class="muted">' + esc(u.email || '') + '</span>' + (a.genre ? '<span class="tag review">' + esc(a.genre) + '</span>' : '') + '</section>' +
+      '<section class="menu">' +
+        '<div style="display:flex;justify-content:space-between;padding:15px 16px;border-bottom:1px solid #16294a"><span class="muted">Phone</span><b>' + esc(a.phone || '–') + '</b></div>' +
+        '<div style="display:flex;justify-content:space-between;padding:15px 16px;border-bottom:1px solid #16294a"><span class="muted">Referral code</span><b>' + esc(a.referral_code || '–') + '</b></div>' +
+        '<div style="display:flex;justify-content:space-between;padding:15px 16px"><span class="muted">Member since</span><b>' + esc(a.created_at ? new Date(a.created_at).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' }) : '–') + '</b></div>' +
+      '</section>' +
+      (a.referral_code ? '<button class="btn line press" data-a="share">Invite friends with your code</button>' : '') +
+      '<button class="btn line press" data-a="signout" style="color:var(--bad)">' + IC.out + 'Sign out</button>';
+  }
+
+  function vMore() {
+    var m = function (icon, label, attr, tone) { return '<button ' + attr + '><span class="mi ' + (tone || '') + '">' + icon + '</span><span class="grow"><b>' + label + '</b></span>' + IC.chev + '</button>'; };
+    return head('Riseroom', true) +
+      '<p class="menuhead">Earn</p><section class="menu">' + m(IC.earn, 'Listen &amp; Earn', 'data-go="earn"', 'gold') + m(IC.task, 'Tasks', 'data-go="tasks"') + m(IC.wallet, 'Wallet', 'data-go="wallet"') + '</section>' +
+      '<p class="menuhead">Artists</p><section class="menu">' + m(IC.music, 'My music', 'data-go="music"') + m(IC.plus, 'Submit a song', 'data-go="submit"', 'gold') + m(IC.send, 'Promote a song', 'data-soon="Promote a song"') + m(IC.star, 'Playlist pitching', 'data-soon="Playlist pitching"') + m(IC.upload, 'Distribution', 'data-soon="Distribution"') + m(IC.doc, 'Artist passes', 'data-soon="Artist passes"') + '</section>' +
+      '<p class="menuhead">Community</p><section class="menu">' + m(IC.users, 'Community', 'data-soon="Community"') + m(IC.bell, 'Notifications', 'data-go="alerts"') + '</section>' +
+      '<p class="menuhead">TURBO</p><section class="menu">' + m(IC.spark, 'TURBO AI <span class="tag pay" style="margin-left:6px">Coming soon</span>', 'data-go="ai"', 'gold') + m(IC.shield, 'TURBO Pay', 'data-go="wallet"') + '</section>' +
+      '<p class="menuhead">Account</p><section class="menu">' + m(IC.user, 'Profile', 'data-go="profile"') + m(IC.help, 'Support', 'data-soon="Support"') +
+        '<a href="/artist-rules"><span class="mi">' + IC.doc + '</span><span class="grow"><b>Rules</b></span>' + IC.chev + '</a>' +
+        '<a href="/privacy"><span class="mi">' + IC.lock + '</span><span class="grow"><b>Privacy</b></span>' + IC.chev + '</a>' +
+        '<button data-a="signout"><span class="mi">' + IC.out + '</span><span class="grow"><b style="color:var(--bad)">Sign out</b></span></button></section>' +
+      '<div class="os"><span class="tm">' + TMARK + 'Runs on TURBO OS</span><span>Riseroom by TURBO · Services powered by DEE RECORDS</span><span>Version ' + esc(NATIVE && NATIVE.version ? NATIVE.version() : '1.0') + '</span></div>';
+  }
+
+  // ================= Listen & Earn =================
+  var DAY_MAX = 5, P = { song: null, audio: new Audio(), counted: false, msg: '', full: false, list: [], idx: -1, art: {}, limitsAt: 0 };
+  P.audio.preload = 'auto';
+  function dayKey() { return 'dee-le-count-' + lagosDay(); }
+  function getCount() { try { return Math.min(DAY_MAX, Number(localStorage.getItem(dayKey()) || 0)); } catch (_) { return 0; } }
+  function setCount(n) { try { localStorage.setItem(dayKey(), String(Math.min(DAY_MAX, n))); } catch (_) {} }
+  function wasEarned(id) { try { return localStorage.getItem('dee-le-earned-' + id) === lagosDay() || localStorage.getItem('dee-le-earned-' + id) === '1'; } catch (_) { return false; } }
+  function markEarned(id) { try { localStorage.setItem('dee-le-earned-' + id, lagosDay()); } catch (_) {} }
+  function mmss(t) { var x = Math.floor(t || 0); return Math.floor(x / 60) + ':' + String(x % 60).padStart(2, '0'); }
+
+  async function loadSongs() {
+    if (P.loading) return; P.loading = true;
+    try {
+      var rows = await rpc('dee_community_releases', { p_limit: 200 });
+      var seen = {};
+      S.songs = (rows || []).filter(function (r) { if (!r || !r.song_id || seen[r.song_id] || r.is_mine) return false; seen[r.song_id] = 1; return true; });
+      // Songs not yet earned today first
+      S.songs.sort(function (a, b) { return (wasEarned(a.song_id) ? 1 : 0) - (wasEarned(b.song_id) ? 1 : 0); });
+      loadArts(S.songs.slice(0, 60).map(function (s) { return s.song_id; }));
+    } catch (e) { S.songs = S.songs || []; toast(safeMsg(e)); }
+    P.loading = false;
+    if (S.route === 'earn') paintEarn(true);
+    if (Date.now() - P.limitsAt > 60000) {
+      P.limitsAt = Date.now();
+      soft(SB.rpc('dee_my_limits')).then(function (l) { var m = Number(l && l.listen_max); if (m > 0 && m <= 20) { DAY_MAX = m; if (S.route === 'earn') paintEarn(true); } });
+    }
+  }
+  async function loadArts(ids) {
+    var need = ids.filter(function (id) { return !(id in P.art); }); if (!need.length) return;
+    try {
+      var s = await SB.auth.getSession(); var tok = s.data.session && s.data.session.access_token; if (!tok) return;
+      var res = await fetch(URL0 + '/functions/v1/song-preview?arts=' + need.map(encodeURIComponent).join(','), { headers: { Authorization: 'Bearer ' + tok, apikey: KEY0 } });
+      if (!res.ok) return;
+      var out = await res.json().catch(function () { return {}; }); var map = out.arts || {};
+      need.forEach(function (id) { P.art[id] = map[id] || ''; });
+      if (S.route === 'earn') paintEarn(true);
+    } catch (_) {}
+  }
+  function songArt(s, cls) {
+    var u = P.art[s.song_id];
+    return u ? 'background-image:url(\'' + esc(u) + '\')' : 'background:' + artFor(s.song_id);
+  }
+
+  function paintEarn(force) {
+    if (!S.songs) loadSongs();
+    var songs = S.songs || [], cur = P.song, count = getCount();
+    var playing = cur && !P.audio.paused;
+    var t = P.audio.currentTime || 0, lim = P.full ? (P.audio.duration || 60) : 60;
+    var pct = cur ? Math.min(100, Math.round(t / Math.max(1, lim) * 100)) : 0;
+    var title = cur ? (cur.song_title || cur.title || 'Song') : (songs[0] ? 'Tap play to start' : 'Loading songs…');
+    var artist = cur ? (cur.artist_name || cur.display_name || 'Riseroom artist') : 'Earn ₦10 for each song you finish';
+    var html = head('Listen & Earn') +
+      '<div class="between"><span class="chip" style="font-weight:700">' + count + ' of ' + DAY_MAX + ' songs today</span><span class="muted small">Listen 60 seconds to earn</span></div>' +
+      '<div class="prog"><i style="width:' + Math.round(count / DAY_MAX * 100) + '%"></i></div>' +
+      '<section class="player">' +
+        '<div class="cover" style="' + (cur ? songArt(cur) : 'background:linear-gradient(140deg,#2b6fe0 0%,#1b3f80 55%,#e2c06b 150%)') + '">' + (playing ? '<span class="badge"><span class="eqb" style="display:inline-flex;margin-right:6px;vertical-align:-2px"><i></i><i></i><i></i></span>Playing</span>' : '<span class="badge">Earn at 60 seconds</span>') + '</div>' +
+        '<div class="ptitle"><b class="ellip" style="max-width:280px">' + esc(title) + '</b><span>' + esc(artist) + '</span></div>' +
+        '<div class="pbar"><div class="prog" style="height:6px"><i id="pbar" style="width:' + pct + '%"></i></div><div class="times"><span id="pt">' + mmss(t) + '</span><span>' + (cur && !P.counted && t < 60 ? '<span id="pleft">' + Math.max(0, Math.ceil(60 - t)) + 's to earn</span>' : mmss(lim)) + '</span></div></div>' +
+        '<div class="pctl"><span class="psec"></span><button class="pplay press" data-a="play" aria-label="' + (playing ? 'Pause' : 'Play') + '">' + (playing ? IC.pause : IC.play) + '</button><button class="psec press" data-a="next" aria-label="Next song">' + IC.next + '</button></div>' +
+        '<p class="pmsg" id="pmsg">' + esc(P.msg || '') + '</p>' +
+      '</section>' +
+      '<div class="note">' + IC.signal + '<span>Data saver: only 60 seconds of each song is downloaded. Keep the screen on while you listen.</span></div>' +
+      '<section class="card" style="padding:10px"><h2 style="padding:6px 6px 2px">Up next</h2>' + (S.songs == null ? skel(3) : songs.length ? songs.slice(0, 30).map(function (s) {
+        var on = cur && cur.song_id === s.song_id, earned = wasEarned(s.song_id);
+        return '<button class="song press' + (on ? ' on' : '') + '" data-pick="' + esc(s.song_id) + '"><span class="art" style="' + songArt(s) + '">' + (P.art[s.song_id] ? '' : esc(initials(s.song_title || s.title))) + '</span><span class="grow"><b class="ellip">' + esc(s.song_title || s.title || 'Song') + '</b><span class="muted small ellip">' + esc(s.artist_name || s.display_name || '') + (s.genre ? ' · ' + esc(s.genre) : '') + '</span></span>' + (earned ? '<span class="tag live">Earned</span>' : on && playing ? '<span class="eqb"><i></i><i></i><i></i></span>' : '<b style="color:var(--gold);font-size:13px">+₦10</b>') + '</button>';
+      }).join('') : '<p class="empty">No songs to play right now. Check back soon.</p>') + '</section>';
+    html = shell(html);
+    if (!force && html === lastHtml) return;
+    lastHtml = html; root.innerHTML = html; ready();
+  }
+  function tickEarn() {
+    if (S.route !== 'earn' || !P.song) return;
+    var t = P.audio.currentTime || 0, lim = P.full ? (P.audio.duration || 60) : 60;
+    var b = $('pbar'), pt = $('pt'), pl = $('pleft');
+    if (b) b.style.width = Math.min(100, Math.round(t / Math.max(1, lim) * 100)) + '%';
+    if (pt) pt.textContent = mmss(t);
+    if (pl) pl.textContent = Math.max(0, Math.ceil(60 - t)) + 's to earn';
+  }
+
+  function pickSong(id) {
+    var i = (S.songs || []).findIndex(function (s) { return s.song_id === id; });
+    if (i < 0) return;
+    if (P.song && P.song.song_id === id) return togglePlay();
+    playAt(i);
+  }
+  function togglePlay() {
+    if (!P.song) { if ((S.songs || []).length) playAt(0); return; }
+    if (P.audio.paused) P.audio.play().catch(function () {}); else P.audio.pause();
+  }
+  function nextSong() { var n = (S.songs || []).length; if (!n) return; playAt(((P.idx + 1) % n)); }
+  function stopSong() { try { P.audio.pause(); } catch (_) {} P.song = null; P.idx = -1; }
+
+  var playTok = 0;
+  async function playAt(i) {
+    var s = S.songs[i]; if (!s) return;
+    var tok = ++playTok;
+    try { P.audio.pause(); } catch (_) {}
+    P.song = s; P.idx = i; P.counted = false; P.msg = 'Loading…'; P.full = false;
+    paintEarn(true);
+    try {
+      var ss = await SB.auth.getSession(); var token = ss.data.session && ss.data.session.access_token;
+      if (!token) throw new Error('Sign in again to listen.');
+      var res = await fetch(URL0 + '/functions/v1/song-preview?song=' + encodeURIComponent(s.song_id), { headers: { Authorization: 'Bearer ' + token, apikey: KEY0 } });
+      var out = await res.json().catch(function () { return {}; });
+      if (!res.ok || !out.url) throw new Error(out.error || 'Could not play this song.');
+      if (tok !== playTok) return;
+      P.full = !!out.full;
+      P.audio.src = out.url;
+      P.msg = '';
+      for (var k = 0; k < 4; k++) { try { await P.audio.play(); break; } catch (e) { if (tok !== playTok) return; if (k === 3) throw e; await new Promise(function (r) { setTimeout(r, 400); }); } }
+      if ('mediaSession' in navigator) { try { navigator.mediaSession.metadata = new MediaMetadata({ title: s.song_title || 'Riseroom', artist: s.artist_name || 'Riseroom artist', album: 'Riseroom · Listen & Earn' }); } catch (_) {} }
+      paintEarn(true);
+    } catch (e) { if (tok === playTok) { P.msg = safeMsg(e); paintEarn(true); } }
+  }
+  async function countListen() {
+    if (P.counted || !P.song) return;
+    P.counted = true;
+    var id = P.song.song_id, r = null;
+    try { r = await rpc('dee_record_listen', { p_song_id: id }); } catch (_) { P.msg = 'Could not check your earning right now.'; paintEarn(true); return; }
+    var why = r && r.reason;
+    if (r && r.counted) { markEarned(id); setCount(getCount() + 1); P.msg = r.amount_kobo ? 'You earned ' + naira(r.amount_kobo) + '!' : 'You earned for this listen!'; S.loadedAt = 0; loadAll(true); }
+    else if (why === 'already_listened_today') { markEarned(id); P.msg = 'You already earned from this song today.'; }
+    else if (why === 'own_song') P.msg = 'Listening to your own song isn\'t paid.';
+    else if (why === 'daily_budget_reached') P.msg = 'Today\'s earning limit is reached. Try again tomorrow.';
+    else if (why === 'feature_off' || why === 'payouts_off') P.msg = 'Earning isn\'t switched on yet.';
+    else if (why === 'monthly_budget_reached') P.msg = 'This month\'s earning budget is used up.';
+    else if (why === 'daily_song_limit') { setCount(DAY_MAX); P.msg = 'You\'ve reached today\'s limit of ' + DAY_MAX + ' songs.'; }
+    else if (why === 'not_public') P.msg = 'This song isn\'t open for earning.';
+    else P.msg = 'This listen wasn\'t counted.';
+    paintEarn(true);
+    var el = $('pmsg'); if (el && r && r.counted) el.classList.add('earned');
+  }
+  P.audio.addEventListener('timeupdate', function () {
+    if (!P.song) return;
+    var t = P.audio.currentTime;
+    if (!P.counted && t >= 60) countListen();
+    if (!P.full && t >= 60 && P.counted) { P.audio.pause(); setTimeout(function () { if (P.song && P.audio.paused) nextSong(); }, 2200); }
+    tickEarn();
+  });
+  P.audio.addEventListener('ended', function () { if (!P.counted && P.audio.currentTime >= 60) countListen(); setTimeout(nextSong, 1500); });
+  P.audio.addEventListener('play', function () { if (S.route === 'earn') paintEarn(true); });
+  P.audio.addEventListener('pause', function () { if (S.route === 'earn') paintEarn(true); });
+  P.audio.addEventListener('error', function () { if (P.song && P.audio.src) { P.msg = 'Could not play this song.'; if (S.route === 'earn') paintEarn(true); } });
+  // A listen only counts with the screen open: pause when the app goes to the background.
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) { if (P.song && !P.audio.paused) { P.audio.pause(); P.msg = 'Paused. Keep the app open while you listen.'; } }
+    else if (S.user) { S.loadedAt = 0; loadAll(true); }
+  });
+
+  // ================= Wallet actions =================
+  async function withdrawSheet() {
+    if (!S.earn) await loadAll(true);
+    var k0 = canWithdraw(), owed = Number(S.bal && S.bal.owed_kobo || 0);
+    var max = Math.min(100000, Number(S.bal && S.bal.withdraw_max_kobo || 100000)), k = Math.min(k0, max);
+    var reason = '';
+    if (S.earn && S.earn.withdrawals_on === false) reason = 'Withdrawals are paused right now. Check back soon.';
+    else if (owed > 0) reason = 'You can withdraw once the ' + naira(owed) + ' in song fees is paid off.';
+    else if (k0 < MIN_WD) reason = 'You can withdraw from ' + naira(MIN_WD) + '. ' + naira(MIN_WD - k0) + ' to go.';
+    else if (!wdToday()) reason = 'Withdrawals open on ' + esc((S.bal && S.bal.withdraw_days) || 'payout days') + '. Next: ' + esc((S.bal && S.bal.withdraw_next) || '') + '.';
+    if (reason) return openSheet('<h2>Withdraw</h2><p class="msg info">' + reason + '</p>' + (k0 < MIN_WD ? '<div class="prog"><i style="width:' + Math.max(4, Math.min(100, Math.round(k0 / MIN_WD * 100))) + '%"></i></div>' : '') + '<button class="btn line" data-close>OK</button>');
+    if (!S.acc) return bankSheet(true);
+    openSheet('<h2>Withdraw</h2><p class="muted" style="margin:0">Up to ' + naira(k) + ' today</p>' +
+      '<input class="amtinput" id="wAmt" type="number" inputmode="numeric" min="' + MIN_WD / 100 + '" max="' + k / 100 + '" step="1" value="' + k / 100 + '" aria-label="Amount in naira">' +
+      '<div class="cardrow" style="padding:12px"><span class="qi" style="width:40px;height:40px;border-radius:12px">' + IC.bank + '</span><span class="grow"><b class="ellip">' + esc(S.acc.account_name) + '</b><span class="muted small">' + esc(S.acc.bank_name) + ' · •••• ' + esc(String(S.acc.account_number).slice(-4)) + '</span></span><button class="btn ghost" style="width:auto;min-height:40px" id="wChg">Change</button></div>' +
+      '<div><div class="kv"><span class="muted">Amount</span><b id="wA">' + naira(k) + '</b></div><div class="kv"><span class="muted">Withdrawal fee</span><b>−' + naira(FEE) + '</b></div><div class="kv big"><span>You receive</span><span id="wR" class="ok">' + naira(Math.max(k - FEE, 0)) + '</span></div></div>' +
+      '<p class="muted small" style="margin:0">Held for 24 hours, then DEE RECORDS sends it to your bank. You get an email.</p><p class="msg bad" id="wMsg" hidden></p>' +
+      '<button class="btn gold press" id="wGo">Confirm withdrawal</button><button class="btn ghost" data-close>Cancel</button>');
+    var inp = $('wAmt'), want = function () { return Math.floor(Number(inp.value) * 100); };
+    inp.oninput = function () { var v = want(); $('wA').textContent = naira(v > 0 ? v : 0); $('wR').textContent = naira(Math.max(v - FEE, 0)); };
+    $('wChg').onclick = function () { bankSheet(true); };
+    $('wGo').onclick = async function () {
+      var v = want(), m = $('wMsg'), b = $('wGo');
+      if (!(v >= MIN_WD && v <= k)) { m.hidden = false; m.textContent = 'Enter an amount from ' + naira(MIN_WD) + ' up to ' + naira(k) + '.'; return; }
+      b.disabled = true; b.innerHTML = '<span class="spin"></span>Sending your request…'; m.hidden = true;
+      var r = await SB.rpc('dee_request_withdrawal', { p_bank_name: S.acc.bank_name, p_account_name: S.acc.account_name, p_account_number: S.acc.account_number, p_amount_kobo: v });
+      if (r.error || (r.data && r.data.success === false)) { b.disabled = false; b.textContent = 'Confirm withdrawal'; m.hidden = false; m.textContent = safeMsg((r.data && r.data.message) || r.error); return; }
+      openSheet('<div class="done"><span class="ck">' + IC.tick + '</span><h2>Request sent</h2><p class="muted" style="margin:0;line-height:1.5">' + esc((r.data && r.data.message && safeMsg(r.data.message)) || naira(v - FEE) + ' to your ' + S.acc.bank_name + ' account after the ₦50 fee. We\'ll email you when it\'s sent.') + '</p><button class="btn gold" data-close>Done</button></div>');
+      walletTab = 'withdrawals'; S.loadedAt = 0; loadAll(true);
+    };
+  }
+
+  var BANKS = null;
+  var FALLBACK_BANKS = ['Access Bank', 'Citibank', 'Ecobank', 'Fidelity Bank', 'First Bank of Nigeria', 'First City Monument Bank (FCMB)', 'Globus Bank', 'Guaranty Trust Bank (GTBank)', 'Heritage Bank', 'Jaiz Bank', 'Keystone Bank', 'Kuda Bank', 'Moniepoint MFB', 'OPay', 'PalmPay', 'Parallex Bank', 'Polaris Bank', 'Providus Bank', 'Stanbic IBTC Bank', 'Standard Chartered Bank', 'Sterling Bank', 'SunTrust Bank', 'Titan Trust Bank', 'Union Bank', 'United Bank for Africa (UBA)', 'Unity Bank', 'VFD Microfinance Bank', 'Wema Bank (ALAT)', 'Zenith Bank'];
+  async function payout(body) {
+    try { var r = await SB.functions.invoke('dee-payout', { body: body }); if (r.error) return { ok: false, error: r.error.message }; return r.data; } catch (e) { return { ok: false, error: e.message }; }
+  }
+  async function bankSheet(thenWithdraw) {
+    openSheet('<h2>' + (S.acc ? 'Change bank account' : 'Add bank account') + '</h2><p class="muted" style="margin:0">Withdrawals go to this account.</p>' +
+      '<input class="input" id="bSearch" type="search" placeholder="Search your bank, e.g. OPay" autocomplete="off"><div class="banklist" id="bList"><p class="empty">Loading banks…</p></div>' +
+      '<div class="field"><label for="bNum">Account number</label><input class="input" id="bNum" inputmode="numeric" maxlength="10" placeholder="10-digit account number" value="' + esc(S.acc ? S.acc.account_number : '') + '"></div>' +
+      '<div id="bName"></div><p class="msg bad" id="bMsg" hidden></p><button class="btn gold press" id="bSave">Save account</button><button class="btn ghost" data-close>Cancel</button>');
+    if (!BANKS) { var r = await payout({ action: 'banks' }); BANKS = r && r.ok && Array.isArray(r.banks) ? r.banks : []; }
+    var list = BANKS.length ? BANKS : FALLBACK_BANKS.map(function (n) { return { code: '', name: n }; });
+    var chosen = S.acc ? list.find(function (b) { return (S.acc.bank_code && b.code === S.acc.bank_code) || b.name.toLowerCase() === String(S.acc.bank_name).toLowerCase(); }) : null;
+    var resolved = S.acc && S.acc.verified ? S.acc.account_name : '', seq = 0;
+    var drawList = function () {
+      var q = ($('bSearch').value || '').trim().toLowerCase();
+      var hits = list.filter(function (b) { return !q || b.name.toLowerCase().indexOf(q) >= 0; }).slice(0, 80);
+      $('bList').innerHTML = hits.length ? hits.map(function (b) { return '<button type="button" data-bank="' + esc(b.name) + '" aria-pressed="' + (chosen === b) + '">' + esc(b.name) + '</button>'; }).join('') : '<p class="empty">No bank matches that search.</p>';
+    };
+    var nameBox = function (v) { $('bName').innerHTML = resolved ? '<p class="msg good">' + esc(resolved) + '</p>' : '<div class="field"><label for="bAccName">Account name (as on the bank account)</label><input class="input" id="bAccName" maxlength="120" value="' + esc(v || '') + '"></div>'; };
+    var resolve = async function () {
+      var n = ($('bNum').value || '').replace(/\D/g, ''); if (!chosen || n.length !== 10) return;
+      var my = ++seq; $('bName').innerHTML = '<p class="muted">Checking account…</p>';
+      var r = await payout({ action: 'resolve', bank_code: chosen.code || '', bank_name: chosen.name, account_number: n });
+      if (my !== seq) return;
+      if (r && r.ok && r.account_name) { resolved = r.account_name; nameBox(); } else { resolved = ''; nameBox(S.acc && S.acc.account_name); }
+    };
+    drawList(); nameBox(S.acc && S.acc.account_name);
+    $('bSearch').oninput = drawList;
+    $('bList').onclick = function (e) { var b = e.target.closest('[data-bank]'); if (!b) return; chosen = list.find(function (x) { return x.name === b.dataset.bank; }); resolved = ''; drawList(); resolve(); };
+    $('bNum').oninput = function (e) { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 10); resolved = ''; if (e.target.value.length === 10) resolve(); };
+    $('bSave').onclick = async function () {
+      var m = $('bMsg'), n = ($('bNum').value || '').replace(/\D/g, ''), name = resolved || (($('bAccName') && $('bAccName').value.trim()) || '');
+      var fail = function (t) { m.hidden = false; m.textContent = t; };
+      if (!chosen) return fail('Choose your bank.');
+      if (n.length !== 10) return fail('Enter your 10-digit account number.');
+      if (name.length < 3) return fail('Add the account name.');
+      var b = $('bSave'); b.disabled = true; b.innerHTML = '<span class="spin"></span>Saving…';
+      var r = await SB.rpc('dee_save_payout_account', { p_bank_name: chosen.name, p_bank_code: chosen.code || null, p_account_name: name, p_account_number: n, p_verified: !!resolved });
+      if (r.error) { b.disabled = false; b.textContent = 'Save account'; return fail(safeMsg(r.error)); }
+      S.acc = r.data; toast('Bank account saved'); paint(true);
+      if (thenWithdraw && canWithdraw() >= MIN_WD) withdrawSheet(); else closeSheet();
+    };
+  }
+
+  // ================= Add money (Google Play, TURBO Pay wallet) =================
+  var PACKS = { turbo_500: 500, turbo_1000: 1000, turbo_2000: 2000, turbo_5000: 5000 };
+  var billBusy = false, billProducts = null;
+  function addMoneySheet() {
+    var badge = '<div class="row" style="padding:12px 14px;border-radius:14px;background:rgba(226,192,107,.1);border:1px solid rgba(226,192,107,.35)">' + IC.shield + '<span class="small"><b style="color:var(--gold2)">TURBO Pay</b> · our secure and fast payment system</span></div>';
+    if (!BILL) { return openSheet('<h2>Add money</h2>' + badge + '<p class="msg info">Adding money is available in the Riseroom app from Google Play.</p><button class="btn line" data-close>OK</button>'); }
+    openSheet('<h2>Add money to TURBO Pay</h2>' + badge + '<div id="packs"><p class="empty">Loading prices…</p></div><p class="msg info" id="pMsg" hidden></p>' +
+      '<p class="muted small" style="margin:0">Added money is for gifts, promotions and services. It can\'t be withdrawn, or used for airtime or data.</p><button class="btn ghost" data-close>Close</button>');
+    try { BILL.products(); } catch (_) { packMsg('Google Play isn\'t available right now.'); }
+  }
+  function packMsg(t) { var m = $('pMsg'); if (m) { m.hidden = !t; m.textContent = t || ''; } }
+  function paintPacks() {
+    var box = $('packs'); if (!box) return;
+    var list = (billProducts || []).slice().sort(function (a, b) { return (PACKS[a.id] || 0) - (PACKS[b.id] || 0); });
+    if (!list.length) { box.innerHTML = '<p class="msg info">Top-up packs aren\'t available yet. Try again later.</p>'; return; }
+    box.innerHTML = '<div class="packs">' + list.map(function (p) { return '<button class="pack press" data-pack="' + esc(p.id) + '"><b>₦' + (PACKS[p.id] || 0).toLocaleString('en-NG') + '</b><span>' + esc(p.price) + '</span></button>'; }).join('') + '</div>';
+    box.onclick = function (e) {
+      var b = e.target.closest('[data-pack]'); if (!b || billBusy) return;
+      billBusy = true; packMsg('Opening Google Play…');
+      try { BILL.buy(b.dataset.pack, S.user.id); } catch (_) { billBusy = false; packMsg('Google Play couldn\'t open. Try again.'); }
+    };
+  }
+  var inFlight = {};
+  async function confirmPurchase(p) {
+    if (!p || !p.token || inFlight[p.token]) return;
+    inFlight[p.token] = 1;
+    var productId = (p.products || [])[0];
+    try {
+      var ss = await SB.auth.getSession(); var s = ss.data.session; if (!s) return;
+      var res = await fetch(URL0 + '/functions/v1/play-verify-purchase', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: KEY0, Authorization: 'Bearer ' + s.access_token }, body: JSON.stringify({ token: p.token, productId: productId, orderId: p.orderId || '' }) });
+      var d = await res.json().catch(function () { return {}; });
+      if (res.status === 202 || d.pending) { packMsg(d.error || 'Your payment is still being processed.'); return; }
+      if (!res.ok || !d.ok) { packMsg((d.error || 'We couldn\'t add the money yet.') + ' We\'ll try again when you reopen the app.'); return; }
+      BILL.finish(p.token);
+      if (!d.already) toast('₦' + (PACKS[productId] || '').toLocaleString('en-NG') + ' added to your TURBO Pay wallet');
+      closeSheet(); S.loadedAt = 0; loadAll(true);
+    } catch (_) { packMsg('No connection. We\'ll add the money when you\'re back online.'); }
+    finally { delete inFlight[p.token]; billBusy = false; }
+  }
+  window.rrBillingEvent = function (type, data) {
+    if (type === 'products') { billProducts = Array.isArray(data) ? data : []; paintPacks(); }
+    else if (type === 'purchase') { packMsg('Confirming your payment…'); confirmPurchase(data); }
+    else if (type === 'pending') { billBusy = false; packMsg('Your payment is being processed. The money is added once Google confirms it.'); }
+    else if (type === 'cancelled') { billBusy = false; packMsg(''); }
+    else if (type === 'error') { billBusy = false; packMsg((data && data.message) || 'Something went wrong.'); }
+  };
+
+  // ================= Tasks =================
+  function taskSheet(id) {
+    var t = (S.tasks || []).find(function (x) { return String(x.id) === String(id); }); if (!t) return;
+    var st = taskState(t), canSend = st.k === 'open' || st.k === 'rejected';
+    var links = (Array.isArray(t.links) ? t.links : []).filter(function (l) { return l && /^https:\/\//.test(String(l.url || '')); });
+    var share = /share/i.test(String(t.title || ''));
+    openSheet('<h2>' + esc(t.title || 'Task') + '</h2>' + (Number(t.reward_kobo) > 0 ? '<span class="tag pay">Reward ' + naira(t.reward_kobo) + '</span>' : '') +
+      '<p class="muted" style="margin:0;line-height:1.55;white-space:pre-line">' + esc(t.description || t.body || '') + '</p>' +
+      links.map(function (l, i) { return share ? '<button class="btn line press" data-share-link="' + i + '">Share link</button>' : '<a class="btn line" href="' + esc(l.url) + '" target="_blank" rel="noopener">' + esc(l.label || 'Open link') + '</a>'; }).join('') +
+      '<p class="msg info" style="margin:0">' + st.label + '</p>' +
+      (canSend ? '<label class="btn dark press" for="proof" style="cursor:pointer">' + IC.upload + 'Choose screenshot</label><input id="proof" type="file" accept="image/*" hidden><p class="muted small" id="proofName" style="margin:0"></p><p class="msg bad" id="tMsg" hidden></p><button class="btn gold press" id="tGo" disabled>Send proof</button>' : '') +
+      '<button class="btn ghost" data-close>Close</button>');
+    $('sheetBody').querySelectorAll('[data-share-link]').forEach(function (b) {
+      b.onclick = function () {
+        var l = links[Number(b.dataset.shareLink)];
+        var text = 'Join Riseroom: discover new Nigerian music and earn by listening. Sign up here:\n' + l.url + '\n\nShared for a reward from Riseroom';
+        if (NATIVE && NATIVE.share) NATIVE.share('Riseroom', text, ''); else if (navigator.clipboard) navigator.clipboard.writeText(text).then(function () { toast('Copied'); });
+      };
+    });
+    if (!canSend) return;
+    var file = null;
+    $('proof').onchange = function (e) { file = e.target.files && e.target.files[0]; $('proofName').textContent = file ? file.name : ''; $('tGo').disabled = !file; };
+    $('tGo').onclick = async function () {
+      var b = $('tGo'), m = $('tMsg'); var fail = function (x) { m.hidden = false; m.textContent = x; b.disabled = false; b.textContent = 'Send proof'; };
+      if (!file) return; if (file.size > 8 * 1024 * 1024) return fail('That screenshot is over 8 MB. Use a smaller one.');
+      b.disabled = true; b.innerHTML = '<span class="spin"></span>Sending…'; m.hidden = true;
+      try {
+        var lim = await soft(SB.rpc('dee_my_limits'));
+        if (lim && Number(lim.tasks_max_kobo) > 0 && Number(lim.tasks_earned_kobo) >= Number(lim.tasks_max_kobo)) throw new Error('You\'ve reached today\'s ₦' + Math.round(Number(lim.tasks_max_kobo) / 100) + ' task limit. New tasks open tomorrow.');
+        var buf = await file.arrayBuffer();
+        var hex = Array.prototype.map.call(new Uint8Array(await crypto.subtle.digest('SHA-256', buf)), function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
+        var seen = await soft(SB.rpc('dee_task_proof_seen', { p_hash: hex }));
+        if (seen === true) throw new Error('This screenshot was already sent before. Send a new screenshot of your own.');
+        var ext = ((file.name.split('.').pop() || 'jpg').toLowerCase()).replace(/[^a-z0-9]/g, '') || 'jpg';
+        var path = S.user.id + '/' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '.' + ext;
+        var up = await SB.storage.from('task-proofs').upload(path, file, { upsert: false, contentType: file.type });
+        if (up.error) throw up.error;
+        var r = await SB.rpc('dee_task_submit_proof', { p_task: t.id, p_proof_path: path });
+        if (r.error) throw r.error;
+        soft(SB.rpc('dee_task_record_proof_hash', { p_proof_path: path, p_hash: hex }));
+        openSheet('<div class="done"><span class="ck">' + IC.tick + '</span><h2>Proof sent</h2><p class="muted" style="margin:0">Your reward shows as pending until we confirm it.</p><button class="btn gold" data-close>Done</button></div>');
+        S.loadedAt = 0; loadAll(true);
+      } catch (e) { fail(safeMsg(e)); }
+    };
+  }
+
+  function shareApp() {
+    var a = S.account || {};
+    var text = 'Join me on Riseroom: discover new music and earn by listening. Use my code ' + (a.referral_code || '') + ' when you sign up.';
+    if (NATIVE && NATIVE.share) NATIVE.share('Riseroom', text, 'https://riseroom.com.ng/artist-portal.html?join=1');
+    else if (navigator.share) navigator.share({ title: 'Riseroom', text: text, url: 'https://riseroom.com.ng' }).catch(function () {});
+  }
+
+  // ================= Push notifications =================
+  window.rrNativeEvent = async function (type, data) {
+    if (type !== 'pushToken' || !data || !data.token || !S.user) return;
+    try {
+      var up = await SB.from('dee_push_tokens').upsert({ token: data.token, user_id: S.user.id, platform: 'android_app', updated_at: new Date().toISOString() }, { onConflict: 'token' });
+      if (!up.error) await SB.from('dee_push_tokens').delete().eq('user_id', S.user.id).neq('token', data.token);
+    } catch (_) {}
+  };
+  function pushSetup() {
+    if (!NATIVE || !NATIVE.enableNotifications) return;
+    var asked = false; try { asked = localStorage.getItem('rr-app-notify-asked') === '1'; } catch (_) {}
+    var allowed = false; try { allowed = NATIVE.notificationsAllowed(); } catch (_) {}
+    if (allowed || !asked) setTimeout(function () { try { localStorage.setItem('rr-app-notify-asked', '1'); NATIVE.enableNotifications(); } catch (_) {} }, allowed ? 0 : 2500);
+  }
+
+  // Keep numbers fresh
+  setInterval(function () { if (S.user && !document.hidden) { soft(SB.rpc('dee_artist_touch_activity')); loadAll(true); } }, 5 * 60 * 1000);
+
+  start();
+})();

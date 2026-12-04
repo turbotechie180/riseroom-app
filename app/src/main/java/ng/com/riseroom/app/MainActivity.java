@@ -37,7 +37,7 @@ import java.util.Locale;
 
 public class MainActivity extends Activity {
 
-    static final String START_URL = "https://riseroom.com.ng/artist-portal.html";
+    static final String START_URL = "https://riseroom.com.ng/app/index.html";
     private static final int BG = 0xFF081528;
     private static final int PICK_FILE = 41;
 
@@ -141,10 +141,17 @@ public class MainActivity extends Activity {
     private void openFromIntent(Intent intent) {
         Uri data = intent == null ? null : intent.getData();
         if (data != null && "https".equals(data.getScheme()) && LocalSite.isOurHost(data.getHost())) {
-            web.loadUrl(data.toString()); // e.g. password reset or Google sign-in coming back
+            web.loadUrl(toNewApp(data).toString()); // e.g. Google sign-in coming back, a push link, a shortcut
         } else {
             web.loadUrl(START_URL);
         }
+    }
+
+    /** Links to the old artist portal open the new app instead, keeping ?tab=… and the sign-in details. */
+    static Uri toNewApp(Uri u) {
+        String path = u.getPath() == null ? "" : u.getPath();
+        if (!path.startsWith("/artist-portal")) return u;
+        return u.buildUpon().path("/app/index.html").build();
     }
 
     @Override
@@ -178,6 +185,10 @@ public class MainActivity extends Activity {
         // After sign-in, the link back to riseroom.com.ng opens the app again.
         if (host.equals("accounts.google.com")) {
             openOutside(u);
+            return true;
+        }
+        if (LocalSite.isOurHost(host) && u.getPath() != null && u.getPath().startsWith("/artist-portal")) {
+            web.loadUrl(toNewApp(u).toString());
             return true;
         }
         if (opensInApp(host)) return false;

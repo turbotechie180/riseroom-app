@@ -27,6 +27,8 @@ final class IntroView extends View {
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint text = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint small = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint brand = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint os = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path arch = new Path();
     private final RectF r = new RectF();
     private float t;              // 0..1 main animation
@@ -47,6 +49,14 @@ final class IntroView extends View {
         small.setColor(0xFFA9B4C6);
         small.setTextAlign(Paint.Align.CENTER);
         small.setTextSize(13 * dp);
+        brand.setColor(0xFFE2C06B);
+        brand.setTextAlign(Paint.Align.CENTER);
+        brand.setTextSize(12 * dp);
+        brand.setLetterSpacing(0.32f);
+        brand.setTypeface(Typeface.create("sans-serif", Typeface.BOLD_ITALIC));
+        os.setColor(0xFF7D8BA3);
+        os.setTextAlign(Paint.Align.CENTER);
+        os.setTextSize(11 * dp);
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
         setContentDescription("Riseroom is opening");
     }
@@ -160,6 +170,14 @@ final class IntroView extends View {
             c.drawText("Riseroom", cx, bottom + 58 * dp + rise, text);
             small.setAlpha((int) (230 * part(t, 0.7f, 1f)));
             c.drawText("Where new music meets the people who love it.", cx, bottom + 84 * dp + rise, small);
+        }
+        // "by TURBO" and "Runs on TURBO OS" at the bottom of the screen.
+        float bp = part(t, 0.75f, 1f);
+        if (bp > 0) {
+            brand.setAlpha((int) (255 * bp));
+            c.drawText("BY TURBO", cx, getHeight() - 70 * dp, brand);
+            os.setAlpha((int) (200 * bp));
+            c.drawText("Runs on TURBO OS", cx, getHeight() - 48 * dp, os);
         }
     }
 

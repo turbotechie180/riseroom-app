@@ -60,6 +60,7 @@
                 <data android:host="riseroom.com.ng" />
                 <data android:host="www.riseroom.com.ng" />
                 <data android:pathPrefix="/artist-portal" />
+                <data android:pathPrefix="/app" />
                 <data android:pathPrefix="/artist-reset-password" />
                 <data android:pathPrefix="/payment-return" />
             </intent-filter>
