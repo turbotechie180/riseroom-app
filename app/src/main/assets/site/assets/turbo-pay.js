@@ -31,17 +31,27 @@
     try { c = db(); var s = c ? await c.auth.getSession() : null; token = s && s.data && s.data.session && s.data.session.access_token; } catch (_) {}
     // Not signed in (DEE public site): the order reference is enough.
     if (!token) token = window.DEE_SUPABASE_ANON_KEY;
-    var r = await fetch(fnUrl(), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', apikey: window.DEE_SUPABASE_ANON_KEY, Authorization: 'Bearer ' + token },
-      body: JSON.stringify({ action: action, reference: state.reference })
-    });
+    var r = null;
+    for (var tries = 0; tries < 2 && !r; tries++) {
+      try {
+        r = await fetch(fnUrl(), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', apikey: window.DEE_SUPABASE_ANON_KEY, Authorization: 'Bearer ' + token },
+          body: JSON.stringify({ action: action, reference: state.reference })
+        });
+      } catch (_) { if (tries) { var ne = new Error('No connection. Check your data or Wi-Fi and tap Try again.'); ne.network = true; throw ne; } await new Promise(function (res) { setTimeout(res, 1200); }); }
+    }
     var data = {};
     try { data = await r.json(); } catch (_) {}
-    if (!r.ok) { var e = new Error(data.error || ('TURBO Pay returned ' + r.status + '.')); e.status = r.status; throw e; }
+    if (!r.ok) { var e = new Error(friendly(data.error) || 'TURBO Pay is busy right now. Please try again.'); e.status = r.status; throw e; }
     return data;
   }
 
+  function friendly(m) {
+    m = String(m || '');
+    if (!m || /failed to fetch|network|load failed|column|relation|function|permission|violates|syntax|PGRST|schema|jwt|sql|stack|undefined|null/i.test(m)) return '';
+    return m;
+  }
   function naira(n) { return '₦' + Number(n || 0).toLocaleString('en-NG', { maximumFractionDigits: 2 }); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function groupDigits(acct) { var a = String(acct || ''); return a.length === 10 ? a.slice(0, 4) + ' ' + a.slice(4, 7) + ' ' + a.slice(7) : a; }
@@ -70,7 +80,7 @@
       '.tp-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid rgba(120,170,255,.14)}.tp-row:last-child{border-bottom:0}' +
       '.tp-gold{color:#e8c66b}.tp-h{font-size:28px;font-weight:900;margin:0;letter-spacing:-.01em}.tp-h2{font-size:17px;font-weight:800;margin:0}' +
       '.tp-opt{display:flex;gap:14px;align-items:flex-start;padding:16px;border-radius:18px;border:1px solid rgba(120,170,255,.2);background:#0c1d37;cursor:pointer}' +
-      '.tp-opt.on{border:2px solid #2f72d9;background:rgba(77,155,255,.1)}.tp-opt input{margin:3px 0 0;width:20px;height:20px;accent-color:#4d9bff;flex:none}' +
+      '.tp-opt.on{border:2px solid #e2c06b;background:rgba(226,192,107,.08)}.tp-opt input{-webkit-appearance:none;appearance:none;margin:3px 0 0;width:22px;height:22px;border-radius:50%;border:2px solid rgba(180,200,235,.45);background:transparent;flex:none;display:grid;place-content:center;transition:border-color .15s}.tp-opt input:checked{border-color:#e2c06b}.tp-opt input:checked::after{content:"";width:10px;height:10px;border-radius:50%;background:#e2c06b;box-shadow:0 0 8px rgba(226,192,107,.7)}' +
       '.tp-tag{font-size:11px;font-weight:700;color:#fff;background:#2f72d9;border-radius:999px;padding:3px 9px;margin-left:8px}' +
       '.tp-btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:56px;border-radius:16px;border:0;background:#2f72d9;color:#fff;font-weight:700;font-size:17px;cursor:pointer;text-decoration:none}' +
       '.tp-btn[disabled]{opacity:.6}.tp-link{display:flex;align-items:center;justify-content:center;min-height:44px;background:none;border:0;color:#9cc8ff;font-weight:600;font-size:15px;cursor:pointer;width:100%}' +
@@ -171,6 +181,7 @@
       r.onchange = function () {
         inner.querySelectorAll('.tp-opt').forEach(function (o) { o.classList.toggle('on', o.contains(r) && r.checked); });
         var pay = inner.querySelector('[data-tp="pay"]');
+        if (pay && !state.order && state.link) { pay.disabled = r.value !== 'card'; pay.textContent = r.value === 'card' ? 'Continue to card payment' : 'Waiting for your order'; }
         if (pay && state.order) pay.textContent = r.value === 'card' ? 'Pay ' + naira(state.order.amount_kobo / 100) + ' by card' : 'Pay ' + naira(state.order.amount_kobo / 100) + ' by transfer';
       };
     });
@@ -196,8 +207,8 @@
       '<div style="display:flex;flex-direction:column;gap:10px"><h1 class="tp-h2">How do you want to pay?</h1>' +
       '<label class="tp-opt on"><input type="radio" name="tp-method" value="transfer" checked><span style="display:flex;flex-direction:column;gap:4px"><span style="font-weight:700;font-size:16px">Bank transfer<span class="tp-tag">Recommended</span></span><span class="tp-muted" style="font-size:14px;line-height:1.45">Send from any bank app. It confirms by itself, no receipt needed.</span></span></label>' +
       '<label class="tp-opt"><input type="radio" name="tp-method" value="card"><span style="display:flex;flex-direction:column;gap:4px"><span style="font-weight:700;font-size:16px">Card</span><span class="tp-muted" style="font-size:14px">Visa, Mastercard or Verve.</span></span></label></div>' +
-      (errMsg ? '<p class="tp-err" role="alert">' + esc(errMsg) + '</p>' : '') +
-      '<div class="tp-foot"><button type="button" class="tp-btn" data-tp="pay"' + (o ? '' : ' disabled') + '>Pay ' + amount + ' by transfer</button>' +
+      (errMsg ? '<p class="tp-err" role="alert">' + esc(friendly(errMsg) || 'Something went wrong. Please try again.') + '</p>' + (o ? '' : '<button type="button" class="tp-link" data-tp="retry">Try again</button>') : '') +
+      '<div class="tp-foot"><button type="button" class="tp-btn" data-tp="pay"' + (o ? '' : ' disabled') + '>' + (o ? 'Pay ' + amount + ' by transfer' : (errMsg ? 'Waiting for your order' : '<span class="tp-spin" aria-hidden="true"></span>Loading your order…')) + '</button>' +
       '<p class="tp-muted" style="font-size:12px;line-height:1.5;margin:4px 4px 0">Payments go to DEE RECORDS and are processed securely by Flutterwave. We never see your card details.</p></div>';
     bind();
   }
@@ -270,6 +281,11 @@
   }
 
   async function act(what, btn) {
+    if (what === 'retry') {
+      renderChoose();
+      call('order').then(function (o) { if (o.paid) return paid(null); state.order = o; if (!state.account) renderChoose(); }).catch(function (e) { if (!state.account) renderChoose(e.message); });
+      return;
+    }
     if (what === 'back') { stopTimers(); state.account = null; try { sessionStorage.removeItem('turbo-pay'); } catch (_) {} return renderChoose(); }
     if (what === 'close') return close(true);
     if (what === 'card') { stopTimers(); try { sessionStorage.removeItem('turbo-pay'); } catch (_) {} location.assign(state.link); return; }
@@ -281,6 +297,7 @@
     }
     if (what === 'pay') {
       var picked = inner.querySelector('.tp-opt input:checked');
+      if (picked && picked.value === 'card' && state.link) { stopTimers(); try { sessionStorage.removeItem('turbo-pay'); } catch (_) {} location.assign(state.link); return; }
       if (picked && picked.value === 'card') return act('card');
       btn.disabled = true; btn.innerHTML = '<span class="tp-spin" aria-hidden="true"></span>Getting your account number…';
       try {
@@ -339,7 +356,7 @@
         if (!opts.resume) location.assign(link);
         return true;
       }
-      if (!state.account) renderChoose(e.message);
+      if (!state.account) renderChoose(e.message || 'retry');
     }
     return true;
   }
