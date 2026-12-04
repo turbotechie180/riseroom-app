@@ -119,7 +119,9 @@ public class MainActivity extends Activity {
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(false);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
-        s.setMediaPlaybackRequiresUserGesture(true); // no autoplay: saves data
+        // The next Listen & Earn song must start by itself (also in the background). Nothing autoplays on its own:
+        // songs only load when someone presses play, so data use stays the same.
+        s.setMediaPlaybackRequiresUserGesture(false);
         s.setSupportMultipleWindows(false);      // "open in new tab" links stay in the app
         s.setUserAgentString(s.getUserAgentString() + " RiseroomApp/" + BuildConfigHelper.versionName(this));
 

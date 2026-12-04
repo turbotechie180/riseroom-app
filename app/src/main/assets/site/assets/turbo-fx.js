@@ -52,6 +52,7 @@
   const gauge = make('tf-gauge', '<svg viewBox="0 0 76 76"><defs><linearGradient id="tfG"><stop offset="0" stop-color="' + C2 + '"/><stop offset=".6" stop-color="' + C1 + '"/><stop offset="1" stop-color="' + C3 + '"/></linearGradient></defs>' +
     '<circle cx="38" cy="38" r="31" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="4" stroke-dasharray="146 195" stroke-linecap="round"/>' +
     '<circle class="tf-ga" cx="38" cy="38" r="31" fill="none" stroke="url(#tfG)" stroke-width="4" stroke-dasharray="0 195" stroke-linecap="round"/></svg><b>0</b><small>BOOST</small>');
+  gauge.style.display = 'none'; // Boost gauge removed
   const arc = gauge.querySelector('.tf-ga'), num = gauge.querySelector('b');
 
   // ---------- Warp streaks behind the first hero ----------
@@ -108,8 +109,8 @@
     if (armed && boost > 9.5 && now - lastKick > 1800 && y > 260) {
       armed = false; lastKick = now;
       gauge.classList.remove('max'); void gauge.offsetWidth; gauge.classList.add('max');
-      speed.classList.add('kick'); setTimeout(() => speed.classList.remove('kick'), 500);
-      if (canBuzzOnScroll()) navigator.vibrate([8, 28, 14]);
+
+
     }
     if (warp && !document.hidden) warp(dt);
     boost = Math.max(0.8, boost * Math.pow(0.95, dt) - 0.004 * dt);

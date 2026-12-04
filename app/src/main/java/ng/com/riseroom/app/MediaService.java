@@ -32,6 +32,7 @@ public class MediaService extends Service {
     /** The screen showing the page, so buttons can reach it. */
     static WeakReference<MainActivity> page = new WeakReference<>(null);
     static volatile boolean playing;
+    static volatile boolean running;
     static volatile String title = "", artist = "";
 
     private MediaSession session;
@@ -41,13 +42,13 @@ public class MediaService extends Service {
         playing = isPlaying;
         title = t == null ? "" : t;
         artist = a == null ? "" : a;
+        if (!hasSong && !running) return;
         Intent i = new Intent(c, MediaService.class).setAction(hasSong ? ACT_UPDATE : ACT_STOP);
         try {
-            if (hasSong && isPlaying) {
-                if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(i); else c.startService(i);
-            } else {
-                c.startService(i);
-            }
+            // Once running, the service just gets the update (allowed even from the background).
+            if (running || !(hasSong && isPlaying)) c.startService(i);
+            else if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(i);
+            else c.startService(i);
         } catch (Exception ignored) {
             // Android may refuse to start it from the background; the music keeps going in the page.
         }
@@ -56,6 +57,7 @@ public class MediaService extends Service {
     @Override
     public void onCreate() {
         super.onCreate();
+        running = true;
         session = new MediaSession(this, "Riseroom");
         session.setCallback(new MediaSession.Callback() {
             @Override public void onPlay() { send("play"); }
@@ -121,10 +123,11 @@ public class MediaService extends Service {
                 .setStyle(new Notification.MediaStyle().setMediaSession(session.getSessionToken()).setShowActionsInCompactView(0, 1));
         Notification n = b.build();
         try {
-            if (playing) {
-                if (Build.VERSION.SDK_INT >= 29) startForeground(NOTE_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
-                else startForeground(NOTE_ID, n);
-            } else {
+            // Always become a foreground service first (Android requires it after startForegroundService),
+            // then step back if the music is paused.
+            if (Build.VERSION.SDK_INT >= 29) startForeground(NOTE_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
+            else startForeground(NOTE_ID, n);
+            if (!playing) {
                 // Paused: keep the controls but let Android stop the service if it needs to.
                 if (Build.VERSION.SDK_INT >= 24) stopForeground(STOP_FOREGROUND_DETACH); else stopForeground(false);
                 NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
@@ -146,6 +149,7 @@ public class MediaService extends Service {
 
     @Override
     public void onDestroy() {
+        running = false;
         if (session != null) session.release();
         super.onDestroy();
     }

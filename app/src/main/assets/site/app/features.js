@@ -200,14 +200,14 @@
   var pr = { prices: null, mine: null, kind: '', budget: 1000, spend: null };
   async function loadPromo() {
     var r = await Promise.all([A.soft(SB.rpc('dee_promo_prices')), A.soft(SB.rpc('dee_promo_mine')), A.soft(SB.rpc('dee_balance_summary'))]);
-    pr.prices = r[0] || []; pr.mine = r[1] || []; pr.spend = r[2] && r[2].spendable_kobo != null ? Number(r[2].spendable_kobo) : null;
+    pr.prices = r[0] || pr.prices || []; pr.mine = r[1] || pr.mine || []; pr.spend = r[2] && r[2].spendable_kobo != null ? Number(r[2].spendable_kobo) : pr.spend;
     if (!pr.kind && pr.prices[0]) pr.kind = pr.prices[0].kind;
     if (S().route === 'promote') A.paint(true);
   }
   function prPrice() { var p = (pr.prices || []).find(function (x) { return x.kind === pr.kind; }); return p ? Number(p.price_kobo) : 0; }
   function prShares() { var p = prPrice(); return p ? Math.floor(pr.budget * 100 / p) : 0; }
   A.view('promote', function () {
-    if (pr.prices == null) { loadPromo(); return A.head('Promote a song', true) + A.skel(4); }
+    if (pr.prices == null) { if (!pr.loading) { pr.loading = 1; loadPromo().then(function () { pr.loading = 0; }); } return A.head('Promote a song', true) + A.skel(4); }
     var n = prShares(), sub = n * prPrice() / 100;
     var quick = [500, 1000, 2000, 5000, 10000];
     return A.head('Promote a song', true) +
@@ -258,7 +258,7 @@
       var label = (pr.prices.find(function (x) { return x.kind === pr.kind; }) || {}).label || '';
       if (fromWallet) {
         await A.rpc('dee_promo_pay_with_balance', { p_id: camp.id });
-        prDraft = {}; A.toast('Paid from your wallet. Your campaign is live.'); S().loadedAt = 0; A.loadAll(true); pr.prices = null; loadPromo();
+        prDraft = {}; A.toast('Paid from your wallet. Your campaign is live.'); S().loadedAt = 0; A.loadAll(true); loadPromo();
         return;
       }
       await checkout({
@@ -341,13 +341,13 @@
   var dist = { type: 'single', pk: null, mine: null };
   async function loadDist() {
     var r = await Promise.all([A.soft(SB.from('dee_service_catalog').select('slug,name,base_price_kobo').in('slug', Object.keys(DSLUG).map(function (k) { return DSLUG[k]; })).eq('is_active', true)), A.soft(SB.rpc('dee_my_distribution_requests'))]);
-    dist.pk = {}; (r[0] || []).forEach(function (x) { if (Number(x.base_price_kobo) > 0) dist.pk[x.slug] = x; });
-    dist.mine = r[1] || [];
+    var pk = {}; (r[0] || []).forEach(function (x) { if (Number(x.base_price_kobo) > 0) pk[x.slug] = x; });
+    dist.pk = Object.keys(pk).length ? pk : (dist.pk || {}); dist.mine = r[1] || dist.mine || [];
     if (S().route === 'distribute') A.paint(true);
   }
   function dPrice(t) { var p = dist.pk && dist.pk[DSLUG[t]]; return p ? Number(p.base_price_kobo) : DDEF[t]; }
   A.view('distribute', function () {
-    if (dist.pk == null) { loadDist(); return A.head('Distribution', true) + A.skel(4); }
+    if (dist.pk == null) { if (!dist.loading) { dist.loading = 1; loadDist().then(function () { dist.loading = 0; }); } return A.head('Distribution', true) + A.skel(4); }
     var t = dist.type;
     return A.head('Distribution', true) +
       '<section class="hero"><p class="lbl">Get on every major store</p><h2 style="font-size:23px">Spotify, Apple Music, Boomplay, Audiomack and more</h2><p style="margin:0;color:#dbe4f3">DEE RECORDS prepares and sends your release. You keep your rights.</p></section>' +
@@ -403,21 +403,21 @@
       var id = await A.rpc('dee_distribution_request', { p: p });
       if (id) await A.soft(SB.rpc('dee_distribution_set_package', { p_id: id, p_slug: DSLUG[t] }));
       busyBtn('dGo', true, 'Opening TURBO Pay…');
-      dist.pk = null;
+      loadDist();
       await distPay(DSLUG[t], title);
       busyBtn('dGo', false);
-    } catch (e) { fail(A.safeMsg(e) + ' If your release was saved, you can pay for it below.'); dist.pk = null; }
+    } catch (e) { fail(A.safeMsg(e) + ' If your release was saved, you can pay for it below.'); loadDist(); }
   }
 
   // ================= Services =================
   var svc = { rows: null };
   var HIDE = /^(promo-campaign|turbo-pay-link|distribution-|artist-pass-|artist-submission|artist-album-submission|playlist-pitching)/;
+  function loadSvc() {
+    return A.soft(SB.from('dee_service_catalog').select('id,name,slug,description,base_price_kobo,pricing_type,is_active').eq('is_active', true).order('display_order', { ascending: true }).order('name', { ascending: true }))
+      .then(function (d) { if (d) svc.rows = d.filter(function (x) { return x.slug && x.name && !HIDE.test(x.slug); }); else if (svc.rows === false) svc.rows = []; if (S().route === 'services') A.paint(); });
+  }
   A.view('services', function () {
-    if (svc.rows == null) {
-      svc.rows = false;
-      A.soft(SB.from('dee_service_catalog').select('id,name,slug,description,base_price_kobo,pricing_type,is_active').eq('is_active', true).order('display_order', { ascending: true }).order('name', { ascending: true }))
-        .then(function (d) { svc.rows = (d || []).filter(function (x) { return x.slug && x.name && !HIDE.test(x.slug); }); if (S().route === 'services') A.paint(true); });
-    }
+    if (svc.rows == null) { svc.rows = false; loadSvc(); }
     return A.head('Services', true) + '<p class="muted" style="margin:0">Professional help from the DEE RECORDS team.</p>' +
       (svc.rows === false ? A.skel(4) : svc.rows.length ? svc.rows.map(function (x) {
         var custom = x.pricing_type === 'custom' || !(Number(x.base_price_kobo) > 0);
@@ -523,18 +523,170 @@
     return prevBack();
   };
 
+  // ================= Gift cards (wallet or TURBO Pay) =================
+  var GC_AMTS = [5000, 10000, 50000, 100000];
+  var GCD = { gold: ['Gold', 'linear-gradient(135deg,#0a1430,#1b2a58 55%,#2b2140)', '#f3d98d'], birthday: ['Birthday', 'linear-gradient(135deg,#3b1d48,#7a2d6b 55%,#c4467f)', '#ffe08a'],
+    love: ['Love', 'linear-gradient(135deg,#4a0f22,#8a1c3d 55%,#d9466f)', '#ffd1dc'], thanks: ['Thank you', 'linear-gradient(135deg,#0f3b2e,#1d6b52 55%,#3fa47d)', '#d7ffe9'] };
+  var gc = { tab: 'buy', amt: 100000, design: 'gold', mine: null, spend: null };
+  function loadGifts() {
+    return Promise.all([A.soft(SB.rpc('dee_my_giftcards')), A.soft(SB.rpc('dee_balance_summary'))]).then(function (r) {
+      if (Array.isArray(r[0])) gc.mine = r[0]; else if (gc.mine == null) gc.mine = [];
+      if (r[1] && r[1].spendable_kobo != null) gc.spend = Number(r[1].spendable_kobo);
+      if (S().route === 'gifts') A.paint();
+    });
+  }
+  function cardHtml(amount, design, code) {
+    var d = GCD[design] || GCD.gold;
+    return '<div class="gcard" style="background:' + d[1] + '"><span class="gc-brand">Riseroom</span><span class="gc-amt" style="color:' + d[2] + '">' + naira(amount) + '</span><span class="gc-code">' + esc(code || 'RR-••••-••••') + '</span><span class="gc-kind">' + esc(d[0]) + ' gift card</span></div>';
+  }
+  A.view('gifts', function () {
+    if (gc.mine == null) { gc.mine = false; loadGifts(); }
+    var t = function (id, l) { return '<button type="button" data-gt="' + id + '" aria-selected="' + (gc.tab === id) + '">' + l + '</button>'; };
+    var body = '';
+    if (gc.tab === 'buy') {
+      body = cardHtml(gc.amt, gc.design) +
+        '<div class="field"><label>Amount</label><div class="pills" style="flex-wrap:wrap">' + GC_AMTS.map(function (a) { return '<button type="button" class="pill" data-ga="' + a + '" aria-pressed="' + (gc.amt === a) + '">' + naira(a) + '</button>'; }).join('') + '</div></div>' +
+        '<div class="field"><label>Design</label><div class="pills" style="flex-wrap:wrap">' + Object.keys(GCD).map(function (k) { return '<button type="button" class="pill" data-gd="' + k + '" aria-pressed="' + (gc.design === k) + '">' + GCD[k][0] + '</button>'; }).join('') + '</div></div>' +
+        '<p class="msg bad" id="gcMsg" hidden></p>' +
+        '<button class="btn gold press" id="gcWal">Pay ' + naira(gc.amt) + ' from wallet' + (gc.spend != null ? ' <span class="small" style="opacity:.75;margin-left:4px">(you have ' + naira(gc.spend) + ')</span>' : '') + '</button>' +
+        '<button class="btn dark press" id="gcTp">Pay ' + naira(gc.amt + 5000) + ' with TURBO Pay</button>' +
+        '<p class="muted small" style="margin:0">They add the code in Riseroom and spend it on gifts, promotions and more.</p>';
+    } else if (gc.tab === 'mine') {
+      body = gc.mine === false ? A.skel(3) : gc.mine.length ? gc.mine.map(function (g) {
+        return '<div class="cardrow"><span class="gmini" style="background:' + (GCD[g.design] || GCD.gold)[1] + '"></span><span class="grow"><b>' + naira(g.amount_kobo) + ' · ' + esc((GCD[g.design] || GCD.gold)[0]) + '</b><span class="muted small">' + (g.status === 'used' ? 'Used by ' + esc(g.used_by || 'someone') : g.status === 'unpaid' ? 'Waiting for payment' : 'Not used yet') + '</span></span>' + (g.code ? '<button class="btn dark" style="width:auto;min-height:40px;padding:0 12px;font-size:13px" data-gshare="' + esc(g.code) + '" data-gamt="' + g.amount_kobo + '">Share</button>' : '') + '</div>';
+      }).join('') : '<p class="empty">You haven\'t bought a gift card yet.</p>';
+    } else {
+      body = '<p class="muted" style="margin:0">Type the code from your gift card. The money goes to your wallet as added money.</p>' + field('gcCode', 'Gift card code', input('gcCode', 'RR-XXXX-XXXX', 'autocapitalize="characters" maxlength="20"')) + '<p class="msg bad" id="gcRMsg" hidden></p><button class="btn gold press" id="gcRGo">Add to my wallet</button>';
+    }
+    return A.head('Gift cards', true) + '<div class="tabs" role="tablist">' + t('buy', 'Buy') + t('mine', 'My cards') + t('redeem', 'Redeem') + '</div>' + body;
+  }, function () {
+    document.querySelectorAll('[data-gt]').forEach(function (b) { b.onclick = function () { gc.tab = b.dataset.gt; A.paint(true); }; });
+    document.querySelectorAll('[data-ga]').forEach(function (b) { b.onclick = function () { gc.amt = Number(b.dataset.ga); A.paint(true); }; });
+    document.querySelectorAll('[data-gd]').forEach(function (b) { b.onclick = function () { gc.design = b.dataset.gd; A.paint(true); }; });
+    document.querySelectorAll('[data-gshare]').forEach(function (b) { b.onclick = function () { shareGift(b.dataset.gshare, Number(b.dataset.gamt)); }; });
+    var w = $('gcWal'); if (w) w.onclick = async function () {
+      busyBtn('gcWal', true, 'Paying from your wallet…'); msg('gcMsg', '');
+      try { var r = await A.rpc('dee_giftcard_buy', { p_amount_kobo: gc.amt, p_design: gc.design, p_pay: 'wallet' }); S().loadedAt = 0; A.loadAll(true); loadGifts(); giftDone(r); }
+      catch (e) { busyBtn('gcWal', false); msg('gcMsg', A.safeMsg(e)); }
+    };
+    var tp = $('gcTp'); if (tp) tp.onclick = async function () {
+      busyBtn('gcTp', true, 'Opening TURBO Pay…'); msg('gcMsg', '');
+      try {
+        var g = await A.rpc('dee_giftcard_buy', { p_amount_kobo: gc.amt, p_design: gc.design, p_pay: 'turbo' });
+        var n = gc.amt / 100;
+        await checkout({ email: String(g.email || (S().user || {}).email || '').toLowerCase(), service: 'Riseroom gift card', service_name: 'Riseroom gift card', service_slug: 'gift-card', package: 'Gift card ₦' + n.toLocaleString('en-NG'), package_name: 'Gift card ₦' + n.toLocaleString('en-NG'),
+          custom_amount: n, package_amount: n, service_fee: 50, total_amount: n + 50, details: 'Riseroom gift card\nGift card ID: ' + g.id + '\nAmount: ₦' + n.toLocaleString('en-NG') },
+          'Gift card ' + naira(gc.amt), function (ref) { return A.rpc('dee_giftcard_attach', { p_id: g.id, p_reference: ref }); });
+        busyBtn('gcTp', false); gc.tab = 'mine';
+      } catch (e) { busyBtn('gcTp', false); msg('gcMsg', A.safeMsg(e)); }
+    };
+    var rg = $('gcRGo'); if (rg) rg.onclick = async function () {
+      var code = val('gcCode'); if (code.length < 4) return msg('gcRMsg', 'Type the gift card code.');
+      busyBtn('gcRGo', true, 'Adding…');
+      try {
+        var r = await A.rpc('dee_giftcard_redeem', { p_code: code });
+        S().loadedAt = 0; A.loadAll(true);
+        A.openSheet('<div class="done"><span class="ck">' + IC.tick + '</span><h2>' + naira(r.amount_kobo) + ' added</h2><p class="muted" style="margin:0">From ' + esc(r.from || 'a friend') + '. Spend it in Riseroom on gifts, promotions and more.</p><button class="btn gold" data-close>Done</button></div>');
+        busyBtn('gcRGo', false); $('gcCode').value = '';
+      } catch (e) { busyBtn('gcRGo', false); msg('gcRMsg', A.safeMsg(e)); }
+    };
+  });
+  function giftDone(r) {
+    A.openSheet('<div class="done"><h2>Your gift card is ready</h2>' + cardHtml(r.amount_kobo, r.design, r.code) + '<p class="muted small" style="margin:0">The code is in your email too.</p><button class="btn gold press" id="gcSend">Send on WhatsApp</button><button class="btn ghost" data-close>Done</button></div>');
+    var b = $('gcSend'); if (b) b.onclick = function () { shareGift(r.code, r.amount_kobo); };
+    busyBtn('gcWal', false);
+  }
+  function shareGift(code, amount) {
+    var text = 'A ' + naira(amount) + ' Riseroom gift card for you! Code: ' + code + '. Add it at https://riseroom.com.ng/redeem.html?c=' + encodeURIComponent(code);
+    if (A.NATIVE && A.NATIVE.share) A.NATIVE.share('Riseroom gift card', text, '');
+    else if (navigator.share) navigator.share({ title: 'Riseroom gift card', text: text }).catch(function () {});
+    else location.href = 'https://wa.me/?text=' + encodeURIComponent(text);
+  }
+
+  // ================= Airtime and data (from your wallet earnings only) =================
+  var NETS = [['mtn', 'MTN'], ['glo', 'Glo'], ['airtel', 'Airtel'], ['9mobile', '9mobile']];
+  var PREFIX = { mtn: ['0803', '0806', '0703', '0706', '0813', '0816', '0810', '0814', '0903', '0906', '0913', '0916', '0704', '07025', '07026'], glo: ['0805', '0807', '0705', '0815', '0811', '0905', '0915'],
+    airtel: ['0802', '0808', '0708', '0812', '0701', '0902', '0901', '0904', '0907', '0912', '0911'], '9mobile': ['0809', '0818', '0817', '0909', '0908'] };
+  function guessNet(p) { p = String(p || '').replace(/\D/g, '').replace(/^234/, '0'); for (var k in PREFIX) { if (PREFIX[k].some(function (x) { return p.indexOf(x) === 0; })) return k; } return ''; }
+  var bl = { s: null, kind: 'airtime', net: '', amt: 0, phone: '' };
+  function loadBills() { return A.soft(SB.rpc('dee_balance_summary')).then(function (d) { if (d) bl.s = d; else if (!bl.s) bl.s = {}; if (S().route === 'bills') A.paint(); }); }
+  A.view('bills', function () {
+    if (bl.s == null) { bl.s = false; loadBills(); return A.head('Airtime and data', true) + A.skel(3); }
+    var s = bl.s || {};
+    if (!bl.phone) { bl.phone = s.last_phone || ((S().account || {}).phone) || ''; bl.net = String(s.last_network || '').toLowerCase() || guessNet(bl.phone); }
+    if (s.topup_enabled === false) return A.head('Airtime and data', true) + '<div class="soon"><span class="badge">Paused</span><h2>Airtime and data are paused</h2><p class="muted" style="margin:0">Check back soon.</p></div>';
+    var w = (s.waiting || [])[0];
+    var min = Number(s.topup_min_kobo || 10000), max = Math.min(Number(s.topup_max_kobo || 30000), Number(s.topup_left_kobo != null ? s.topup_left_kobo : 30000));
+    var amts = [10000, 20000, 30000].filter(function (a) { return a >= min; });
+    if (!bl.amt) bl.amt = amts[0] || min;
+    return A.head('Airtime and data', true) +
+      '<section class="hero"><p class="lbl">From your wallet earnings</p>' + A.amtHtml(s.ready_kobo != null ? Number(s.ready_kobo) : null) + '<p style="margin:0;color:#dbe4f3;font-size:14px">Ready to use. Up to ' + naira(s.topup_daily_kobo || 30000) + ' a day' + (s.topup_left_kobo != null ? ' (' + naira(s.topup_left_kobo) + ' left today)' : '') + '. Added money can\'t be used for airtime or data.</p></section>' +
+      (w ? '<p class="msg info">' + naira(w.amount_kobo) + ' ' + esc(String(w.network || '').toUpperCase()) + ' ' + esc(w.kind || 'airtime') + ' to ' + esc(w.phone || '') + ' is being sent. You can ask for another one when it\'s done.</p>' :
+      '<div class="seg"><button type="button" data-bk="airtime" aria-selected="' + (bl.kind === 'airtime') + '">Airtime</button><button type="button" data-bk="data" aria-selected="' + (bl.kind === 'data') + '">Data</button></div>' +
+      '<div class="card" style="gap:14px">' + field('blPhone', 'Phone number', input('blPhone', '0803 123 4567', 'type="tel" inputmode="tel" value="' + esc(bl.phone) + '"')) +
+        '<div class="field"><label>Network</label><div class="pills" style="flex-wrap:wrap">' + NETS.map(function (n) { return '<button type="button" class="pill" data-bn="' + n[0] + '" aria-pressed="' + (bl.net === n[0]) + '">' + n[1] + '</button>'; }).join('') + '</div></div>' +
+        '<div class="field"><label>Amount</label><div class="pills" style="flex-wrap:wrap">' + amts.map(function (a) { return '<button type="button" class="pill" data-bm="' + a + '" aria-pressed="' + (bl.amt === a) + '"' + (a > max ? ' disabled' : '') + '>' + naira(a) + '</button>'; }).join('') + '</div></div>' +
+        '<p class="msg bad" id="blMsg" hidden></p><button class="btn gold press" id="blGo">Send ' + naira(bl.amt) + ' ' + (bl.kind === 'data' ? 'data' : 'airtime') + '</button>' +
+        '<p class="muted small" style="margin:0">Sent by the Riseroom team. If it isn\'t sent within the hour, the money comes back to your wallet by itself.</p></div>');
+  }, function () {
+    document.querySelectorAll('[data-bk]').forEach(function (b) { b.onclick = function () { keepPhone(); bl.kind = b.dataset.bk; A.paint(true); }; });
+    document.querySelectorAll('[data-bn]').forEach(function (b) { b.onclick = function () { keepPhone(); bl.net = b.dataset.bn; A.paint(true); }; });
+    document.querySelectorAll('[data-bm]').forEach(function (b) { b.onclick = function () { keepPhone(); bl.amt = Number(b.dataset.bm); A.paint(true); }; });
+    var ph = $('blPhone'); if (ph) ph.onchange = function () { bl.phone = ph.value.trim(); var g = guessNet(bl.phone); if (g && g !== bl.net) { bl.net = g; A.paint(true); } };
+    var go = $('blGo'); if (go) go.onclick = async function () {
+      keepPhone();
+      var p = bl.phone.replace(/\D/g, '').replace(/^234/, '0'), s = bl.s || {};
+      if (!/^0[789][01]\d{8}$/.test(p)) return msg('blMsg', 'Enter a valid 11-digit Nigerian number, like 0803 123 4567.');
+      if (!bl.net) return msg('blMsg', 'Choose the network.');
+      if (bl.amt > Number(s.ready_kobo || 0)) return msg('blMsg', 'You have ' + naira(s.ready_kobo) + ' in earnings ready to use. Added money can\'t be used for airtime or data.');
+      busyBtn('blGo', true, 'Sending your request…');
+      try {
+        await A.rpc('dee_topup_request', { p_kind: bl.kind, p_network: bl.net, p_phone: p, p_amount_kobo: bl.amt });
+        A.openSheet('<div class="done"><span class="ck">' + IC.tick + '</span><h2>Request sent</h2><p class="muted" style="margin:0;line-height:1.5">' + naira(bl.amt) + ' ' + esc(bl.net.toUpperCase()) + ' ' + (bl.kind === 'data' ? 'data' : 'airtime') + ' to ' + esc(p) + '. If it isn\'t sent within the hour, your money comes back by itself.</p><button class="btn gold" data-close>Done</button></div>');
+        S().loadedAt = 0; A.loadAll(true); loadBills();
+      } catch (e) { busyBtn('blGo', false); msg('blMsg', A.safeMsg(e)); }
+    };
+  });
+  function keepPhone() { var ph = $('blPhone'); if (ph) bl.phone = ph.value.trim(); }
+
+  // ================= Artist rules (inside the app, saved on the phone) =================
+  var rules = { html: null };
+  try { rules.html = localStorage.getItem('rr-rules-v1'); } catch (_) {}
+  function loadRules() {
+    return fetch('/artist-rules.html', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.text() : Promise.reject(); }).then(function (t) {
+      var doc = new DOMParser().parseFromString(t, 'text/html'), out = '';
+      doc.querySelectorAll('main .card').forEach(function (c) {
+        if (c.querySelector('.rules-toc')) { var n = c.querySelector('.rules-note'); if (n) out += '<p class="msg info">' + esc(n.textContent.trim()) + '</p>'; return; }
+        c.querySelectorAll('a.btn, script, style').forEach(function (x) { x.remove(); });
+        c.querySelectorAll('*').forEach(function (x) { Array.prototype.slice.call(x.attributes).forEach(function (at) { if (at.name !== 'href' && at.name !== 'colspan') x.removeAttribute(at.name); }); });
+        c.querySelectorAll('a').forEach(function (x) { var h = x.getAttribute('href') || ''; if (!/^(https?:|\/|#)/.test(h)) x.removeAttribute('href'); });
+        var tw = c.querySelectorAll('table'); tw.forEach(function (tb) { tb.className = 'rtable'; });
+        out += '<section class="card rules">' + c.innerHTML + '</section>';
+      });
+      if (out) { rules.html = out; try { localStorage.setItem('rr-rules-v1', out); } catch (_) {} }
+      if (S().route === 'rules') A.paint();
+    }).catch(function () { if (!rules.html) { rules.html = ''; if (S().route === 'rules') A.paint(); } });
+  }
+  A.view('rules', function () {
+    if (!rules.loading) { rules.loading = 1; loadRules(); }
+    var body = rules.html == null ? A.skel(5) : rules.html ? rules.html : '<p class="empty">Couldn\'t load the rules. Check your connection and pull down to try again.</p>';
+    return A.head('Artist rules', true) + body;
+  });
+
   // ================= Payments & receipts =================
   var pay = { rows: null };
+  function loadPay() {
+    return A.soft(SB.rpc('dee_artist_get_my_payment_history')).then(function (h) { var rows = Array.isArray(h) ? h : (h && Array.isArray(h.orders) ? h.orders : null); if (rows) pay.rows = rows; else if (pay.rows === false) pay.rows = []; if (S().route === 'payments') A.paint(); });
+  }
   A.view('payments', function () {
-    if (pay.rows == null) {
-      pay.rows = false;
-      A.soft(SB.rpc('dee_artist_get_my_payment_history')).then(function (h) { pay.rows = Array.isArray(h) ? h : (h && Array.isArray(h.orders) ? h.orders : []); if (S().route === 'payments') A.paint(true); });
-    }
+    if (pay.rows == null) { pay.rows = false; loadPay(); }
     var amt = function (r) { if (r.total_amount_kobo != null) return naira(r.total_amount_kobo); var v = Number(r.total_amount || r.amount || 0); return nm(v); };
     return A.head('Payments & receipts', true) + '<p class="turbo">' + IC.shield + '<span>Every payment goes through <b>TURBO Pay</b> and DEE RECORDS.</span></p>' +
-      (pay.rows === false ? A.skel(4) : pay.rows.length ? '<section class="card" style="padding:4px 16px">' + pay.rows.map(function (r) {
+      (pay.rows === false ? A.skel(4) : pay.rows.length ? '<section class="card" style="padding:4px 16px">' + pay.rows.map(function (r, i) {
         var st = String(r.payment_status || r.status || '').toLowerCase(), paid = st === 'paid';
-        return '<div class="li"><span class="lii ' + (paid ? 'in' : 'out') + '">' + (paid ? IC.up : IC.clock) + '</span><div class="grow"><b class="ellip">' + esc(r.service_name || r.service || r.package_name || 'Payment') + '</b><span class="muted small">' + esc(A.when(r.paid_at || r.created_at)) + ' · ' + esc(paid ? 'Paid' : st.replace(/_/g, ' ') || 'Pending') + '</span><span class="faint small ellip">' + esc(r.reference || r.payment_reference || '') + '</span></div><b>' + amt(r) + '</b></div>';
+        var k = r.total_amount_kobo != null ? Number(r.total_amount_kobo) : Math.round(Number(r.total_amount || r.amount || 0) * 100);
+        A.TX['p' + i] = { r: r, title: r.service_name || r.service || r.package_name || 'Payment', status: paid ? 'Paid' : (st.replace(/_/g, ' ') || 'Pending'), neg: true, amount: k };
+        return '<div class="li press tap" data-tx="p' + i + '"><span class="lii ' + (paid ? 'in' : 'out') + '">' + (paid ? IC.up : IC.clock) + '</span><div class="grow"><b class="ellip">' + esc(r.service_name || r.service || r.package_name || 'Payment') + '</b><span class="muted small">' + esc(A.when(r.paid_at || r.created_at)) + ' · ' + esc(paid ? 'Paid' : st.replace(/_/g, ' ') || 'Pending') + '</span><span class="faint small ellip">' + esc(r.reference || r.payment_reference || '') + '</span></div><b>' + amt(r) + '</b></div>';
       }).join('') + '</section>' : '<p class="empty">No payments yet.</p>');
   });
 
@@ -572,14 +724,17 @@
       } catch (_) {}
       board.at = 0;
     },
+    // Pull to refresh: reload in the background and keep showing the current content meanwhile.
     refresh: function (route) {
-      if (route === 'promote') { pr.prices = null; }
-      if (route === 'distribute') { dist.pk = null; }
-      if (route === 'services') { svc.rows = null; }
-      if (route === 'support') { sup.list = null; if (sup.conv) loadMsgs(); }
-      if (route === 'payments') { pay.rows = null; }
-      if (route === 'passes') { pass.data = undefined; }
-      A.paint(true);
+      if (route === 'promote') loadPromo();
+      if (route === 'distribute') loadDist();
+      if (route === 'services') loadSvc();
+      if (route === 'support') { if (sup.conv) loadMsgs(); else loadConvs(); }
+      if (route === 'payments') loadPay();
+      if (route === 'passes') A.soft(SB.rpc('dee_artist_my_pass')).then(function (d) { pass.data = d || false; A.paint(); });
+      if (route === 'gifts') loadGifts();
+      if (route === 'bills') loadBills();
+      if (route === 'rules') loadRules();
     }
   };
 })();
