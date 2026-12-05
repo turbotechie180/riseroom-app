@@ -679,12 +679,21 @@
       if (!/^0[789][01]\d{8}$/.test(p)) return msg('blMsg', 'Enter a valid 11-digit Nigerian number, like 0803 123 4567.');
       if (!bl.net) return msg('blMsg', 'Choose the network.');
       if (bl.amt > Number(s.ready_kobo || 0)) return msg('blMsg', 'You have ' + naira(s.ready_kobo) + ' in earnings ready to use. Added money can\'t be used for airtime.');
-      busyBtn('blGo', true, 'Sending your request…');
+      var what = naira(bl.amt) + ' ' + bl.net.toUpperCase() + ' airtime to ' + p;
+      if (!window.rrPinAsk) return msg('blMsg', 'Please refresh Riseroom and try again.');
+      window.rrPinAsk('Enter your TURBO Pay PIN', 'To send ' + what, async function (pin, api) {
+        api.busy(true); api.title('Sending…', what);
+        var rr = await SB.rpc('dee_topup_request_pin', { p_kind: bl.kind, p_network: bl.net, p_phone: p, p_amount_kobo: bl.amt, p_pin: pin });
+        if (rr.error || (rr.data && rr.data.success === false)) { api.busy(false); api.title('Enter your TURBO Pay PIN', 'To send ' + what); return api.reset(A.safeMsg((rr.data && rr.data.message) || rr.error)); }
+        sentOk();
+      });
+      return;
+      async function sentOk() {
       try {
-        await A.rpc('dee_topup_request', { p_kind: bl.kind, p_network: bl.net, p_phone: p, p_amount_kobo: bl.amt });
         A.openSheet('<div class="done"><span class="ck">' + IC.tick + '</span><h2>Request sent</h2><p class="muted" style="margin:0;line-height:1.5">' + naira(bl.amt) + ' ' + esc(bl.net.toUpperCase()) + ' ' + (bl.kind === 'data' ? 'data' : 'airtime') + ' to ' + esc(p) + '. If it isn\'t sent within the hour, your money comes back by itself.</p><button class="btn gold" data-close>Done</button></div>');
         S().loadedAt = 0; A.loadAll(true); loadBills();
-      } catch (e) { busyBtn('blGo', false); msg('blMsg', A.safeMsg(e)); }
+      } catch (e) { A.closeSheet && A.closeSheet(); msg('blMsg', A.safeMsg(e)); }
+      }
     };
   });
   function keepPhone() { var ph = $('blPhone'); if (ph) bl.phone = ph.value.trim(); }

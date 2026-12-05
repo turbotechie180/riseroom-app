@@ -1485,6 +1485,12 @@
     });
   }
   window.rrPinSheet = function () { pinStatus().then(function (h) { pinSheet(!!h); }); };
+  // Ask for the TURBO Pay PIN on the in-app pad (used by airtime and other payments)
+  window.rrPinAsk = async function (title, sub, onPin) {
+    if (!(await pinStatus())) return pinSheet(false, function () { window.rrPinAsk(title, sub, onPin); });
+    openSheet(padHtml(title, sub) + '<button class="btn ghost" data-close>Cancel</button>');
+    padRun(function (pin, api) { onPin(pin, api); });
+  };
   async function withdrawSheet() {
     if (!S.earn) await loadAll(true);
     var k0 = canWithdraw(), owed = Number(S.bal && S.bal.owed_kobo || 0);
