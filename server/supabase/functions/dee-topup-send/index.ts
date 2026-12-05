@@ -13,7 +13,9 @@ const FLW = "https://api.flutterwave.com/v3";
 // e.g. http://fixie:TOKEN@xxxx.usefixie.com:80 — then whitelist Fixie's 2 IPs on Flutterwave.
 let proxyClient: any = null;
 const PROXY = Deno.env.get("FIXIE_URL") || Deno.env.get("STATIC_PROXY_URL") || "";
-if (PROXY) { try { proxyClient = (Deno as any).createHttpClient({ proxy: { url: PROXY } }); } catch (_) { proxyClient = null; } }
+let proxyError = "";
+if (PROXY) { try { proxyClient = (Deno as any).createHttpClient({ proxy: { url: PROXY } }); } catch (e) { proxyClient = null; proxyError = String(e).slice(0, 120); } }
+const via = () => (proxyClient ? "via Fixie" : PROXY ? `Fixie not used: ${proxyError || "unknown"}` : "no FIXIE_URL set");
 const flwFetch = (url: string, init: RequestInit = {}) => fetch(url, proxyClient ? { ...init, client: proxyClient } as any : init);
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { "Content-Type": "application/json" } });
 
@@ -109,11 +111,11 @@ Deno.serve(async (req) => {
         spent += amt; sentCount += 1;
         results.push({ id: t.id, sent: true });
       } else {
-        await fail(String(j?.message || `Flutterwave answered ${r.status}`));
+        await fail(`${String(j?.message || `Flutterwave answered ${r.status}`)} (${via()})`);
       }
     } catch (e) {
-      await fail(`could not reach Flutterwave (${String(e).slice(0, 80)})`);
+      await fail(`could not reach Flutterwave (${String(e).slice(0, 80)}) (${via()})`);
     }
   }
-  return json({ ok: true, results });
+  return json({ ok: true, proxy: via(), results });
 });
