@@ -214,7 +214,25 @@
     try { localStorage.setItem('rr-app-cache-' + S.user.id, JSON.stringify(c)); } catch (_) {}
   }
   var tabUsed = false;
+  // The address remembers the screen you're on (#earn, #song/<id>), so a reload brings you back to it.
+  var ROUTES = ['home','wallet','earn','music','submit','tasks','alerts','ai','profile','more','discover','song','promote','passes','pitch','distribute','services','support','payments','gifts','bills','rules'];
+  function syncHash() {
+    try {
+      var r = S.route || 'home', h = r === 'home' ? '' : (r === 'song' && window.rrSongId && window.rrSongId() ? 'song/' + encodeURIComponent(window.rrSongId()) : r);
+      if (ROUTES.indexOf(r) < 0) h = '';
+      var want = location.pathname + location.search + (h ? '#' + h : '');
+      if (location.pathname + location.search + location.hash !== want) history.replaceState(history.state, '', want);
+    } catch (_) {}
+  }
+  function hashRoute() {
+    var h = decodeURIComponent((location.hash || '').slice(1));
+    if (!h || h.indexOf('=') >= 0) return '';          // sign-in links put tokens in the address: not a screen
+    var m = /^song\/(.+)$/.exec(h);
+    if (m) { if (window.rrSetSong) { window.rrSetSong(m[1]); return 'song'; } return 'earn'; }
+    return ROUTES.indexOf(h) >= 0 ? h : '';
+  }
   function startRoute() {
+    var fromHash = hashRoute(); if (fromHash) return fromHash;
     var q = new URLSearchParams(location.search), t = tabUsed ? '' : (q.get('tab') || '');
     tabUsed = true;
     if (q.has('tab')) { q.delete('tab'); try { history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') ); } catch (_) {} }
@@ -402,12 +420,13 @@
     paint(true);
     // Tabs come back where you left them; a newly opened screen starts at the top
     if (TABS[route] && from !== route) backTo(SCROLLS[route] || 0); else window.scrollTo(0, 0);
+    syncHash();
     if (route !== 'earn') ready();
   }
   window.rrAppBack = function () {
     if (!$('sheet').hidden) { closeSheet(); return true; }
     if (!S.user) return false;
-    if (S.stack.length) { keepScroll(); S.route = S.stack.pop(); paint(true); backTo(SCROLLS[S.route] || 0); return true; }
+    if (S.stack.length) { keepScroll(); S.route = S.stack.pop(); paint(true); backTo(SCROLLS[S.route] || 0); syncHash(); return true; }
     if (S.route !== 'home') { go('home', true); return true; }
     return false;
   };
@@ -458,7 +477,10 @@
     if (ak.length !== bk.length) { a.replaceChildren.apply(a, bk); return; }
     for (i = 0; i < ak.length; i++) morph(ak[i], bk[i]);
   }
+  // DEE RECORDS watermark on money screens, so every screenshot of them carries it
+  var WM_ROUTES = { wallet: 1, payments: 1, gifts: 1, bills: 1 };
   function swap(html, r) {
+    document.body.classList.toggle('wm', !!WM_ROUTES[r]);
     var same = paintedRoute === r, y = window.scrollY;
     if (same && root.firstElementChild) {
       var t = document.createElement('div'); t.innerHTML = html;
@@ -616,20 +638,58 @@
   function step(n, t, d) { return '<div class="row" style="align-items:flex-start"><span class="qi gold" style="width:34px;height:34px;border-radius:50%;font-weight:800;font-size:14px">' + n + '</span><span class="grow"><b>' + t + '</b><span class="muted small">' + d + '</span></span></div>'; }
 
   function taskState(t) {
-    if (t.my_status === 'approved' && !t.my_reviewed) return { k: 'pending', label: 'Pending confirmation' };
-    if (t.my_status === 'approved') return { k: 'paid', label: 'Paid' };
-    if (t.my_status === 'rejected') return { k: 'rejected', label: 'Not approved, send a new screenshot' };
-    return { k: 'open', label: 'Open · do it, then send a screenshot' };
+    var st = String(t.my_status || '').toLowerCase();
+    if (st === 'approved' && !t.my_reviewed) return { k: 'pending', label: 'In review', short: 'In review' };
+    if (st === 'approved' || st === 'paid') return { k: 'paid', label: 'Paid', short: 'Paid' };
+    if (st === 'pending' || st === 'submitted' || st === 'review') return { k: 'pending', label: 'In review', short: 'In review' };
+    if (st === 'rejected') return { k: 'rejected', label: 'Not approved, send a new screenshot', short: 'Try again' };
+    return { k: 'open', label: 'Do it, then send a screenshot', short: 'Start' };
   }
+  // Each task gets its platform's look
+  var TASK_BRAND = [
+    [/instagram/i, 'Instagram', 'linear-gradient(135deg,#feda75,#fa7e1e 30%,#d62976 60%,#962fbf 85%,#4f5bd5)', '<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/>'],
+    [/tiktok/i, 'TikTok', 'linear-gradient(135deg,#25f4ee,#000 45%,#fe2c55)', '<path d="M14 3v11.5a3.5 3.5 0 1 1-3.5-3.5"/><path d="M14 3c.5 2.5 2.5 4.5 5 5"/>'],
+    [/facebook|\bfb\b/i, 'Facebook', 'linear-gradient(135deg,#1877f2,#0b4fb3)', '<path d="M14 8h3V4h-3a4 4 0 0 0-4 4v3H7v4h3v6h4v-6h3l1-4h-4V8z"/>'],
+    [/(^|\W)x(\W|$)|twitter/i, 'X', 'linear-gradient(135deg,#2b2b2b,#000)', '<path d="M4 4l16 16M20 4L4 20"/>'],
+    [/whatsapp/i, 'WhatsApp', 'linear-gradient(135deg,#25d366,#128c7e)', '<path d="M4 20l1.5-4.5A8 8 0 1 1 8.5 18.5z"/><path d="M9 9.5c.5 2 2.5 4 4.5 4.5l1.2-1.2 2 1-.5 1.5c-3 .5-7-3.5-6.5-6.5L11 8.3l1 2z"/>'],
+    [/youtube/i, 'YouTube', 'linear-gradient(135deg,#ff3b3b,#c00)', '<rect x="2.5" y="5" width="19" height="14" rx="4"/><path d="M10 9l5 3-5 3z" fill="currentColor"/>'],
+    [/telegram/i, 'Telegram', 'linear-gradient(135deg,#37aee2,#1e96c8)', '<path d="M21 4L3 11l6 2 2 6 3-4 5 4z"/>'],
+    [/turbo/i, 'TURBO', 'linear-gradient(135deg,#1d3a7a,#0b1736)', '<path d="M5 6h14M12 6v13"/>'],
+    [/song|listen|music|release|comment|community|riseroom/i, 'Riseroom', 'linear-gradient(135deg,#f3d27a,#c99a32)', '<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>']
+  ];
+  function taskBrand(t) {
+    var txt = (t.title || '') + ' ' + (t.platform || '') + ' ' + (t.link || t.url || '');
+    for (var i = 0; i < TASK_BRAND.length; i++) if (TASK_BRAND[i][0].test(txt)) return TASK_BRAND[i];
+    return ['Task', 'linear-gradient(135deg,#5aa2ff,#2b5fd0)', '<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>'];
+  }
+  function cleanTitle(x) { return String(x || 'Task').replace(/\*\*|__|`/g, '').replace(/\bRise ?Room\b/gi, 'Riseroom').replace(/ on x\b/i, ' on X').trim(); }
+  var taskTab = 'todo';
   function vTasks() {
     var tasks = S.tasks;
+    if (tasks == null) return head('Tasks', true) + skel(4);
+    var rows = tasks.map(function (t) { return { t: t, s: taskState(t), b: taskBrand(t) }; });
+    var todo = rows.filter(function (x) { return x.s.k === 'open' || x.s.k === 'rejected'; });
+    var review = rows.filter(function (x) { return x.s.k === 'pending'; });
+    var done = rows.filter(function (x) { return x.s.k === 'paid'; });
+    var waiting = todo.reduce(function (a, x) { return a + Number(x.t.reward_kobo || 0); }, 0);
+    var earned = done.reduce(function (a, x) { return a + Number(x.t.reward_kobo || 0); }, 0);
+    var pct = rows.length ? Math.round(done.length / rows.length * 100) : 0;
+    var list = taskTab === 'todo' ? todo : taskTab === 'review' ? review : done;
+    var tab = function (id, label, n) { return '<button type="button" data-ttab="' + id + '" aria-selected="' + (taskTab === id) + '">' + label + (n ? ' <span class="tcount">' + n + '</span>' : '') + '</button>'; };
     return head('Tasks', true) +
-      '<p class="muted" style="margin:0">Do a task, send a screenshot as proof, and earn once it\'s confirmed.</p>' +
-      '<section style="display:flex;flex-direction:column;gap:10px">' + (tasks == null ? skel(3) : tasks.length ? tasks.map(function (t) {
-        var s = taskState(t);
-        return '<button class="cardrow press" data-task="' + esc(t.id) + '"><span class="lii ' + (s.k === 'paid' ? 'in' : s.k === 'rejected' ? 'out' : 'info') + '">' + (s.k === 'paid' ? IC.up : IC.task) + '</span><span class="grow"><b class="ellip">' + esc(t.title || 'Task') + '</b><span class="muted small">' + s.label + '</span></span>' + (Number(t.reward_kobo) > 0 ? '<b style="color:var(--gold)">' + naira(t.reward_kobo) + '</b>' : '') + '</button>';
-      }).join('') : '<p class="empty">No tasks right now. New ones appear here.</p>') + '</section>';
+      '<section class="thero"><div class="grow"><p class="lbl">Waiting for you</p><p class="tbig">' + naira(waiting) + '</p><p class="tsub">' + todo.length + ' task' + (todo.length === 1 ? '' : 's') + ' to do · ' + naira(earned) + ' earned so far</p></div>' +
+        '<div class="tring"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="27" class="ringbg"/><circle cx="32" cy="32" r="27" class="ringfg" style="stroke-dasharray:170;stroke-dashoffset:' + Math.round(170 * (1 - pct / 100)) + '"/></svg><b>' + done.length + '/' + rows.length + '</b></div></section>' +
+      '<div class="seg">' + tab('todo', 'To do', todo.length) + tab('review', 'In review', review.length) + tab('done', 'Done', done.length) + '</div>' +
+      '<section class="tlist">' + (list.length ? list.map(function (x) {
+        var t = x.t, k = x.s.k, daily = !!(t.is_daily || /daily/i.test(String(t.frequency || t.repeat || t.recurrence || t.cadence || '')));
+        return '<button class="tcard press ' + k + '" data-task="' + esc(t.id) + '">' +
+          '<span class="tic" style="background:' + x.b[2] + '"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + x.b[3] + '</svg></span>' +
+          '<span class="grow"><b class="tname">' + esc(cleanTitle(t.title)) + '</b><span class="tmeta"><span class="tplat">' + esc(x.b[1]) + '</span>' + (daily ? '<span class="tdaily">Daily</span>' : '<span class="tonce">Once</span>') + '<span class="muted">' + esc(x.s.label) + '</span></span></span>' +
+          '<span class="tright">' + (Number(t.reward_kobo) > 0 ? '<span class="treward">+' + naira(t.reward_kobo) + '</span>' : '') + '<span class="tbtn ' + k + '">' + x.s.short + '</span></span></button>';
+      }).join('') : '<div class="tempty">' + (taskTab === 'todo' ? '<b>All done for now</b><span>New tasks show up here. Check back tomorrow.</span>' : taskTab === 'review' ? '<b>Nothing in review</b><span>Tasks you send proof for wait here until the team confirms them.</span>' : '<b>No paid tasks yet</b><span>Finish a task to see it here.</span>') + '</div>') + '</section>' +
+      '<p class="muted small" style="margin:0;text-align:center">Send a clear screenshot as proof. Each task pays once, unless it says Daily.</p>';
   }
+  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-ttab]'); if (b) { taskTab = b.dataset.ttab; paint(true); } });
 
   function vAlerts() {
     var n = S.notes;
@@ -1094,7 +1154,7 @@
     var id = P.song.song_id, r = null;
     try { r = await rpc('dee_record_listen', { p_song_id: id }); } catch (_) { P.msg = 'Could not check your earning right now.'; paintPlayer(); return; }
     var why = r && r.reason;
-    if (r && r.counted) { markEarned(id); setCount(getCount() + 1); P.msg = r.amount_kobo ? 'You earned ' + naira(r.amount_kobo) + '!' : 'You earned for this listen!'; S.loadedAt = 0; setTimeout(function () { loadAll(true); }, 1800); try { navigator.vibrate && navigator.vibrate([30, 40, 60]); } catch (_) {} if (window.RRFeatures && window.RRFeatures.earned) window.RRFeatures.earned(); }
+    if (r && r.counted) { markEarned(id); setCount(getCount() + 1); earnAlert(Number(r.amount_kobo) || 1000, (P.song && (P.song.song_title || P.song.title)) || ''); P.msg = r.amount_kobo ? 'You earned ' + naira(r.amount_kobo) + '!' : 'You earned for this listen!'; S.loadedAt = 0; setTimeout(function () { loadAll(true); }, 1800); try { navigator.vibrate && navigator.vibrate([30, 40, 60]); } catch (_) {} if (window.RRFeatures && window.RRFeatures.earned) window.RRFeatures.earned(); }
     else if (why === 'already_listened_today') { markEarned(id); P.msg = 'You already earned from this song today.'; }
     else if (why === 'own_song') P.msg = 'Listening to your own song isn\'t paid.';
     else if (why === 'daily_budget_reached') P.msg = 'Today\'s earning limit is reached. Try again tomorrow.';
@@ -1421,12 +1481,24 @@
     if (n && lastNoteId && n.id !== lastNoteId && !n.read_at) gotNote(n);
     else if (n && !lastNoteId) lastNoteId = n.id;
   }, 45000);
-  function banner(title, body) {
+  // Earned money: instant alert. A banner in the app, and a phone notification when Riseroom is in the background.
+  function earnAlert(kobo, title) {
+    var head = 'You earned ' + naira(kobo || 1000) + '!', body = (title ? '“' + title + '” · ' : '') + 'Listen & Earn. It\'s in your wallet.';
+    if (!document.hidden) { banner(head, body, 'earn'); return; }
+    try {
+      if (NATIVE && NATIVE.notify) NATIVE.notify(head, body, 'https://riseroom.com.ng/app/index.html?tab=wallet');
+      else if (window.Notification && Notification.permission === 'granted') {
+        if (navigator.serviceWorker && navigator.serviceWorker.ready) navigator.serviceWorker.ready.then(function (r) { r.showNotification(head, { body: body, icon: '/assets/riseroom-logo.png', tag: 'rr-earn' }); }).catch(function () { new Notification(head, { body: body }); });
+        else new Notification(head, { body: body });
+      }
+    } catch (_) {}
+  }
+  function banner(title, body, kind) {
     title = brandText(title); body = brandText(body);
     var b = document.createElement('button');
-    b.className = 'banner';
-    b.innerHTML = '<span class="bi">' + IC.bell + '</span><span class="grow"><b class="ellip">' + esc(title) + '</b><span class="small ellip">' + esc(body) + '</span></span>';
-    b.onclick = function () { b.remove(); markRead(); go('alerts'); };
+    b.className = 'banner' + (kind === 'earn' ? ' earn' : '');
+    b.innerHTML = '<span class="bi">' + (kind === 'earn' ? IC.wallet : IC.bell) + '</span><span class="grow"><b class="ellip">' + esc(title) + '</b><span class="small ellip">' + esc(body) + '</span></span>';
+    b.onclick = function () { b.remove(); if (kind === 'earn') return go('wallet'); markRead(); go('alerts'); };
     document.body.appendChild(b);
     try { navigator.vibrate && navigator.vibrate(25); } catch (_) {}
     setTimeout(function () { b.classList.add('out'); setTimeout(function () { b.remove(); }, 400); }, 5000);
@@ -1486,7 +1558,7 @@
   // Keep numbers fresh
   setInterval(function () { if (S.user && !document.hidden) { soft(SB.rpc('dee_artist_touch_activity')); loadAll(true); } }, 5 * 60 * 1000);
 
-  window.RRApp = { TX: TX, txSheet: txSheet, txAmount: txAmount,
+  window.RRApp = { syncHash: syncHash, TX: TX, txSheet: txSheet, txAmount: txAmount,
     SB: SB, S: S, IC: IC, LOGO: LOGO, TMARK: TMARK, NATIVE: NATIVE,
     $: $, esc: esc, naira: naira, amtHtml: amtHtml, safeMsg: safeMsg, when: when, initials: initials, artFor: artFor, short: short,
     toast: toast, openSheet: openSheet, closeSheet: closeSheet, go: go, paint: paint, head: head, skel: skel, step: step,
@@ -1496,5 +1568,6 @@
       songs: function () { return S.songs; }, load: loadSongs, art: function (id) { return artUrl(id); }, loadArts: loadArts, earned: wasEarned },
     state: function () { return S; }
   };
-  start();
+  // Wait until every Riseroom script has loaded, so a reload can open any screen.
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();

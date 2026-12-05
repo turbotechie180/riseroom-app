@@ -188,7 +188,9 @@
     var sg = e.target.closest && e.target.closest('.pf [data-song]'); if (sg) { A.closeSheet(); }
   }, true);
 
-  window.rrOpenSong = function (id, replace) { D.song = String(id); D.cOpen = false; window.rrArtFirst = String(id); PL.loadArts([id]); if (PL.prep) PL.prep(id); D.replyTo = null; if (replace && S().route === 'song') { A.paint(); window.scrollTo(0, 0); } else A.go('song'); };
+  window.rrSongId = function () { return D.song || ''; };
+  window.rrSetSong = function (id) { D.song = String(id); D.cOpen = false; window.rrArtFirst = String(id); };
+  window.rrOpenSong = function (id, replace) { D.song = String(id); D.cOpen = false; window.rrArtFirst = String(id); PL.loadArts([id]); if (PL.prep) PL.prep(id); D.replyTo = null; if (replace && S().route === 'song') { A.paint(); window.scrollTo(0, 0); if (A.syncHash) A.syncHash(); } else A.go('song'); };
 
   function actRow(s) {
     var id = s.song_id, l = D.likes[id];

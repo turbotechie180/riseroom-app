@@ -206,18 +206,33 @@
   }
   function prPrice() { var p = (pr.prices || []).find(function (x) { return x.kind === pr.kind; }); return p ? Number(p.price_kobo) : 0; }
   function prShares() { var p = prPrice(); return p ? Math.floor(pr.budget * 100 / p) : 0; }
+  var PBR = {
+    whatsapp: ['WhatsApp', 'linear-gradient(135deg,#25d366,#128c7e)', '<path d="M4 20l1.5-4.5A8 8 0 1 1 8.5 18.5z"/><path d="M9 9.5c.5 2 2.5 4 4.5 4.5l1.2-1.2 2 1-.5 1.5c-3 .5-7-3.5-6.5-6.5L11 8.3l1 2z"/>'],
+    x: ['X', 'linear-gradient(135deg,#2b2b2b,#000)', '<path d="M4 4l16 16M20 4L4 20"/>'],
+    instagram: ['Instagram', 'linear-gradient(135deg,#feda75,#fa7e1e 30%,#d62976 60%,#962fbf 85%,#4f5bd5)', '<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/>'],
+    facebook: ['Facebook', 'linear-gradient(135deg,#1877f2,#0b4fb3)', '<path d="M14 8h3V4h-3a4 4 0 0 0-4 4v3H7v4h3v6h4v-6h3l1-4h-4V8z"/>'],
+    telegram: ['Telegram', 'linear-gradient(135deg,#37aee2,#1e96c8)', '<path d="M21 4L3 11l6 2 2 6 3-4 5 4z"/>'],
+    tiktok: ['TikTok', 'linear-gradient(135deg,#25f4ee,#000 45%,#fe2c55)', '<path d="M14 3v11.5a3.5 3.5 0 1 1-3.5-3.5"/><path d="M14 3c.5 2.5 2.5 4.5 5 5"/>'],
+    youtube: ['YouTube', 'linear-gradient(135deg,#ff3b3b,#c00)', '<rect x="2.5" y="5" width="19" height="14" rx="4"/><path d="M10 9l5 3-5 3z" fill="currentColor"/>']
+  };
+  function pBrand(t) { t = String(t || '').toLowerCase(); for (var k in PBR) { if (t.indexOf(k) >= 0 || (k === 'x' && /(^|[^a-z])x([^a-z]|$)|twitter/.test(t))) return PBR[k]; } return ['Social', 'linear-gradient(135deg,#5aa2ff,#2b5fd0)', '<path d="M3 11l18-8-8 18-2-8-8-2z"/>']; }
+  function pIcon(path, sz) { return '<svg width="' + sz + '" height="' + sz + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + path + '</svg>'; }
   A.view('promote', function () {
     if (pr.prices == null) { if (!pr.loading) { pr.loading = 1; loadPromo().then(function () { pr.loading = 0; }); } return A.head('Promote a song', true) + A.skel(4); }
     var n = prShares(), sub = n * prPrice() / 100;
     var quick = [500, 1000, 2000, 5000, 10000];
     return A.head('Promote a song', true) +
-      '<section class="hero"><p class="lbl">Real people share your song</p><h2 style="font-size:23px">On WhatsApp, X, Instagram, Facebook, Telegram and TikTok</h2><p style="margin:0;color:#dbe4f3">From ₦500. Each share is checked before it counts.</p></section>' +
+      '<section class="hero prhero"><p class="lbl">Real people share your song</p><h2 style="font-size:26px;line-height:1.15">Get your song in front of real people</h2>' +
+        '<div class="prfloat">' + ['whatsapp','x','instagram','facebook','telegram','tiktok'].map(function (k, i) { var b = PBR[k]; return '<span class="prf" style="background:' + b[1] + ';animation-delay:' + (i * 0.35) + 's">' + pIcon(b[2], 20) + '</span>'; }).join('') + '</div>' +
+        '<p style="margin:0;color:#dbe4f3">From ₦500. Every share is checked by our team before it counts.</p></section>' +
+      '<div class="prsteps"><div><b>1</b><span>Pick a platform</span></div><div><b>2</b><span>Set your budget</span></div><div><b>3</b><span>Real people share it</span></div></div>' +
       (pr.prices.length ? '<form id="prForm" class="card" novalidate style="gap:14px">' +
         field('prTitle', 'Song title', input('prTitle', 'Your song', 'maxlength="120"')) +
         field('prLink', 'Song link', input('prLink', 'https://…', 'inputmode="url"')) +
-        '<div class="field"><label>Where to share</label><div class="pills" style="flex-wrap:wrap">' + pr.prices.map(function (p) { return '<button type="button" class="pill" data-pk="' + esc(p.kind) + '" aria-pressed="' + (pr.kind === p.kind) + '">' + esc(p.label) + ' · ' + naira(p.price_kobo) + '</button>'; }).join('') + '</div></div>' +
+        '<div class="field"><label>Where to share</label><div class="prgrid">' + pr.prices.map(function (p) { var b = pBrand(p.kind + ' ' + (p.label || '')); return '<button type="button" class="prtile press" data-pk="' + esc(p.kind) + '" aria-pressed="' + (pr.kind === p.kind) + '"><span class="prti" style="background:' + b[1] + '">' + pIcon(b[2], 20) + '</span><span class="grow"><b>' + esc(p.label || b[0]) + '</b><span>' + nm(Number(p.price_kobo) / 100) + ' per share</span></span></button>'; }).join('') + '</div></div>' +
         '<div class="field"><label for="prBudget">Budget</label><div class="pills">' + quick.map(function (q) { return '<button type="button" class="pill" data-pb="' + q + '" aria-pressed="' + (pr.budget === q) + '">' + nm(q) + '</button>'; }).join('') + '</div>' + input('prBudget', 'Or type an amount', 'type="number" inputmode="numeric" min="500" value="' + pr.budget + '"') + '</div>' +
-        '<div class="kv big" style="padding:6px 2px"><span>' + (n ? n + ' shares' : 'Raise the budget') + '</span><span style="color:var(--gold)">' + nm(Math.round(sub)) + '</span></div>' +
+        (function () { var cur = (pr.prices || []).filter(function (p) { return p.kind === pr.kind; })[0], b = pBrand(pr.kind + ' ' + (cur && cur.label || ''));
+          return '<div class="prsum"><span class="prti" style="background:' + b[1] + '">' + pIcon(b[2], 22) + '</span><div class="grow"><span class="muted small">Your campaign</span><b>' + (n ? n + ' real share' + (n === 1 ? '' : 's') : 'Raise the budget') + '</b><span class="muted small">' + esc(cur ? (cur.label || b[0]) : 'Pick a platform') + (cur ? ' · ' + nm(Number(cur.price_kobo) / 100) + ' each' : '') + '</span></div><span class="prtot">' + nm(Math.round(sub)) + '</span></div>'; })() +
         field('prCap', 'Caption (optional)', input('prCap', 'What people should say', 'maxlength="200"')) +
         field('prHow', 'Instructions (optional)', area('prHow', 'No links or phone numbers here')) +
         check('prAgree', 'I own this song or have permission to promote it.') +
