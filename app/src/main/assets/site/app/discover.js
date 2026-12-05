@@ -80,6 +80,24 @@
   });
 
   // ---------- Song page with comments ----------
+  // Streams and views for the release page
+  D.stats = D.stats || {}; D.viewed = D.viewed || {};
+  async function loadStats(id) {
+    D.stats[id] = D.stats[id] || { loading: true };
+    if (!D.viewed[id]) { D.viewed[id] = 1; try { await SB.rpc('dee_song_view', { p_song: String(id) }); } catch (_) {} }
+    var r = await SB.rpc('dee_song_stats', { p_song: String(id) });
+    D.stats[id] = r.error ? { failed: true } : (r.data || {});
+    A.paint(true);
+  }
+  function fmtN(n) { n = Number(n) || 0; return n >= 1e6 ? (n / 1e6).toFixed(1).replace(/\.0$/, '') + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1).replace(/\.0$/, '') + 'K' : String(n); }
+  function statsRow(id) {
+    var st = D.stats[id];
+    if (!st) loadStats(id);
+    if (!st || st.loading) return '<div class="relstats"><div class="skel" style="height:64px;border-radius:16px"></div><div class="skel" style="height:64px;border-radius:16px"></div><div class="skel" style="height:64px;border-radius:16px"></div></div>';
+    if (st.failed) return '';
+    var cell = function (n, l) { return '<div><b>' + fmtN(n) + '</b><span>' + l + '</span></div>'; };
+    return '<div class="relstats">' + cell(st.streams, 'Streams') + cell(st.listeners, 'Listeners') + cell(st.views, 'Views') + '</div>';
+  }
   async function loadComments(id) {
     var r = await SB.rpc('dee_song_comments_thread', { p_song: String(id), p_limit: 150 });
     if (r.error) {
@@ -105,7 +123,7 @@
     var roots = (cs || []).filter(function (c) { return !c.parent_id; }).sort(function (a, b) { return when(b) - when(a); });
     var replies = function (id) { return (cs || []).filter(function (c) { return c.parent_id === id; }).sort(function (a, b) { return when(a) - when(b); }); };
     return A.head('Release', true) +
-      '<div class="rel">' + (window.__rrSOD === String(s.song_id) ? '<div class="sodtag">★ Song of the day</div>' : '') + PL.block(s) + linkRow(s) + actRow(s) +
+      '<div class="rel">' + (window.__rrSOD === String(s.song_id) ? '<div class="sodtag">★ Song of the day</div>' : '') + PL.block(s) + statsRow(s.song_id) + linkRow(s) + actRow(s) +
         '<button class="btn superlike press" data-super="' + esc(s.song_id) + '" data-title="' + esc(title(s)) + '"><span class="slstar">★</span> Super like this song <span class="slprice">₦20</span></button>' + '</div>' +
       '<section class="card" id="comments"><h2>Comments' + (cs ? ' · ' + cs.length : '') + '</h2>' +
         (cs == null ? A.skel(2) : roots.length ? (D.cOpen
