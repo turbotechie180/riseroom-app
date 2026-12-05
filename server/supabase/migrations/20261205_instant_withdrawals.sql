@@ -138,9 +138,9 @@ begin
   -- Withdrawal PIN (checked by dee_request_withdrawal_pin, which sets dee.pin_ok for this request)
   if coalesce(current_setting('dee.pin_ok', true), '') <> 'on' then
     if not exists (select 1 from public.dee_withdraw_pins where auth_user_id = v_me) then
-      raise exception 'Set your withdrawal PIN first.' using errcode = '22023';
+      raise exception 'Set your TURBO Pay PIN first.' using errcode = '22023';
     end if;
-    raise exception 'Enter your withdrawal PIN. If you don''t see the PIN box, refresh Riseroom.' using errcode = '22023';
+    raise exception 'Enter your TURBO Pay PIN. If you don''t see the PIN box, refresh Riseroom.' using errcode = '22023';
   end if;
 
   if char_length(trim(coalesce(p_bank_name, ''))) < 2 then
@@ -254,8 +254,8 @@ begin
   end;
 
   return jsonb_build_object('success', true, 'request_id', v_id, 'amount_kobo', v_req, 'fee_kobo', v_fee, 'early', v_early, 'release_at', v_release,
-    'message', case when v_early then '₦' || (v_req / 100 - 50) || ' (after the 50% early fee and ₦50 charge) is being sent to your bank now. Most arrive within minutes.'
-                    else '₦' || (v_req / 100 - 50) || ' (after the ₦50 charge) is being sent to your bank now. Most arrive within minutes.' end);
+    'message', case when v_early then '₦' || (v_req / 100 - 50) || ' (after the 50% early fee and ₦50 charge): TURBO Pay is sending it to your bank now. Most arrive within minutes.'
+                    else '₦' || (v_req / 100 - 50) || ' (after the ₦50 charge): TURBO Pay is sending it to your bank now. Most arrive within minutes.' end);
 end;
 $function$;
 
@@ -266,7 +266,7 @@ declare v_me uuid := auth.uid(); r public.dee_withdraw_pins%rowtype;
 begin
   if v_me is null then raise exception 'Sign in first.' using errcode = '42501'; end if;
   select * into r from public.dee_withdraw_pins where auth_user_id = v_me for update;
-  if not found then raise exception 'Set your withdrawal PIN first.' using errcode = '22023'; end if;
+  if not found then raise exception 'Set your TURBO Pay PIN first.' using errcode = '22023'; end if;
   if r.locked_until is not null and r.locked_until > now() then
     raise exception 'Too many wrong PINs. Try again in 30 minutes.' using errcode = '22023';
   end if;

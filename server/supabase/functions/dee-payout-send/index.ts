@@ -1,4 +1,4 @@
-// Riseroom · instant withdrawals (Flutterwave Transfers, through the Fixie static IPs)
+// TURBO Pay · Riseroom instant withdrawals (Flutterwave Transfers, through the Fixie static IPs)
 // Called by the database right after a withdrawal request, and by staff "retry".
 // For each PENDING withdrawal it:
 //   1. checks the safety rules (instant payouts on, account age, daily budget, not already claimed)
@@ -70,7 +70,7 @@ Deno.serve(async (req) => {
     }
 
     // claim it so it can never be sent twice
-    const ref = `RRW-${w.id}`;
+    const ref = `TURBO-${w.id}`;
     const { data: claimed } = await db.from("dee_earning_withdrawals").update({ payment_reference: `SENDING-${w.id}` })
       .eq("id", w.id).eq("status", "pending").is("payment_reference", null).select("id");
     if (!claimed || !claimed.length) continue;
@@ -94,18 +94,18 @@ Deno.serve(async (req) => {
       if (naira <= 0) { await note("amount too small after the ₦50 charge"); continue; }
       const tr = await flw("/transfers", key, { method: "POST", body: JSON.stringify({
         account_bank: bank.code, account_number: w.account_number, amount: naira, currency: "NGN", debit_currency: "NGN",
-        narration: "Riseroom withdrawal", reference: ref }) });
+        narration: "TURBO Pay Riseroom withdrawal", reference: ref }) });
       const tj = await tr.json().catch(() => ({}));
       if (tr.ok && tj?.status === "success") {
         const flwId = tj?.data?.id ? String(tj.data.id) : ref;
         await db.from("dee_earning_withdrawals").update({ status: "paid", payment_reference: `FLW-${flwId}`, reviewed_at: new Date().toISOString(), reviewed_by: "TURBO instant payout", admin_note: `Sent instantly to ${realName} (${bank.name})` }).eq("id", w.id);
         await db.from("dee_earning_ledger").update({ status: "paid" }).eq("withdrawal_id", w.id);
-        await db.from("dee_artist_notifications").insert({ auth_user_id: w.auth_user_id, title: `₦${naira} sent to your bank`, message: `Your ₦${naira} withdrawal was sent to ${bank.name} •••• ${String(w.account_number).slice(-4)}.` });
+        await db.from("dee_artist_notifications").insert({ auth_user_id: w.auth_user_id, title: `TURBO Pay sent ₦${naira} to your bank`, message: `TURBO Pay sent your ₦${naira} withdrawal to ${bank.name} •••• ${String(w.account_number).slice(-4)}.` });
         spent += amt;
         results.push({ id: w.id, paid: true });
       } else {
         const msg = String(tj?.message || `Flutterwave answered ${tr.status}`);
-        await note(/insufficient|balance/i.test(msg) ? `Flutterwave balance is too low (${msg}). Top up, then retry.` : msg);
+        await note(/insufficient|balance/i.test(msg) ? `TURBO Pay (Flutterwave) balance is too low (${msg}). Top up, then retry.` : msg);
       }
     } catch (e) {
       await note(`could not reach Flutterwave (${String(e).slice(0, 80)})`);
