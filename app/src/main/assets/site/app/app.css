@@ -489,3 +489,15 @@ body.typing .screen { padding-bottom:16px !important; }
 .agree input { width:20px; height:20px; accent-color:#e2c06b; }
 .btn.danger { background:#d94b4b; color:#fff; box-shadow:none; }
 .btn.danger:disabled { opacity:.45; }
+/* Commenter profiles */
+.cwho { background:none; border:0; padding:0; margin:0; color:inherit; font:inherit; cursor:pointer; text-align:left; }
+.cname b { text-decoration:none; }
+.cname:active b, .cname:hover b { text-decoration:underline; }
+.pf { display:flex; flex-direction:column; gap:14px; }
+.pfhead { display:flex; align-items:center; gap:14px; }
+.pfav { width:68px !important; height:68px !important; font-size:24px !important; }
+.pfstats { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.pfstats div { padding:12px; border-radius:14px; border:1px solid var(--line, rgba(140,185,255,.16)); display:flex; flex-direction:column; }
+.pfstats b { font-size:22px; font-family:var(--display); }
+.pfstats span { color:var(--muted, #a7b6d3); font-size:13px; }
+.pfsong[disabled] { opacity:.75; }

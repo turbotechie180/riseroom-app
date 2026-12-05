@@ -157,6 +157,37 @@
       return '<a class="lnk press" href="' + esc(L[k]) + '" target="_blank" rel="noopener" style="--b:' + BRAND[k][1] + '"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + BRAND[k][2] + '</svg>' + BRAND[k][0] + '</a>';
     }).join('') + '</div>';
   }
+  // Profile of anyone who comments: name, followers, Follow, and their songs
+  function openProfile(id) {
+    A.openSheet('<div class="pf"><div class="skel" style="height:90px;border-radius:20px"></div><div class="skel" style="height:60px;border-radius:16px"></div></div>');
+    A.soft(SB.rpc('dee_artist_public_profile', { p_artist_id: id })).then(function (pr) {
+      var a = (pr && pr.artist) || {}, songs = (pr && pr.songs) || [];
+      if (!pr || !a) { A.openSheet('<p class="empty">This profile isn\'t available.</p><button class="btn ghost" data-close>Close</button>'); return; }
+      var name = a.name || 'Riseroom member', n = Number(a.followers || 0);
+      var all = PL.songs() || [];
+      A.openSheet('<div class="pf">' +
+        '<div class="pfhead"><span class="av pfav">' + (a.avatar_url && /^https:\/\//.test(a.avatar_url) ? '<img alt="" src="' + esc(a.avatar_url) + '">' : esc(A.initials(name))) + '</span>' +
+        '<div class="grow"><h2 style="margin:0">' + esc(name) + '</h2><span class="muted small">' + esc([a.genre, a.country].filter(Boolean).join(' · ') || 'Riseroom member') + '</span></div></div>' +
+        '<div class="pfstats"><div><b>' + n.toLocaleString('en-NG') + '</b><span>' + (n === 1 ? 'Follower' : 'Followers') + '</span></div><div><b>' + songs.length + '</b><span>Songs</span></div></div>' +
+        (a.is_me ? '' : '<button class="btn ' + (a.following ? 'dark' : 'gold') + ' press" id="pfFollow">' + (a.following ? 'Following' : 'Follow') + '</button>') +
+        '<h3 style="margin:6px 0 0">Songs</h3>' +
+        (songs.length ? songs.map(function (x) {
+          var inEarn = all.some(function (y) { return String(y.song_id) === String(x.song_id); });
+          return '<button class="cardrow press pfsong"' + (inEarn ? ' data-song="' + esc(x.song_id) + '"' : ' disabled') + '><span class="art" style="' + (PL.art(x.song_id) ? 'background-image:url(\'' + esc(PL.art(x.song_id)) + '\')' : 'background:' + A.artFor(x.song_id)) + '"></span><span class="grow"><b class="ellip">' + esc(x.song_title || 'Untitled') + '</b><span class="muted small">' + esc(x.genre || '') + '</span></span>' + (inEarn ? A.IC.chev : '') + '</button>';
+        }).join('') : '<p class="muted" style="margin:0">No approved songs yet.</p>') +
+        '<button class="btn ghost" data-close>Close</button></div>');
+      var f = $('pfFollow'); if (f) f.onclick = async function () {
+        f.disabled = true;
+        try { await A.rpc('dee_toggle_follow', { p_artist_id: id, p_follow: !a.following }); openProfile(id); }
+        catch (e) { f.disabled = false; A.toast(A.safeMsg(e)); }
+      };
+    });
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-profile]'); if (b) { e.preventDefault(); e.stopPropagation(); openProfile(b.dataset.profile); return; }
+    var sg = e.target.closest && e.target.closest('.pf [data-song]'); if (sg) { A.closeSheet(); }
+  }, true);
+
   window.rrOpenSong = function (id, replace) { D.song = String(id); D.cOpen = false; window.rrArtFirst = String(id); PL.loadArts([id]); if (PL.prep) PL.prep(id); D.replyTo = null; if (replace && S().route === 'song') { A.paint(); window.scrollTo(0, 0); } else A.go('song'); };
 
   function actRow(s) {
@@ -169,8 +200,11 @@
   }
   function comment(c, reps) {
     var one = function (x, isReply) {
-      return '<div class="cmt' + (isReply ? ' reply' : '') + '"><span class="av" style="width:34px;height:34px;font-size:13px">' + (x.avatar_url && /^https:\/\//.test(x.avatar_url) ? '<img alt="" src="' + esc(x.avatar_url) + '">' : esc(A.initials(x.display_name))) + '</span>' +
-        '<div class="grow"><span class="small"><b>' + esc(x.display_name || 'Listener') + '</b>' + (x.is_artist ? ' <span class="tag pay">Artist</span>' : '') + ' <span class="faint">' + ago(x.created_at) + '</span></span>' +
+      var who = x.author_artist_id || x.artist_id || x.author_id || x.auth_user_id || x.user_id || '';
+      var tapA = who ? '<button class="cwho" data-profile="' + esc(who) + '" aria-label="Open ' + esc(x.display_name || 'listener') + '\'s profile">' : '<span>';
+      var tapZ = who ? '</button>' : '</span>';
+      return '<div class="cmt' + (isReply ? ' reply' : '') + '">' + tapA + '<span class="av" style="width:34px;height:34px;font-size:13px">' + (x.avatar_url && /^https:\/\//.test(x.avatar_url) ? '<img alt="" src="' + esc(x.avatar_url) + '">' : esc(A.initials(x.display_name))) + '</span>' +
+        tapZ + '<div class="grow"><span class="small">' + (who ? '<button class="cwho cname" data-profile="' + esc(who) + '"><b>' + esc(x.display_name || 'Listener') + '</b></button>' : '<b>' + esc(x.display_name || 'Listener') + '</b>') + (x.is_artist ? ' <span class="tag pay">Artist</span>' : '') + ' <span class="faint">' + ago(x.created_at) + '</span></span>' +
         '<span style="white-space:pre-wrap;line-height:1.45">' + esc(x.body) + '</span>' +
         '<span class="cacts">' + (D.rich ? '<button data-clike="' + esc(x.id) + '" data-on="' + (x.i_liked ? 1 : 0) + '" class="' + (x.i_liked ? 'on' : '') + '">' + (x.i_liked ? 'Liked' : 'Like') + (x.likes ? ' · ' + x.likes : '') + '</button>' : '') +
         (D.rich && !isReply ? '<button data-reply="' + esc(x.id) + '" data-name="' + esc(x.display_name || 'Listener') + '">Reply</button>' : '') +
