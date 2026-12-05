@@ -720,3 +720,4 @@ body.typing .screen { padding-bottom:16px !important; }
 .qi::before, .qi::after { border-radius:inherit; }
 .qi .qbadge { z-index:3; }
 .pinin { letter-spacing:.6em; font-size:22px; text-align:center; font-weight:800; }
+.offamt { color:var(--muted, #8aa0c0); text-decoration:line-through; font-weight:700; }

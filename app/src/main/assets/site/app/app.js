@@ -35,7 +35,7 @@
   }
   function when(t) { try { return new Date(t).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Lagos' }); } catch (_) { return ''; } }
   function lagosDay() { try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Lagos' }).format(new Date()); } catch (_) { return new Date().toISOString().slice(0, 10); } }
-  function brandText(t) { return t == null ? t : String(t).replace(/\bRise[\s\-_]*room\b/gi, 'Riseroom').replace(/DEE RECORDS Support/g, 'Riseroom Support').replace(/\bN(?=\d)/g, '₦'); }
+  function brandText(t) { return t == null ? t : String(t).replace(/\bRise[\s\-_]*room\b/gi, 'Riseroom').replace(/DEE RECORDS support/gi, 'Riseroom support').replace(/\bN(?=\d)/g, '₦'); }
   function brandNote(n) { if (!n || typeof n !== 'object') return n; var o = Object.assign({}, n); ['title', 'body', 'message'].forEach(function (k) { if (o[k]) o[k] = brandText(o[k]); }); return o; }
   function initials(t) { return String(t || '?').replace(/[^A-Za-z ]/g, '').split(' ').filter(Boolean).slice(0, 2).map(function (w) { return w[0]; }).join('').toUpperCase() || 'R'; }
   function greeting() { var h = Number(new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hour12: false, timeZone: 'Africa/Lagos' }).format(new Date())); return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'; }
@@ -101,7 +101,17 @@
   function byTurbo() { return '<div class="byturbo"><span class="tm">' + TMARK + 'Riseroom by TURBO</span><span>Runs on TURBO OS · Payments by TURBO Pay</span></div>'; }
 
   // ================= Sheet =================
-  function openSheet(html) { $('sheetBody').innerHTML = html; $('sheet').hidden = false; }
+  function openSheet(html) { $('sheetBody').innerHTML = html; $('sheet').hidden = false; fitSheet(); }
+  function fitSheet() {
+    var vv = window.visualViewport, sh = $('sheet'); if (!vv || !sh) return;
+    sh.style.top = vv.offsetTop + 'px'; sh.style.height = vv.height + 'px'; sh.style.bottom = 'auto';
+    var pn = sh.querySelector('.sheet-panel'); if (pn) pn.style.maxHeight = Math.max(240, vv.height - 24) + 'px';
+  }
+  if (window.visualViewport) { visualViewport.addEventListener('resize', fitSheet); visualViewport.addEventListener('scroll', fitSheet); }
+  document.addEventListener('focusin', function (e) {
+    var t = e.target; if (!t || !t.closest || !t.closest('#sheetBody')) return;
+    setTimeout(function () { fitSheet(); try { t.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (_) {} }, 300);
+  });
   function closeSheet() { $('sheet').hidden = true; $('sheetBody').innerHTML = ''; }
   $('sheet').addEventListener('click', function (e) { if (e.target.closest('[data-close]')) closeSheet(); });
 
@@ -610,7 +620,7 @@
       '<section class="hero"><div class="between"><p class="lbl">Total balance</p><span class="badge" style="color:var(--gold2)">TURBO Pay</span></div>' + amtHtml(balance()) + owedHtml() +
       (b && b.earn_kobo != null ? '<div class="split"><div><span>Earnings</span><b>' + naira(b.earn_kobo) + '</b><small class="ok">You can withdraw this</small></div><div><span>Added money</span><b>' + naira(b.added_kobo) + '</b><small>For gifts, promotions and services</small></div></div>' : '') +
       '<div class="two"><button class="btn gold press" data-a="withdraw">Withdraw</button><button class="btn dark press" data-a="add">Add money</button></div>' +
-      '<div class="between">' + wdBadge() + '<span class="muted small">' + naira(WD_MAX) + ' · ₦50 charge · extra ' + EARLY_PCT + '% if not ' + esc(wdDays()) + '</span></div></section>' +
+      '<div class="between">' + wdBadge() + '<span class="muted small">' + naira(WD_MAX) + ' · ₦50 charge · early: ' + EARLY_PCT + '%, 3 a month</span></div></section>' +
       '<button class="cardrow press" data-a="bank"><span class="qi" style="width:44px;height:44px;border-radius:12px">' + IC.bank + '</span><span class="grow">' +
         (acc ? '<b class="ellip">' + esc(acc.bank_name || 'Bank') + ' · ' + esc(acc.account_name || '') + '</b><span class="muted small">•••• ' + esc(String(acc.account_number || '').slice(-4)) + '</span>' : '<b>Add your bank account</b><span class="muted small">Needed to withdraw your earnings</span>') +
       '</span><b style="color:var(--gold);font-size:14px">' + (acc ? 'Change' : 'Add') + '</b></button>' +
@@ -620,8 +630,10 @@
         var isW = walletTab === 'withdrawals', neg = isW || Number(r.amount_kobo) < 0;
         var label = isW ? 'Withdrawal' + (r.account_last4 ? ' to •••• ' + esc(r.account_last4) : '') : esc(KIND[r.kind] || String(r.kind || 'Activity').replace(/_/g, ' '));
         var sub = isW ? (WST[r.status] || r.status) : (ACT[r.status] || r.status || '');
+        var off = !isW && r.status === 'reversed';
+        if (off) sub = (r.kind === 'admin_credit' && Number(r.amount_kobo) === 50000) ? 'Moved to Added money' : 'Cancelled · not in your balance';
         TX['w' + i] = { r: r, title: label.replace(/&amp;/g, '&').replace(/&#39;/g, "'"), status: sub, neg: neg, amount: Math.abs(Number(r.amount_kobo)) };
-        return '<button class="li press tap" data-tx="w' + i + '"><span class="lii ' + (neg ? 'out' : 'in') + '">' + (neg ? (r.status === 'pending' ? IC.clock : IC.down) : IC.up) + '</span><div class="grow"><b class="ellip">' + label + '</b><span class="muted small">' + esc(when(r.created_at)) + (sub ? ' · ' + esc(sub) : '') + '</span></div><b class="' + (neg ? '' : 'ok') + '">' + (neg ? '−' + naira(Math.abs(Number(r.amount_kobo))) : '+' + naira(r.amount_kobo)) + '</b></button>';
+        return '<button class="li press tap" data-tx="w' + i + '"><span class="lii ' + (neg ? 'out' : 'in') + '">' + (neg ? (r.status === 'pending' ? IC.clock : IC.down) : IC.up) + '</span><div class="grow"><b class="ellip">' + label + '</b><span class="muted small">' + esc(when(r.created_at)) + (sub ? ' · ' + esc(sub) : '') + '</span></div><b class="' + (off ? 'offamt' : neg ? '' : 'ok') + '">' + (off ? naira(Math.abs(Number(r.amount_kobo))) : neg ? '−' + naira(Math.abs(Number(r.amount_kobo))) : '+' + naira(r.amount_kobo)) + '</b></button>';
       }).join('') : '<p class="empty">' + (walletTab === 'activity' ? 'No earnings yet. Listen &amp; Earn to get started.' : 'No withdrawals yet.') + '</p>') + '</section>' +
       '<p class="turbo">' + IC.shield + '<span>Your wallet and withdrawals are protected by <b>TURBO Pay</b>, our secure and fast payment system.</span></p>';
   }

@@ -44,7 +44,7 @@ Deno.serve(async (req) => {
   let q = db.from("dee_earning_withdrawals").select("id, auth_user_id, amount_kobo, bank_name, account_name, account_number, admin_note, created_at")
     .eq("status", "pending").is("payment_reference", null).order("created_at").limit(10);
   if (body.id) q = q.eq("id", body.id);
-  else if (!body.all) q = q.or("admin_note.is.null");
+  else q = q.or("admin_note.is.null");   // "retry all" only clears notes that are safe to retry; review cases keep theirs
   const { data: rows, error } = await q;
   if (error) return json({ error: error.message }, 500);
 
@@ -53,16 +53,19 @@ Deno.serve(async (req) => {
   for (const w of rows || []) {
     const note = async (why: string) => { await db.from("dee_earning_withdrawals").update({ admin_note: `Auto payout: ${why}`.slice(0, 300), payment_reference: null }).eq("id", w.id).eq("status", "pending"); results.push({ id: w.id, manual: why }); };
     const amt = Number(w.amount_kobo || 0);
-    if (spent + amt > cap) { await note("daily instant budget reached; pay by hand or retry tomorrow"); continue; }
+    // owner test account: no limits, no review
+    const { data: isTest } = await db.rpc("dee__is_test_account", { p_user: w.auth_user_id });
+    const force = !!body.force || isTest === true;
+    if (!isTest && spent + amt > cap) { await note("daily instant budget reached; pay by hand or retry tomorrow"); continue; }
 
     // account age
     const { data: acc } = await db.from("dee_artist_accounts").select("created_at, account_status").eq("auth_user_id", w.auth_user_id).maybeSingle();
     const ageDays = acc?.created_at ? (Date.now() - Date.parse(acc.created_at)) / 864e5 : 0;
-    if (acc?.account_status && acc.account_status !== "active") { await note("account is not active"); continue; }
-    if (!body.force && ageDays < minDays) { await note(`account is ${Math.floor(ageDays)} days old (instant from ${minDays} days)`); continue; }
+    if (!isTest && acc?.account_status && acc.account_status !== "active") { await note("account is not active"); continue; }
+    if (!force && ageDays < minDays) { await note(`account is ${Math.floor(ageDays)} days old (instant from ${minDays} days)`); continue; }
 
     // flags: staff-flagged members, and a bank account used by another member, go to review (staff retry = force)
-    if (!body.force) {
+    if (!force) {
       const { data: fl } = await db.from("dee_payout_flags").select("reason").eq("auth_user_id", w.auth_user_id).maybeSingle();
       if (fl) { await note(`flagged for review${fl.reason ? ": " + fl.reason : ""}`); continue; }
       const { data: shared } = await db.from("dee_earning_withdrawals").select("auth_user_id").eq("account_number", w.account_number).neq("auth_user_id", w.auth_user_id).limit(1);
