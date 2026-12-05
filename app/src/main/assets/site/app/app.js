@@ -860,7 +860,6 @@
         '<a href="https://www.instagram.com/officialriseroom/" target="_blank" rel="noopener"><span class="mi">' + IC.insta + '</span><span class="grow"><b>Follow us on Instagram</b><span class="muted small">@officialriseroom</span></span>' + IC.chev + '</a>' +
         '<a href="#" onclick="window.rrPinSheet&&window.rrPinSheet();return false"><span class="mi">' + IC.lock + '</span><span class="grow"><b>TURBO Pay PIN</b><span class="muted small">Your 4-digit withdrawal PIN</span></span>' + IC.chev + '</a>' +
         '<a href="/privacy"><span class="mi">' + IC.lock + '</span><span class="grow"><b>Privacy</b></span>' + IC.chev + '</a>' +
-        (IS_APP ? '' : '<a href="/artist-portal-classic.html"><span class="mi">' + IC.grid + '</span><span class="grow"><b>Classic site</b><span class="muted small">The old Riseroom portal</span></span>' + IC.chev + '</a>') +
         '<button data-a="signout"><span class="mi">' + IC.out + '</span><span class="grow"><b style="color:var(--bad)">Sign out</b></span></button></section>' +
       '<div class="os"><span class="tm">' + TMARK + 'Runs on TURBO OS</span><span>Riseroom by TURBO · Services powered by DEE RECORDS</span><span>Version ' + esc(NATIVE && NATIVE.version ? NATIVE.version() : '1.0') + '</span></div>';
   }
