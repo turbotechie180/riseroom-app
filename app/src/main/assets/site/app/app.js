@@ -310,7 +310,7 @@
     try { localStorage.setItem('rr-welcome-2026b', '1'); } catch (_) {}
     openSheet('<div class="done" style="gap:14px"><span class="appicon big">' + LOGO + '</span><h2>Welcome to the new Riseroom</h2>' +
       '<p style="margin:0;line-height:1.6;color:#dbe4f3">Riseroom has been rebuilt from the ground up: faster, lighter on data and more reliable. Thank you for being part of it.</p>' +
-      '<div class="gift"><b>₦500 bonus for you</b><span>Every existing Riseroom member receives ₦500 in their wallet as our thank-you.</span></div>' +
+      '<div class="gift"><b>₦500 credit for you</b><span>Every existing Riseroom member gets ₦500 credit in Added money, as our thank-you. Spend it on super likes, gifts and promotions. Credit can\'t be withdrawn.</span></div>' +
       '<p class="muted small" style="margin:0">Riseroom by TURBO · Runs on TURBO OS</p><button class="btn gold" data-close>Let\'s go</button></div>');
   }
 
