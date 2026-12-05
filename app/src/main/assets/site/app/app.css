@@ -670,3 +670,7 @@ body.typing .screen { padding-bottom:16px !important; }
 .dflow i { height:4px; border-radius:4px; background:rgba(255,255,255,.1); }
 .dflow .on { color:#e8eefb; }
 .dflow .on i { background:var(--gold); }
+/* Artist total streams */
+.strhero { gap:4px; }
+.strbig { font-family:var(--display); font-size:46px; line-height:1; color:var(--gold2, #f3d98d); letter-spacing:-.02em; }
+.strrank { color:var(--gold); font-weight:800; }

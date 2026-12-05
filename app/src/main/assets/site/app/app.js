@@ -698,6 +698,11 @@
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-ttab]'); if (b) { taskTab = b.dataset.ttab; paint(true); } });
 
   var sumTab = 'listener';
+  var streams = null, streamsAt = 0;
+  function loadStreams() {
+    if (Date.now() - streamsAt < 60000) return; streamsAt = Date.now();
+    soft(SB.rpc('dee_my_song_streams')).then(function (d) { if (d && d.total_streams != null) { streams = d; if (S.route === 'summary') paint(); } });
+  }
   function vSummary() {
     var tab = function (id, l) { return '<button type="button" data-stab="' + id + '" aria-selected="' + (sumTab === id) + '">' + l + '</button>'; };
     var body = '';
@@ -712,12 +717,22 @@
         '<h2 class="sumh">Recently played</h2>' + (played.length ? '<section class="sumlist">' + played.slice(0, 20).map(function (x) { return row(x, wasEarned(x.id) ? '<span class="tag live">Earned</span>' : IC.chev); }).join('') + '</section>' : '<p class="empty">Songs you play show up here.</p>') +
         '<p class="muted small" style="margin:0;text-align:center">History on this phone. Your wallet has every payment.</p>';
     } else {
+      loadStreams();
       var subs = S.subs || [], live = subs.filter(function (x) { return statusOf(x.status).k === 'live' && !x.listen_removed; });
-      var total = subs.reduce(function (a, x) { return a + Number(x.paid_listens || 0); }, 0), top = Math.max(1, Math.max.apply(null, subs.map(function (x) { return Number(x.paid_listens || 0); }).concat([0])));
-      body = '<section class="sumstats"><div><b>' + subs.length + '</b><span>Releases</span></div><div><b>' + live.length + '</b><span>In Listen &amp; Earn</span></div><div><b>' + total.toLocaleString('en-NG') + '</b><span>Paid listens</span></div><div><b>' + short((S.stats || {}).unique_listeners) + '</b><span>Listeners</span></div></section>' +
-        '<h2 class="sumh">Your songs</h2>' + (subs.length ? '<section class="sumlist">' + subs.map(function (x) {
-          var so = statusOf(x.listen_removed ? 'taken_down' : x.status), n = Number(x.paid_listens || 0);
-          return '<div class="cardrow" style="flex-wrap:wrap"><span class="art" style="background:' + artFor(x.id) + '">' + esc(initials(x.song_title)) + '</span><span class="grow"><b class="ellip">' + esc(x.song_title || 'Untitled') + '</b><span class="muted small">' + n.toLocaleString('en-NG') + ' paid listen' + (n === 1 ? '' : 's') + '</span></span><span class="tag ' + so.k + '">' + so.label + '</span><div class="prog" style="flex-basis:100%;height:6px"><i style="width:' + Math.round(n / top * 100) + '%"></i></div></div>';
+      var per = {}; ((streams && streams.songs) || []).forEach(function (x) { per[String(x.song_id)] = x; });
+      var sOf = function (x) { var p = per[String(x.id)]; return p ? Number(p.streams || 0) : Number(x.paid_listens || 0); };
+      var paidT = subs.reduce(function (a, x) { return a + Number(x.paid_listens || 0); }, 0);
+      var totS = streams ? Number(streams.total_streams || 0) : null;
+      var sorted = subs.slice().sort(function (a, b) { return sOf(b) - sOf(a); });
+      var top = Math.max(1, Math.max.apply(null, subs.map(sOf).concat([0])));
+      loadArts(subs.map(function (x) { return x.id; }));
+      body = '<section class="hero strhero"><p class="lbl">Total streams</p><b class="strbig">' + (totS == null ? '…' : totS.toLocaleString('en-NG')) + '</b>' +
+          '<span class="muted small">' + (streams && streams.today ? '+' + Number(streams.today).toLocaleString('en-NG') + ' today · ' : '') + 'every 60-second listen on Riseroom</span></section>' +
+        '<section class="sumstats"><div><b>' + paidT.toLocaleString('en-NG') + '</b><span>Paid listens</span></div><div><b>' + (streams ? Number(streams.listeners || 0).toLocaleString('en-NG') : short((S.stats || {}).unique_listeners)) + '</b><span>Listeners</span></div><div><b>' + subs.length + '</b><span>Releases</span></div><div><b>' + live.length + '</b><span>In Listen &amp; Earn</span></div></section>' +
+        '<h2 class="sumh">Your songs</h2>' + (subs.length ? '<section class="sumlist">' + sorted.map(function (x, i) {
+          var so = statusOf(x.listen_removed ? 'taken_down' : x.status), n = sOf(x), pd = Number(x.paid_listens || 0), p = per[String(x.id)];
+          return '<div class="cardrow" style="flex-wrap:wrap"><span class="art" style="' + songArt({ song_id: x.id }) + '"></span><span class="grow"><b class="ellip">' + (i < 3 && n ? '<span class="strrank">#' + (i + 1) + '</span> ' : '') + esc(x.song_title || 'Untitled') + '</b><span class="muted small">' + n.toLocaleString('en-NG') + ' streams · ' + pd.toLocaleString('en-NG') + ' paid' + (p && p.listeners ? ' · ' + Number(p.listeners).toLocaleString('en-NG') + ' listeners' : '') + '</span></span><span class="tag ' + so.k + '">' + esc(so.label) + '</span>' +
+            '<div class="prog" style="flex-basis:100%;height:6px"><i style="width:' + Math.round(n / top * 100) + '%"></i></div></div>';
         }).join('') + '</section>' : '<p class="empty">No releases yet. Tap Submit to send your first song.</p>');
     }
     return head('My summary', true) + '<div class="seg">' + tab('listener', 'Music lover') + tab('artist', 'Artist') + '</div>' + body;
