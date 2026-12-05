@@ -100,7 +100,10 @@
     return A.head('Release', true) +
       '<div class="rel">' + PL.block(s) + linkRow(s) + actRow(s) + '</div>' +
       '<section class="card" id="comments"><h2>Comments' + (cs ? ' · ' + cs.length : '') + '</h2>' +
-        (cs == null ? A.skel(2) : roots.length ? roots.map(function (c) { return comment(c, replies(c.id)); }).join('') : '<p class="muted" style="margin:0">No comments yet. Be the first.</p>') +
+        (cs == null ? A.skel(2) : roots.length ? (D.cOpen
+          ? '<div class="clist">' + roots.map(function (c) { return comment(c, replies(c.id)); }).join('') + '</div><button type="button" class="cmore" data-cmore="0">Show less</button>'
+          : roots.slice(0, 2).map(function (c) { return comment(c, replies(c.id)); }).join('') + (roots.length > 2 ? '<button type="button" class="cmore" data-cmore="1">View all ' + cs.length + ' comments</button>' : ''))
+          : '<p class="muted" style="margin:0">No comments yet. Be the first.</p>') +
       '<form id="cForm" class="replybar">' + (D.replyTo ? '<span class="replying">Replying to ' + esc(D.replyTo.name) + ' <button type="button" id="cCancel" aria-label="Cancel reply">×</button></span>' : '') +
         '<textarea class="input" id="cText" rows="1" maxlength="500" placeholder="' + (D.replyTo ? 'Write a reply' : 'Add a comment') + '"></textarea><button class="btn gold press" id="cGo" style="width:auto;padding:0 18px" aria-label="Post">' + IC.send + '</button></form></section>';
   }, function () {
@@ -108,6 +111,7 @@
     if (s) PL.loadArts([s.song_id]);
     loadLinks();
     var f = $('cForm'); if (!f) return;
+    document.querySelectorAll('[data-cmore]').forEach(function (b) { b.onclick = function () { D.cOpen = b.dataset.cmore === '1'; A.paint(true); if (!D.cOpen) { var c = $('comments'); if (c) c.scrollIntoView({ block: 'start' }); } }; });
     var cc = $('cCancel'); if (cc) cc.onclick = function () { D.replyTo = null; A.paint(true); };
     var ta = $('cText'); if (ta) ta.oninput = function () { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 120) + 'px'; };
     f.onsubmit = async function (e) {
@@ -153,7 +157,7 @@
       return '<a class="lnk press" href="' + esc(L[k]) + '" target="_blank" rel="noopener" style="--b:' + BRAND[k][1] + '"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + BRAND[k][2] + '</svg>' + BRAND[k][0] + '</a>';
     }).join('') + '</div>';
   }
-  window.rrOpenSong = function (id, replace) { D.song = String(id); window.rrArtFirst = String(id); PL.loadArts([id]); if (PL.prep) PL.prep(id); D.replyTo = null; if (replace && S().route === 'song') { A.paint(); window.scrollTo(0, 0); } else A.go('song'); };
+  window.rrOpenSong = function (id, replace) { D.song = String(id); D.cOpen = false; window.rrArtFirst = String(id); PL.loadArts([id]); if (PL.prep) PL.prep(id); D.replyTo = null; if (replace && S().route === 'song') { A.paint(); window.scrollTo(0, 0); } else A.go('song'); };
 
   function actRow(s) {
     var id = s.song_id, l = D.likes[id];
@@ -184,7 +188,7 @@
     if (t.dataset.play) { PL.pick(t.dataset.play); return setTimeout(function () { A.paint(true); }, 300); }
     if (t.dataset.genre) { D.genre = t.dataset.genre; return A.paint(true); }
     if (t.hasAttribute('data-focus-comment')) { var ta = $('cText'); if (ta) { ta.focus(); ta.scrollIntoView({ block: 'center' }); } return; }
-    if (t.dataset.reply) { D.replyTo = { id: t.dataset.reply, name: t.dataset.name }; A.paint(true); var x = $('cText'); if (x) x.focus(); return; }
+    if (t.dataset.reply) D.cOpen = true; if (t.dataset.reply) { D.replyTo = { id: t.dataset.reply, name: t.dataset.name }; A.paint(true); var x = $('cText'); if (x) x.focus(); return; }
     if (t.dataset.clike) {
       var want = t.dataset.on !== '1';
       var r = await SB.rpc('dee_comment_like', { p_kind: 'song', p_comment: t.dataset.clike, p_like: want });

@@ -467,3 +467,9 @@ html { -webkit-text-size-adjust:100%; text-size-adjust:100%; touch-action:manipu
 /* The earning ring must never catch taps meant for the play button */
 .ringsvg, .nowring svg { pointer-events:none; }
 .ringwrap .pplay { position:relative; z-index:1; }
+/* Comments: short by default */
+.clist { max-height:55vh; overflow-y:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; margin:0 -4px; padding:0 4px; }
+.cmore { background:none; border:1px solid var(--line, rgba(140,185,255,.16)); border-radius:12px; color:var(--gold); font:700 14px inherit; padding:10px; width:100%; cursor:pointer; }
+/* Typing: no floating bottom bar */
+body.typing .nav, body.typing .navbar, body.typing nav.tabs-bottom { display:none !important; }
+body.typing .screen { padding-bottom:16px !important; }

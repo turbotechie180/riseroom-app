@@ -342,19 +342,33 @@
   // ================= Navigation =================
   var TABS = IS_APP ? { home: 1, discover: 1, submit: 1, earn: 1, wallet: 1 } : { home: 1, promote: 1, submit: 1, wallet: 1, more: 1 };
   var soonDefault = 'Community';
+  // Every screen remembers where you scrolled to; back (or returning to a tab) brings you there again.
+  // While typing, hide the bottom bar so it doesn't float above the keyboard (iPhone and Android)
+  document.addEventListener('focusin', function (e) { if (e.target.matches && e.target.matches('input:not([type=checkbox]):not([type=radio]):not([type=file]),textarea,select')) document.body.classList.add('typing'); });
+  document.addEventListener('focusout', function () { setTimeout(function () { var a = document.activeElement; if (!a || !a.matches || !a.matches('input,textarea,select')) document.body.classList.remove('typing'); }, 120); });
+  var SCROLLS = {};
+  function keepScroll() { if (S.route) SCROLLS[S.route] = window.scrollY; }
+  function backTo(y) {
+    if (!y) { window.scrollTo(0, 0); return; }
+    var tries = 0;
+    (function again() { window.scrollTo(0, y); if (Math.abs(window.scrollY - y) > 4 && ++tries < 12) setTimeout(again, 120); })();
+  }
   function go(route, reset) {
+    keepScroll();
+    var from = S.route;
     if (reset) S.stack = [];
     else if (S.route && S.route !== route && !TABS[route]) S.stack.push(S.route);
     else if (TABS[route]) S.stack = [];
     S.route = route;
     paint(true);
-    window.scrollTo(0, 0);
+    // Tabs come back where you left them; a newly opened screen starts at the top
+    if (TABS[route] && from !== route) backTo(SCROLLS[route] || 0); else window.scrollTo(0, 0);
     if (route !== 'earn') ready();
   }
   window.rrAppBack = function () {
     if (!$('sheet').hidden) { closeSheet(); return true; }
     if (!S.user) return false;
-    if (S.stack.length) { S.route = S.stack.pop(); paint(true); return true; }
+    if (S.stack.length) { keepScroll(); S.route = S.stack.pop(); paint(true); backTo(SCROLLS[S.route] || 0); return true; }
     if (S.route !== 'home') { go('home', true); return true; }
     return false;
   };
