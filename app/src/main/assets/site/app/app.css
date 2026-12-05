@@ -634,3 +634,7 @@ body.typing .screen { padding-bottom:16px !important; }
 .dtile[aria-pressed="true"] { border-color:var(--gold); box-shadow:0 0 0 2px rgba(226,192,107,.35); }
 .dthumb { width:100%; aspect-ratio:1.586; border-radius:10px; display:grid; place-items:center; }
 .dthumb i { font-style:normal; font-weight:800; font-size:18px; }
+/* Sheets reach the very bottom of the screen (iPhone toolbars) */
+.sheet { height:100dvh; }
+.sheet-panel { padding-bottom:calc(28px + env(safe-area-inset-bottom, 0px)); max-height:88dvh; }
+.sheet-panel { box-shadow:0 240px 0 0 var(--card); }

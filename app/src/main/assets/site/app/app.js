@@ -875,12 +875,12 @@
   var TXLBL = { reference: 'Reference', payment_reference: 'Reference', tx_ref: 'Reference', song_title: 'Song', title: 'Title', note: 'Note', description: 'Description', reason: 'Reason', details: 'Details',
     service_name: 'Service', service: 'Service', package_name: 'Package', package: 'Package', bank_name: 'Bank', account_name: 'Account name', account_last4: 'Account', fee_kobo: 'Fee', net_kobo: 'You receive',
     hold_until: 'Hold ends', available_at: 'Available', paid_at: 'Paid', processed_at: 'Processed', created_at: 'Date', updated_at: 'Updated', payment_method: 'Paid with', channel: 'Paid with', network: 'Network', phone: 'Phone',
-    service_fee: 'Service fee', total_amount: 'Total', total_amount_kobo: 'Total', amount_kobo: 'Amount', kind: 'Type', id: 'Activity ID' };
-  var TXSKIP = /^(user_id|auth_user_id|artist_id|artist_account_id|account_id|owner_id|song_id|order_id|status|payment_status|amount|amount_kobo|total_amount|total_amount_kobo|total|price|package_amount|custom_amount|service_fee|raw|payload|source|flw_ref|tx_id|transaction_id|gateway_response)$/;
+    service_fee: 'Service fee', total_amount: 'Total', total_amount_kobo: 'Total', amount_kobo: 'Amount', kind: 'Type', id: 'Activity ID', base_amount_kobo: 'Price', base_amount: 'Price', service_fee_kobo: 'Service fee', customer_name: 'Name', customer_email: 'Email', email: 'Email', phone: 'Phone', created_at: 'Date' };
+  var TXSKIP = /^(currency|artist_link_payment_status|link_payment_status|payment_link|link|checkout_url|redirect_url|order_reference|deposit_id|gift_card_id|spend_id|withdrawal_id|source_event_id|user_id|auth_user_id|artist_id|artist_account_id|account_id|owner_id|song_id|order_id|status|payment_status|amount|amount_kobo|total_amount|total_amount_kobo|total|price|package_amount|custom_amount|service_fee|raw|payload|source|flw_ref|tx_id|transaction_id|gateway_response)$/;
   // Pull the readable sentence out of a details field that may hold technical data
   function humanText(v) {
     var o = v;
-    if (typeof o === 'string') { var t = o.trim(); if (!/^[\[{]/.test(t)) return t; try { o = JSON.parse(t); } catch (_) { return ''; } }
+    if (typeof o === 'string') { var t = o.trim(); if (!/^[\[{]/.test(t)) return t.split(/\n/).filter(function (ln) { return !/\bID:\s*[0-9a-f-]{16,}/i.test(ln); }).join('\n'); try { o = JSON.parse(t); } catch (_) { return ''; } }
     if (!o || typeof o !== 'object') return '';
     var keys = ['request_details_text', 'details_text', 'text', 'message', 'note', 'description', 'details'];
     for (var i = 0; i < keys.length; i++) { var x = o[keys[i]]; if (typeof x === 'string' && x.trim() && !/^[\[{]/.test(x.trim())) return x.trim(); }
@@ -912,7 +912,7 @@
       var v = txVal(k, r[k]); if (!v) return;
       if (k === 'kind' && t.title) return;
       seen[TXLBL[k] || k] = 1;
-      var lbl = TXLBL[k] || k.replace(/_/g, ' ').replace(/^./, function (c) { return c.toUpperCase(); });
+      var lbl = TXLBL[k] || k.replace(/_kobo$/, '').replace(/_/g, ' ').replace(/^./, function (c) { return c.toUpperCase(); });
       var copy = /reference|tx_ref|^id$/.test(k);
       rows += '<div class="txr"><span class="muted">' + esc(lbl) + '</span><span class="txv' + (copy ? ' mono' : '') + '">' + esc(v).replace(/\n/g, '<br>') + (copy ? ' <button class="linkbtn" data-copy="' + esc(String(r[k])) + '">Copy</button>' : '') + '</span></div>';
     });
