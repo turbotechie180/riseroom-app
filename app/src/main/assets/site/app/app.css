@@ -676,3 +676,8 @@ body.typing .screen { padding-bottom:16px !important; }
 .strrank { color:var(--gold); font-weight:800; }
 .agrid.two { grid-template-columns:repeat(2,minmax(0,1fr)); }
 .blneed { padding:14px 16px; border-radius:16px; background:rgba(226,192,107,.08); border:1px solid rgba(226,192,107,.35); font-size:14px; line-height:1.5; text-align:center; color:#e8eefb; } .blneed a { color:var(--gold); font-weight:700; } #blGo:disabled { opacity:.45; }
+/* Gift card: code and card type share the bottom row, never overlap */
+.gc-foot { display:flex; align-items:flex-end; justify-content:space-between; gap:10px; flex-wrap:wrap; position:relative; z-index:2; }
+.gc-foot .gc-kind { position:static; text-align:right; }
+.done .gcard { width:100%; max-width:340px; text-align:left; }
+.done .gc-amt { font-size:40px; }
