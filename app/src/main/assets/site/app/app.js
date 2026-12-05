@@ -1416,22 +1416,55 @@
   // ---- Withdrawal PIN ----
   var PIN = { has: null };
   async function pinStatus() { if (PIN.has == null) { var r = await soft(SB.rpc('dee_withdraw_pin_status')); PIN.has = !!(r && r.has_pin); } return PIN.has; }
-  function pinBox(id, label) { return '<div class="field"><label for="' + id + '">' + label + '</label><input class="input pinin" id="' + id + '" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="••••"></div>'; }
-  function pinSheet(change, then) {
-    openSheet('<h2>' + (change ? 'Change withdrawal PIN' : 'Create your TURBO Pay PIN') + '</h2><p class="muted" style="margin:0">' + (change ? 'Enter your current PIN, then a new one.' : 'You\'ll enter this 4-digit TURBO Pay PIN every time you withdraw. Don\'t share it with anyone.') + '</p>' +
-      (change ? pinBox('pOld', 'Current PIN') : '') + pinBox('pNew', change ? 'New PIN' : 'PIN') + pinBox('pNew2', 'Type it again') +
-      '<p class="msg bad" id="pMsg" hidden></p><button class="btn gold press" id="pGo">Save PIN</button><button class="btn ghost" data-close>Cancel</button>' +
-      (change ? '<p class="muted small" style="margin:0;text-align:center">Forgot it? Message support to reset it.</p>' : ''));
-    $('pGo').onclick = async function () {
-      var a = $('pNew').value, b = $('pNew2').value, m = $('pMsg'), o = $('pOld');
-      m.hidden = true;
-      if (!/^\d{4}$/.test(a)) { m.hidden = false; m.textContent = 'Your PIN must be 4 digits.'; return; }
-      if (a !== b) { m.hidden = false; m.textContent = 'The two PINs don\'t match.'; return; }
-      var r = await SB.rpc('dee_withdraw_pin_set', { p_pin: a, p_old: o ? o.value : null });
-      if (r.error || (r.data && r.data.ok === false)) { m.hidden = false; m.textContent = safeMsg((r.data && r.data.message) || r.error); return; }
-      PIN.has = true; toast(change ? 'PIN changed' : 'PIN saved');
-      if (then) then(); else closeSheet();
+  // In-app number pad (no phone keyboard, so nothing jumps around)
+  var BKSP = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 5H9l-6 7 6 7h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1z"/><path d="M17 9l-5 6M12 9l5 6"/></svg>';
+  function padHtml(title, sub) {
+    var k = ''; ['1','2','3','4','5','6','7','8','9','','0','x'].forEach(function (d) {
+      k += d === '' ? '<span></span>' : '<button type="button" class="pk press" data-k="' + d + '" aria-label="' + (d === 'x' ? 'Delete' : d) + '">' + (d === 'x' ? BKSP : d) + '</button>';
+    });
+    return '<div class="pinwrap"><b class="pintitle" id="padT">' + title + '</b><p class="muted small pinsub" id="padS">' + (sub || '') + '</p>' +
+      '<div class="pindots" id="padD"><i></i><i></i><i></i><i></i></div><p class="msg bad pinmsg" id="padM" hidden></p><div class="pinkeys" id="padK">' + k + '</div></div>';
+  }
+  function padRun(done) {
+    var v = '', busy = false, dots = $('padD');
+    function draw() { [].forEach.call(dots.children, function (d, i) { d.classList.toggle('on', i < v.length); }); }
+    var api = {
+      reset: function (msg) { v = ''; busy = false; draw(); var m = $('padM'); if (msg) { m.hidden = false; m.textContent = msg; dots.classList.remove('shake'); void dots.offsetWidth; dots.classList.add('shake'); try { navigator.vibrate && navigator.vibrate(60); } catch (_) {} } else m.hidden = true; },
+      busy: function (b) { busy = b; $('padK').classList.toggle('wait', b); },
+      title: function (t, sub) { $('padT').textContent = t; if (sub != null) $('padS').textContent = sub; }
     };
+    $('padK').onclick = function (e) {
+      var b = e.target.closest('[data-k]'); if (!b || busy) return;
+      var k = b.dataset.k; $('padM').hidden = true;
+      if (k === 'x') v = v.slice(0, -1); else if (v.length < 4) v += k;
+      draw();
+      if (v.length === 4) { var got = v; setTimeout(function () { done(got, api); }, 120); }
+    };
+    return api;
+  }
+  function pinSheet(change, then) {
+    var steps = change ? ['old', 'new', 'again'] : ['new', 'again'], st = 0, oldPin = null, first = null;
+    var T = { old: ['Enter your current PIN', 'Your 4-digit TURBO Pay PIN'], new: [change ? 'Choose a new PIN' : 'Create your TURBO Pay PIN', 'You\'ll enter it every time you withdraw. Don\'t share it.'], again: ['Type it again', 'To make sure it\'s right'] };
+    openSheet(padHtml(T[steps[0]][0], T[steps[0]][1]) + '<button class="btn ghost" data-close>Cancel</button>' +
+      (change ? '<p class="muted small" style="margin:0;text-align:center">Forgot it? Message support to reset it.</p>' : ''));
+    var pad = padRun(async function (v, api) {
+      var cur = steps[st];
+      if (cur === 'old') oldPin = v;
+      if (cur === 'new') { if (/^(\d)\1{3}$/.test(v) || v === '1234' || v === '4321') return api.reset('Choose a PIN that is harder to guess.'); first = v; }
+      if (cur === 'again') {
+        if (v !== first) { st = steps.indexOf('new'); api.title(T.new[0], T.new[1]); return api.reset('The two PINs didn\'t match. Try again.'); }
+        api.busy(true);
+        var r = await SB.rpc('dee_withdraw_pin_set', { p_pin: v, p_old: oldPin });
+        if (r.error || (r.data && r.data.ok === false)) {
+          st = 0; api.title(T[steps[0]][0], T[steps[0]][1]); api.busy(false);
+          return api.reset(safeMsg((r.data && r.data.message) || r.error));
+        }
+        PIN.has = true; toast(change ? 'PIN changed' : 'PIN saved');
+        if (then) then(); else closeSheet();
+        return;
+      }
+      st++; api.title(T[steps[st]][0], T[steps[st]][1]); api.reset();
+    });
   }
   window.rrPinSheet = function () { pinStatus().then(function (h) { pinSheet(!!h); }); };
   async function withdrawSheet() {
@@ -1451,22 +1484,33 @@
       '<input class="amtinput" id="wAmt" type="number" inputmode="numeric" min="' + MIN_WD / 100 + '" max="' + k / 100 + '" step="1" value="' + k / 100 + '" aria-label="Amount in naira" readonly>' +
       '<div class="cardrow" style="padding:12px"><span class="qi" style="width:40px;height:40px;border-radius:12px">' + IC.bank + '</span><span class="grow"><b class="ellip">' + esc(S.acc.account_name) + '</b><span class="muted small">' + esc(S.acc.bank_name) + ' · •••• ' + esc(String(S.acc.account_number).slice(-4)) + '</span></span><button class="btn ghost" style="width:auto;min-height:40px" id="wChg">Change</button></div>' +
       '<div><div class="kv"><span class="muted">Amount</span><b id="wA">' + naira(k) + '</b></div><div class="kv"><span class="muted">' + (early ? 'Early fee (' + EARLY_PCT + '%) + ₦50 charge' : 'Withdrawal charge') + '</span><b>' + (fee > 0 ? '−' + naira(fee) : 'Free') + '</b></div><div class="kv big"><span>You receive</span><span id="wR" class="ok">' + naira(Math.max(k - fee, 0)) + '</span></div></div>' +
-      '<p class="muted small" style="margin:0"><b style="color:var(--gold2)">TURBO Pay</b> sends it to your bank instantly. If a check is needed, it arrives within 24 hours.</p>' + pinBox('wPin', 'TURBO Pay PIN') + '<p class="msg bad" id="wMsg" hidden></p>' +
-      '<button class="btn gold press" id="wGo">' + (early ? 'Withdraw early · get ' + naira(k - fee) : 'Confirm withdrawal') + '</button><button class="btn ghost" data-close>Cancel</button>');
+      '<p class="muted small" style="margin:0"><b style="color:var(--gold2)">TURBO Pay</b> sends it to your bank instantly. If a check is needed, it arrives within 24 hours.</p><p class="msg bad" id="wMsg" hidden></p>' +
+      '<button class="btn gold press" id="wGo">' + (early ? 'Continue · get ' + naira(k - fee) : 'Continue · get ' + naira(k - fee)) + '</button><button class="btn ghost" data-close>Cancel</button>');
     var inp = $('wAmt'), want = function () { return Math.floor(Number(inp.value) * 100); };
     inp.oninput = function () { var v = want(); $('wA').textContent = naira(v > 0 ? v : 0); $('wR').textContent = naira(Math.max(v - fee, 0)); };
     $('wChg').onclick = function () { bankSheet(true); };
     $('wGo').onclick = async function () {
       var v = want(), m = $('wMsg'), b = $('wGo');
       if (!(v >= MIN_WD && v <= k)) { m.hidden = false; m.textContent = 'Enter an amount from ' + naira(MIN_WD) + ' up to ' + naira(k) + '.'; return; }
-      var pin = ($('wPin') || {}).value || '';
-      if (!/^\d{4}$/.test(pin)) { m.hidden = false; m.textContent = 'Enter your 4-digit TURBO Pay PIN.'; return; }
-      b.disabled = true; b.innerHTML = '<span class="spin"></span>Sending your request…'; m.hidden = true;
-      var r = await SB.rpc('dee_request_withdrawal_pin', { p_bank_name: S.acc.bank_name, p_account_name: S.acc.account_name, p_account_number: S.acc.account_number, p_amount_kobo: v, p_pin: pin });
-      if (r.error || (r.data && r.data.success === false)) { b.disabled = false; b.textContent = 'Confirm withdrawal'; m.hidden = false; m.textContent = safeMsg((r.data && r.data.message) || r.error); return; }
-      openSheet('<div class="done"><span class="ck">' + IC.tick + '</span><h2>Request sent</h2><p class="muted" style="margin:0;line-height:1.5">' + esc((r.data && r.data.message && safeMsg(r.data.message)) || naira(v - fee) + ' to your ' + S.acc.bank_name + ' account now. Most arrive within minutes.') + '</p><button class="btn gold" data-close>Done</button></div>');
-      walletTab = 'withdrawals'; S.loadedAt = 0; loadAll(true);
+      var acc = S.acc, back = withdrawSheet;
+      openSheet(padHtml('Enter your TURBO Pay PIN', 'To send ' + naira(v - fee) + ' to ' + (acc.bank_name || 'your bank') + ' •••• ' + String(acc.account_number || '').slice(-4)) +
+        '<button class="btn ghost" id="wBack">Back</button>');
+      $('wBack').onclick = function () { back(); };
+      padRun(async function (pin, api) {
+        api.busy(true); api.title('Sending…', 'TURBO Pay is sending your withdrawal');
+        var r = await SB.rpc('dee_request_withdrawal_pin', { p_bank_name: acc.bank_name, p_account_name: acc.account_name, p_account_number: acc.account_number, p_amount_kobo: v, p_pin: pin });
+        if (r.error || (r.data && r.data.success === false)) {
+          api.busy(false); api.title('Enter your TURBO Pay PIN', 'To send ' + naira(v - fee) + ' to ' + (acc.bank_name || 'your bank') + ' •••• ' + String(acc.account_number || '').slice(-4));
+          return api.reset(safeMsg((r.data && r.data.message) || r.error));
+        }
+        done(r);
+      });
+      return;
     };
+    function done(r) {
+      openSheet('<div class="done"><span class="ck">' + IC.tick + '</span><h2>Request sent</h2><p class="muted" style="margin:0;line-height:1.5">' + esc((r.data && r.data.message && safeMsg(r.data.message)) || naira(Math.max(Number((r.data && r.data.amount_kobo) || k) - 5000, 0)) + ' to your ' + S.acc.bank_name + ' account now. Most arrive within minutes.') + '</p><button class="btn gold" data-close>Done</button></div>');
+      walletTab = 'withdrawals'; S.loadedAt = 0; loadAll(true);
+    }
   }
 
   var BANKS = null;
