@@ -282,7 +282,10 @@
     };
   }
 
+  // Website only (never in the Android app), and only until Monday 7 Dec 2026, 00:00 Lagos time.
+  var WELCOME_UNTIL = Date.parse('2026-12-07T00:00:00+01:00');
   function welcomeBack() {
+    if (IS_APP || Date.now() >= WELCOME_UNTIL) return;
     try { if (localStorage.getItem('rr-welcome-2026b')) return; } catch (_) { return; }
     if (!$('sheet').hidden || new URLSearchParams(location.search).get('tx_ref')) return;
     try { localStorage.setItem('rr-welcome-2026b', '1'); } catch (_) {}
