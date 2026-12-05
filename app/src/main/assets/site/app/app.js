@@ -224,10 +224,10 @@
   }
   var tabUsed = false;
   // The address remembers the screen you're on (#earn, #song/<id>), so a reload brings you back to it.
-  var ROUTES = ['summary','home','wallet','earn','music','submit','tasks','alerts','ai','profile','more','discover','song','promote','passes','pitch','distribute','services','support','payments','gifts','bills','rules'];
+  var ROUTES = ['album','summary','home','wallet','earn','music','submit','tasks','alerts','ai','profile','more','discover','song','promote','passes','pitch','distribute','services','support','payments','gifts','bills','rules'];
   function syncHash() {
     try {
-      var r = S.route || 'home', h = r === 'home' ? '' : (r === 'song' && window.rrSongId && window.rrSongId() ? 'song/' + encodeURIComponent(window.rrSongId()) : r);
+      var r = S.route || 'home', h = r === 'home' ? '' : (r === 'song' && window.rrSongId && window.rrSongId() ? 'song/' + encodeURIComponent(window.rrSongId()) : r === 'album' && P.albumKey ? 'album/' + encodeURIComponent(P.albumKey) : r);
       if (ROUTES.indexOf(r) < 0) h = '';
       var want = location.pathname + location.search + (h ? '#' + h : '');
       if (location.pathname + location.search + location.hash !== want) history.replaceState(history.state, '', want);
@@ -236,6 +236,7 @@
   function hashRoute() {
     var h = decodeURIComponent((location.hash || '').slice(1));
     if (!h || h.indexOf('=') >= 0) return '';          // sign-in links put tokens in the address: not a screen
+    var am = /^album\/(.+)$/.exec(h); if (am) { P.albumKey = am[1]; return 'album'; }
     var m = /^song\/(.+)$/.exec(h);
     if (m) { if (window.rrSetSong) { window.rrSetSong(m[1]); return 'song'; } return 'earn'; }
     return ROUTES.indexOf(h) >= 0 ? h : '';
@@ -1643,16 +1644,44 @@
   // Keep numbers fresh
   setInterval(function () { if (S.user && !document.hidden) { soft(SB.rpc('dee_artist_touch_activity')); loadAll(true); } }, 5 * 60 * 1000);
 
-  // Album tile: list its songs in a sheet
+  // Album tile opens the album's own release page
   document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('[data-album]'); if (!b) return;
-    var g = P.groups[b.dataset.album]; if (!g) return;
-    e.preventDefault();
-    var done = g.tracks.filter(function (x) { return wasEarned(x.song_id); }).length;
-    openSheet('<div class="pf albumsheet"><div class="alhead"><span class="alart" style="' + songArt(g.tracks[0]) + '"></span><div class="grow"><span class="lbl">Album</span><h2 style="margin:2px 0 0">' + esc(g.album) + '</h2><span class="muted small">' + esc(g.artist || 'Riseroom artist') + ' · ' + g.tracks.length + ' songs · ' + done + ' earned today</span></div></div>' +
-      g.tracks.map(function (x, i) { var ok = wasEarned(x.song_id); return '<button class="cardrow press altrack" data-song="' + esc(x.song_id) + '"><span class="alnum">' + (i + 1) + '</span><span class="grow"><b class="ellip">' + esc(x.song_title || x.title || 'Song') + '</b><span class="muted small">' + (ok ? 'Earned today' : 'Listen 60s · +₦10') + '</span></span>' + (ok ? '<span class="tag live">✓</span>' : IC.chev) + '</button>'; }).join('') +
-      '<button class="btn ghost" data-close>Close</button></div>');
+    e.preventDefault(); P.albumKey = b.dataset.album; go('album');
   });
+  function albumGroup(key) {
+    if (P.groups[key]) return P.groups[key];
+    var g = groupAlbums(S.songs || []).filter(function (x) { return x.tracks && x.key === key; })[0];
+    if (g) P.groups[key] = g; return g || null;
+  }
+  VIEWS.album = function () {
+    var g = albumGroup(P.albumKey || '');
+    if (!g) {
+      if (S.songs == null || P.loading) { loadSongs(); return head('Album', true) + '<div class="rel"><div class="skel" style="height:220px;border-radius:22px"></div><div class="skel" style="height:56px;border-radius:14px"></div><div class="skel" style="height:56px;border-radius:14px"></div></div>'; }
+      return head('Album', true) + '<div class="tempty"><b>This album isn\'t in Listen &amp; Earn right now</b><span>Its songs may have finished their campaign.</span><button class="btn gold press" data-go="earn" style="margin-top:8px">Find more songs</button></div>';
+    }
+    var lead = g.tracks[0], cur = P.song, done = g.tracks.filter(function (x) { return wasEarned(x.song_id); }).length;
+    loadArts(g.tracks.map(function (x) { return x.song_id; }));
+    return head('Album', true) +
+      '<section class="alhero"><span class="alcover" style="' + songArt(lead) + '"></span><div class="alinfo"><span class="lbl">Album</span><h1>' + esc(g.album) + '</h1>' +
+        '<span class="muted">' + esc(g.artist || 'Riseroom artist') + ' · ' + g.tracks.length + ' songs</span>' +
+        '<div class="alstats"><span><b>' + done + '/' + g.tracks.length + '</b> earned today</span><span><b>+₦10</b> per song</span></div></div>' +
+        '<button class="btn gold press alplay" data-song="' + esc(lead.song_id) + '">' + IC.play + ' Play the album</button>' +
+        '<button class="btn dark press" data-alshare="' + esc(g.key) + '">' + IC.share + ' Share album</button></section>' +
+      '<section class="card" style="gap:8px"><h2>Songs</h2>' + g.tracks.map(function (x, i) {
+        var ok = wasEarned(x.song_id), on = cur && cur.song_id === x.song_id;
+        return '<button class="cardrow press altrack' + (on ? ' on' : '') + '" data-song="' + esc(x.song_id) + '"><span class="alnum">' + (on && !P.audio.paused ? '<span class="eqb"><i></i><i></i><i></i></span>' : (i + 1)) + '</span><span class="art" style="' + songArt(x) + '"></span><span class="grow"><b class="ellip">' + esc(x.song_title || x.title || 'Song') + '</b><span class="muted small">' + (ok ? 'Earned today' : 'Listen 60s · +₦10') + '</span></span>' + (ok ? '<span class="tag live">✓</span>' : IC.chev) + '</button>';
+      }).join('') + '</section>';
+  };
+  AFTER.album = function () {
+    var b = document.querySelector('[data-alshare]'); if (!b) return;
+    b.onclick = function () {
+      var g = albumGroup(b.dataset.alshare); if (!g) return;
+      var url = location.origin + '/app/#album/' + encodeURIComponent(g.key), text = 'Listen to "' + g.album + '" by ' + (g.artist || 'a Riseroom artist') + ' on Riseroom';
+      if (navigator.share) navigator.share({ title: g.album, text: text, url: url }).catch(function () {});
+      else { try { navigator.clipboard.writeText(text + ' ' + url); toast('Link copied'); } catch (_) {} }
+    };
+  };
   window.RRApp = { syncHash: syncHash, TX: TX, txSheet: txSheet, txAmount: txAmount,
     SB: SB, S: S, IC: IC, LOGO: LOGO, TMARK: TMARK, NATIVE: NATIVE,
     $: $, esc: esc, naira: naira, amtHtml: amtHtml, safeMsg: safeMsg, when: when, initials: initials, artFor: artFor, short: short,

@@ -703,3 +703,16 @@ body.typing .screen { padding-bottom:16px !important; }
 .bootos .tm svg { width:20px; height:20px; }
 @media (prefers-reduced-motion:reduce) { .bootglow { animation:none; } }
 .wdearly { display:flex; flex-direction:column; gap:4px; padding:14px 16px; border-radius:16px; background:rgba(255,166,77,.1); border:1px solid rgba(255,166,77,.4); font-size:14px; line-height:1.5; } .wdearly b { color:#ffc27a; } .wdearly span { color:#e8eefb; }
+/* Album release page */
+.alhero { display:flex; flex-direction:column; align-items:center; gap:14px; text-align:center; padding:6px 0 4px; }
+.alcover { width:min(72vw,280px); aspect-ratio:1; border-radius:24px; background-size:cover; background-position:center; box-shadow:0 30px 60px -28px rgba(0,0,0,.95), 10px -10px 0 -4px rgba(226,192,107,.22), 20px -20px 0 -8px rgba(226,192,107,.1); }
+.alinfo { display:flex; flex-direction:column; align-items:center; gap:4px; }
+.alinfo .lbl { font-size:11px; font-weight:800; letter-spacing:.18em; text-transform:uppercase; color:var(--gold); }
+.alinfo h1 { font-family:var(--display); font-size:30px; line-height:1.1; letter-spacing:-.02em; margin:0; }
+.alstats { display:flex; gap:8px; margin-top:6px; }
+.alstats span { padding:6px 12px; border-radius:999px; background:rgba(255,255,255,.06); border:1px solid var(--line); font-size:13px; color:#c9d3e3; }
+.alstats b { color:#fff; }
+.alplay, .alhero .btn.dark { width:100%; max-width:360px; }
+.alplay svg { width:20px; height:20px; }
+.altrack.on { border-color:rgba(226,192,107,.6); }
+.altrack .art { width:44px; height:44px; border-radius:10px; flex:none; background-size:cover; }
