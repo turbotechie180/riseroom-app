@@ -642,7 +642,7 @@
   var walletTab = 'activity';
   var KIND = { listener: 'Listen earnings', owner: 'Song earnings', referral: 'Referral', migrated: 'Opening balance', admin_credit: 'Credit from Riseroom', task_reward: 'Task reward', gift: 'Gift from a fan', deposit: 'Added with TURBO Pay', song_fee: 'Song fee' };
   var ACT = { pending: 'Being checked', available: 'Available', requested: 'Withdrawing', paid: 'Paid out', reversed: 'Cancelled', spent: 'Spent' };
-  var WST = { pending: 'Waiting for approval', paid: 'Sent to your bank', rejected: 'Returned to balance' };
+  var WST = { pending: 'Sending to your bank', paid: 'Sent to your bank', rejected: 'Returned to balance' };
   function vWallet() {
     var b = S.bal, e = S.earn, acc = S.acc;
     var list = walletTab === 'activity' ? (e && e.recent) || [] : (e && e.withdrawals) || [];
@@ -662,7 +662,7 @@
         var sub = isW ? (WST[r.status] || r.status) : (ACT[r.status] || r.status || '');
         var off = !isW && r.status === 'reversed';
         if (off) sub = (r.kind === 'admin_credit' && Number(r.amount_kobo) === 50000) ? 'Moved to Added money' : 'Cancelled · not in your balance';
-        TX['w' + i] = { r: r, title: label.replace(/&amp;/g, '&').replace(/&#39;/g, "'"), status: sub, neg: neg, amount: Math.abs(Number(r.amount_kobo)) };
+        TX['w' + i] = { r: isW ? Object.assign({}, r, { fee_kobo: 5000, net_kobo: Math.max(Math.abs(Number(r.amount_kobo)) - 5000, 0) }) : r, title: label.replace(/&amp;/g, '&').replace(/&#39;/g, "'"), status: sub, neg: neg, amount: Math.abs(Number(r.amount_kobo)) };
         return '<button class="li press tap" data-tx="w' + i + '"><span class="lii ' + (neg ? 'out' : 'in') + '">' + (neg ? (r.status === 'pending' ? IC.clock : IC.down) : IC.up) + '</span><div class="grow"><b class="ellip">' + label + '</b><span class="muted small">' + esc(when(r.created_at)) + (sub ? ' · ' + esc(sub) : '') + '</span></div><b class="' + (off ? 'offamt' : neg ? '' : 'ok') + '">' + (off ? naira(Math.abs(Number(r.amount_kobo))) : neg ? '−' + naira(Math.abs(Number(r.amount_kobo))) : '+' + naira(r.amount_kobo)) + '</b></button>';
       }).join('') : '<p class="empty">' + (walletTab === 'activity' ? 'No earnings yet. Listen &amp; Earn to get started.' : 'No withdrawals yet.') + '</p>') + '</section>' +
       '<p class="turbo">' + IC.shield + '<span>Your wallet and withdrawals are protected by <b>TURBO Pay</b>, our secure and fast payment system.</span></p>';
@@ -944,10 +944,10 @@
   // ================= Details of any money activity (tap a row) =================
   var TX = {};
   var TXLBL = { reference: 'Reference', payment_reference: 'Reference', tx_ref: 'Reference', song_title: 'Song', title: 'Title', note: 'Note', description: 'Description', reason: 'Reason', details: 'Details',
-    service_name: 'Service', service: 'Service', package_name: 'Package', package: 'Package', bank_name: 'Bank', account_name: 'Account name', account_last4: 'Account', fee_kobo: 'Fee', net_kobo: 'You receive',
+    service_name: 'Service', service: 'Service', package_name: 'Package', package: 'Package', bank_name: 'Bank', account_name: 'Account name', account_last4: 'Account', fee_kobo: 'Withdrawal charge', net_kobo: 'You receive',
     hold_until: 'Hold ends', available_at: 'Available', paid_at: 'Paid', processed_at: 'Processed', created_at: 'Date', updated_at: 'Updated', payment_method: 'Paid with', channel: 'Paid with', network: 'Network', phone: 'Phone',
     service_fee: 'Service fee', total_amount: 'Total', total_amount_kobo: 'Total', amount_kobo: 'Amount', kind: 'Type', id: 'Activity ID', base_amount_kobo: 'Price', base_amount: 'Price', service_fee_kobo: 'Service fee', customer_name: 'Name', customer_email: 'Email', email: 'Email', phone: 'Phone', created_at: 'Date' };
-  var TXSKIP = /^(currency|artist_link_payment_status|link_payment_status|payment_link|link|checkout_url|redirect_url|order_reference|deposit_id|gift_card_id|spend_id|withdrawal_id|source_event_id|user_id|auth_user_id|artist_id|artist_account_id|account_id|owner_id|song_id|order_id|status|payment_status|amount|amount_kobo|total_amount|total_amount_kobo|total|price|package_amount|custom_amount|service_fee|raw|payload|source|flw_ref|tx_id|transaction_id|gateway_response)$/;
+  var TXSKIP = /^(release_at|currency|artist_link_payment_status|link_payment_status|payment_link|link|checkout_url|redirect_url|order_reference|deposit_id|gift_card_id|spend_id|withdrawal_id|source_event_id|user_id|auth_user_id|artist_id|artist_account_id|account_id|owner_id|song_id|order_id|status|payment_status|amount|amount_kobo|total_amount|total_amount_kobo|total|price|package_amount|custom_amount|service_fee|raw|payload|source|flw_ref|tx_id|transaction_id|gateway_response)$/;
   // Pull the readable sentence out of a details field that may hold technical data
   function humanText(v) {
     var o = v;
