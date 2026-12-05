@@ -1,6 +1,6 @@
 -- Riseroom money changes (5 Dec 2026)
 --   1. Withdrawals: exactly ₦500 each, Tuesdays only (Lagos time), one per Tuesday, no fee.
---   2. Every existing member gets a ₦1,000 bonus they can withdraw straight away.
+--   2. Every existing member gets a ₦500 bonus they can withdraw (reduced from ₦1,000 on 5 Dec).
 -- Supabase: SQL Editor -> paste all -> Run. Safe to run more than once.
 
 -- ---------- 1. Settings ----------
@@ -138,11 +138,11 @@ begin
 end;
 $function$;
 
--- ---------- 3. ₦1,000 bonus for every existing member ----------
+-- ---------- 3. ₦500 bonus for every existing member ----------
 -- Added as earnings (kind 'admin_credit'), dated past the hold period so it can be withdrawn
 -- on the next Tuesday. Each member gets it once: running this again adds nothing.
 insert into public.dee_earning_ledger (auth_user_id, kind, amount_kobo, status, release_at, created_at, source_event_id)
-select a.auth_user_id, 'admin_credit', 100000, 'available', now(),
+select a.auth_user_id, 'admin_credit', 50000, 'available', now(),
        now() - make_interval(days => coalesce((select hold_days from public.dee_earning_settings where id = true), 7) + 1),
        '5e1b0c00-0000-4000-8000-202612050001'::uuid
   from public.dee_artist_accounts a
@@ -154,6 +154,6 @@ select a.auth_user_id, 'admin_credit', 100000, 'available', now(),
         and l.source_event_id = '5e1b0c00-0000-4000-8000-202612050001'::uuid);
 
 -- How many members got it:
-select count(*) as members_credited, count(*) * 1000 as naira_total
+select count(*) as members_credited, sum(amount_kobo) / 100 as naira_total
   from public.dee_earning_ledger
  where source_event_id = '5e1b0c00-0000-4000-8000-202612050001'::uuid;
