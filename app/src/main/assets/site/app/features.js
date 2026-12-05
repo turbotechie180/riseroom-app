@@ -652,7 +652,7 @@
 
   // ================= Artist rules (inside the app, saved on the phone) =================
   var rules = { html: null };
-  try { rules.html = localStorage.getItem('rr-rules-v2'); } catch (_) {}
+  try { rules.html = localStorage.getItem('rr-rules-v3'); } catch (_) {}
   function loadRules() {
     return fetch('/artist-rules.html', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.text() : Promise.reject(); }).then(function (t) {
       var doc = new DOMParser().parseFromString(t, 'text/html'), out = '';
@@ -664,7 +664,7 @@
         var tw = c.querySelectorAll('table'); tw.forEach(function (tb) { tb.className = 'rtable'; });
         out += '<section class="card rules">' + c.innerHTML + '</section>';
       });
-      if (out) { rules.html = out; try { localStorage.setItem('rr-rules-v2', out); } catch (_) {} }
+      if (out) { rules.html = out; try { localStorage.setItem('rr-rules-v3', out); } catch (_) {} }
       if (S().route === 'rules') A.paint();
     }).catch(function () { if (!rules.html) { rules.html = ''; if (S().route === 'rules') A.paint(); } });
   }
