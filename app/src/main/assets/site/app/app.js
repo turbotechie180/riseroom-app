@@ -931,6 +931,7 @@
   function txAmount(r) {
     var ko = ['total_amount_kobo', 'amount_kobo', 'total_kobo', 'price_kobo', 'paid_kobo'], na = ['total_amount', 'amount', 'total', 'package_amount', 'custom_amount', 'price'];
     for (var i = 0; i < ko.length; i++) if (Number(r[ko[i]]) > 0) return Number(r[ko[i]]);
+    if (Number(r.base_amount_kobo) > 0) return Number(r.base_amount_kobo) + (Number(r.service_fee_kobo) || 0);
     for (var j = 0; j < na.length; j++) if (Number(r[na[j]]) > 0) return Math.round(Number(r[na[j]]) * 100);
     return 0;
   }
@@ -944,23 +945,63 @@
     if (k === 'account_last4') return '•••• ' + v;
     return String(v).replace(/_/g, k === 'kind' ? ' ' : '_');
   }
-  function txSheet(t) {
-    var r = t.r || {}, rows = '', seen = {};
-    var order = ['kind', 'song_title', 'title', 'service_name', 'service', 'package_name', 'package', 'note', 'description', 'reason', 'details', 'network', 'phone', 'bank_name', 'account_name', 'account_last4', 'fee_kobo', 'net_kobo', 'service_fee', 'total_amount_kobo', 'total_amount', 'payment_method', 'channel', 'created_at', 'paid_at', 'processed_at', 'hold_until', 'available_at', 'reference', 'payment_reference', 'tx_ref', 'id'];
-    Object.keys(r).forEach(function (k) { if (order.indexOf(k) < 0) order.push(k); });
-    order.forEach(function (k) {
-      if (!(k in r) || TXSKIP.test(k) || seen[TXLBL[k] || k]) return;
-      var v = txVal(k, r[k]); if (!v) return;
-      if (k === 'kind' && t.title) return;
-      seen[TXLBL[k] || k] = 1;
-      var lbl = TXLBL[k] || k.replace(/_kobo$/, '').replace(/_/g, ' ').replace(/^./, function (c) { return c.toUpperCase(); });
-      var copy = /reference|tx_ref|^id$/.test(k);
-      rows += '<div class="txr"><span class="muted">' + esc(lbl) + '</span><span class="txv' + (copy ? ' mono' : '') + '">' + esc(v).replace(/\n/g, '<br>') + (copy ? ' <button class="linkbtn" data-copy="' + esc(String(r[k])) + '">Copy</button>' : '') + '</span></div>';
+  // Readable rows from a details text: keep "Song: Yo", drop IDs, storage paths, file names and empty values
+  var DETAIL_SKIP = /(account|auth|user|uuid|\bid\b|storage|path|file ?name|filename|review notes|internal|webhook|meta|^amount$|^price$|^total$|^fee$)/i;
+  var EMPTY_V = /^(none|null|n\/a|na|-|—|not specified|not provided|undefined|false)$/i;
+  function detailPairs(text) {
+    var out = [];
+    String(text || '').split(/\n|;\s(?=[A-Z][\w ]{1,30}:)/).forEach(function (ln, n) {
+      ln = ln.trim(); if (!ln) return;
+      var m = ln.match(/^([A-Za-z][\w ()/&'-]{1,40}):\s*(.*)$/);
+      if (m) {
+        var lb = m[1].trim(), v = m[2].trim();
+        if (!v || EMPTY_V.test(v) || DETAIL_SKIP.test(lb)) return;
+        if (/[0-9a-f]{8}-[0-9a-f]{4}-/i.test(v) || /\.(mp3|wav|m4a|png|jpe?g|webp)$/i.test(v)) return;
+        out.push([lb.charAt(0).toUpperCase() + lb.slice(1), v]);
+      } else if (n === 0 && !/[0-9a-f]{8}-[0-9a-f]{4}-/i.test(ln)) {
+        out.push(['About', ln.replace(/^artist portal\s+/i, '').replace(/^./, function (c) { return c.toUpperCase(); })]);
+      }
     });
-    var st = String(t.status || ''); st = st ? st.charAt(0).toUpperCase() + st.slice(1) : st;
+    return out;
+  }
+  function shortRef(v) { v = String(v || ''); return v.length > 22 ? v.slice(0, 12) + '…' + v.slice(-6) : v; }
+  var PAYKEYS = /^(fee_kobo|net_kobo|service_fee|service_fee_kobo|base_amount|base_amount_kobo|total_amount_kobo|total_amount|payment_method|channel|created_at|paid_at|processed_at|hold_until|available_at|reference|payment_reference|tx_ref|id)$/;
+  function txSheet(t) {
+    var r = t.r || {}, info = [], payr = [], seen = {};
+    var order = ['kind', 'song_title', 'title', 'service_name', 'service', 'package_name', 'package', 'note', 'description', 'reason', 'details', 'network', 'phone', 'bank_name', 'account_name', 'account_last4', 'customer_name', 'customer_email', 'email', 'base_amount_kobo', 'base_amount', 'fee_kobo', 'service_fee_kobo', 'service_fee', 'net_kobo', 'total_amount_kobo', 'total_amount', 'payment_method', 'channel', 'created_at', 'paid_at', 'processed_at', 'hold_until', 'available_at', 'reference', 'payment_reference', 'tx_ref', 'id'];
+    Object.keys(r).forEach(function (k) { if (order.indexOf(k) < 0) order.push(k); });
+    var titleL = String(t.title || '').toLowerCase();
+    order.forEach(function (k) {
+      if (!(k in r) || TXSKIP.test(k)) return;
+      if (k === 'kind' && t.title) return;
+      var lbl = TXLBL[k] || k.replace(/_kobo$/, '').replace(/_/g, ' ').replace(/^./, function (c) { return c.toUpperCase(); });
+      if (seen[lbl]) return;
+      if (/^(details|request_details|notes?|description|meta|metadata)$/.test(k)) {
+        var txt = humanText(r[k]); if (!txt) return; seen[lbl] = 1;
+        detailPairs(txt).forEach(function (pr) { if (!seen[pr[0]] && String(pr[1]).toLowerCase() !== titleL) { seen[pr[0]] = 1; info.push({ l: pr[0], v: pr[1] }); } });
+        return;
+      }
+      var v = txVal(k, r[k]); if (!v || EMPTY_V.test(String(v))) return;
+      if ((k === 'service_name' || k === 'service' || k === 'title') && String(v).toLowerCase() === titleL) return;   // already the heading
+      seen[lbl] = 1;
+      var row = { l: lbl, v: v, copy: /reference|tx_ref|^id$/.test(k) ? String(r[k]) : '' };
+      (PAYKEYS.test(k) ? payr : info).push(row);
+    });
+    var tot = txAmount(r);
+    if (tot > 0 && Number(r.service_fee_kobo || r.service_fee || 0) > 0 && !seen['Total']) payr.splice(Math.min(payr.length, 2), 0, { l: 'Total', v: naira(tot), strong: true });
+    var rowHtml = function (x) { return '<div class="txr' + (x.strong ? ' tot' : '') + '"><span class="txl">' + esc(x.l) + '</span><span class="txv' + (x.copy ? ' mono' : '') + '">' + (x.copy ? esc(shortRef(x.v)) + '<button class="linkbtn" data-copy="' + esc(x.copy) + '">Copy</button>' : esc(x.v).replace(/\n/g, '<br>')) + '</span></div>'; };
+    var st = String(t.status || '').replace(/_/g, ' '); st = st ? st.charAt(0).toUpperCase() + st.slice(1) : st;
+    var bad = /fail|reject|revers|cancel|declin|expire/i.test(st), good = /paid|success|complete|credited|sent|approved|available/i.test(st);
+    var notPaid = bad && String(r.payment_status || '').toLowerCase() !== 'paid' && t.neg;
     if (!(t.amount > 0)) { var am = txAmount(r); if (am > 0) t.amount = am; }
-    openSheet('<div class="txhead"><span class="lii ' + (t.neg ? 'out' : 'in') + '" style="width:54px;height:54px">' + (t.neg ? IC.down : IC.up) + '</span><p class="txamt ' + (t.neg ? '' : 'ok') + '">' + (t.amount > 0 ? (t.neg ? '−' : '+') + naira(t.amount) : esc(t.amountText || '')) + '</p><b>' + esc(t.title || 'Activity') + '</b>' + (st ? '<span class="tag ' + (/paid|success|complete|credited|sent|approved/i.test(st) ? 'live' : /fail|reject|revers|cancel/i.test(st) ? 'bad' : 'review') + '">' + esc(st) + '</span>' : '') + '</div>' +
-      '<div class="txlist">' + (rows || '<p class="muted">No more details for this one.</p>') + '</div>' +
+    var amt = t.amount > 0 ? (notPaid ? '' : t.neg ? (good || /spent|withdraw/i.test(st) ? '−' : '') : '+') + naira(t.amount) : esc(t.amountText || '');
+    openSheet('<div class="txhead"><span class="txbrand">' + TMARK + 'TURBO Pay receipt</span>' +
+      '<p class="txamt' + (notPaid ? ' void' : t.neg ? '' : ' ok') + '">' + amt + '</p><b class="txtitle">' + esc(t.title || 'Activity') + '</b>' +
+      (st ? '<span class="tag ' + (good ? 'live' : bad ? 'bad' : 'review') + '">' + esc(st) + '</span>' : '') +
+      (notPaid ? '<p class="muted small" style="margin:2px 0 0">No money was taken for this.</p>' : '') + '</div>' +
+      (info.length ? '<p class="txsec">Details</p><div class="txlist">' + info.map(rowHtml).join('') + '</div>' : '') +
+      (payr.length ? '<p class="txsec">Payment</p><div class="txlist">' + payr.map(rowHtml).join('') + '</div>' : '') +
+      (!info.length && !payr.length ? '<p class="muted">No more details for this one.</p>' : '') +
       '<button class="btn dark press" data-go="support" data-close>Need help with this? Message support</button><button class="btn ghost" data-close>Close</button>');
     document.querySelectorAll('[data-copy]').forEach(function (b) { b.onclick = function () { try { navigator.clipboard.writeText(b.dataset.copy); toast('Copied'); } catch (_) {} }; });
   }

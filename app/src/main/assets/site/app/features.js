@@ -728,8 +728,10 @@
       (pay.rows === false ? A.skel(4) : pay.rows.length ? '<section class="card" style="padding:4px 16px">' + pay.rows.map(function (r, i) {
         var st = String(r.payment_status || r.status || '').toLowerCase(), paid = st === 'paid';
         var k = A.txAmount ? A.txAmount(r) : 0;
-        A.TX['p' + i] = { r: r, title: r.service_name || r.service || r.package_name || 'Payment', status: paid ? 'Paid' : (st.replace(/_/g, ' ') || 'Pending'), neg: true, amount: k };
-        return '<div class="li press tap" data-tx="p' + i + '"><span class="lii ' + (paid ? 'in' : 'out') + '">' + (paid ? IC.up : IC.clock) + '</span><div class="grow"><b class="ellip">' + esc(r.service_name || r.service || r.package_name || 'Payment') + '</b><span class="muted small">' + esc(A.when(r.paid_at || r.created_at)) + ' · ' + esc(paid ? 'Paid' : st.replace(/_/g, ' ') || 'Pending') + '</span><span class="faint small ellip">' + esc(r.reference || r.payment_reference || '') + '</span></div><b>' + amt(r) + '</b></div>';
+        var off = /cancel|fail|reject|expire|declin/.test(st);
+        var stT = paid ? 'Paid' : (st.replace(/_/g, ' ') || 'pending'); stT = stT.charAt(0).toUpperCase() + stT.slice(1);
+        A.TX['p' + i] = { r: r, title: r.service_name || r.service || r.package_name || 'Payment', status: stT, neg: true, amount: k };
+        return '<div class="li press tap" data-tx="p' + i + '"><span class="lii ' + (paid ? 'in' : off ? 'off' : 'out') + '">' + (paid ? IC.tick : off ? IC.alert : IC.clock) + '</span><div class="grow"><b class="ellip">' + esc(r.service_name || r.service || r.package_name || 'Payment') + '</b><span class="muted small">' + esc(A.when(r.paid_at || r.created_at)) + ' · ' + esc(stT) + '</span></div><b' + (off ? ' class="offamt"' : '') + '>' + amt(r) + '</b></div>';
       }).join('') + '</section>' : '<p class="empty">No payments yet.</p>');
   });
 
