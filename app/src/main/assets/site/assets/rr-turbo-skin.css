@@ -16,3 +16,6 @@
 :root:is(html,#tf) body :is(p,li){color:#d6deeb}
 :root:is(html,#tf) body ::selection{background:var(--rr-gold);color:var(--rr-ink)}
 :root:is(html,#tf) body .rr-yes{background:var(--rr-gold)!important;color:var(--rr-ink)!important;border:0!important}
+
+/* Pay form: breathing room inside the card */
+:root:is(html,#tf) body .pl-form{padding:22px 18px 20px!important}

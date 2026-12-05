@@ -21,3 +21,7 @@ html body :is(h1,h2,.ap-page-title,#artistHomeWelcome,#authTitle,.p-brand,.brand
 html body :is(.ap-page-title,#artistHomeWelcome,#authTitle):not(#_rr){letter-spacing:-.025em!important}
 html body :is(.p-brand,.brand):not(#_rr){letter-spacing:-.01em!important}
 html body :is(h3,h4,.p-btn,button):not(#_rr){letter-spacing:-.005em}
+
+/* Headline rhythm */
+html body :is(h1,h2,h3):not(#_rr){text-wrap:balance}
+html body p:not(#_rr){text-wrap:pretty}
