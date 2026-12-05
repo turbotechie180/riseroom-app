@@ -767,16 +767,27 @@
     }
     var L = d.level || {}, st = d.streak || {}, tot = Number(d.total || 0);
     var pct = L.next_min ? Math.max(4, Math.min(100, Math.round((tot - L.min) / (L.next_min - L.min) * 100))) : 100;
+    var sub = L.next_min ? (L.next_min - tot) + ' songs to ' + esc(L.next_name) : 'Top level reached';
+    // compact row: tap for the full card
+    return '<button class="lvmini press" data-a="lvsheet"><span class="lvemo sm">' + ((LVL[L.key] || {}).e || '🎧') + '</span>' +
+      '<span class="grow"><span class="lvline"><b>' + esc(L.name || 'Newbie') + '</b><span class="muted small">' + sub + '</span></span><span class="lvbar"><i style="width:' + pct + '%"></i></span></span>' +
+      '<span class="lvfire">' + FLAME + '<b>' + Number(st.current || 0) + '</b></span>' + IC.chev + '</button>';
+  });
+  function lvSheet() {
+    var d = LV.data; if (!d) return;
+    var L = d.level || {}, st = d.streak || {}, tot = Number(d.total || 0);
+    var pct = L.next_min ? Math.max(4, Math.min(100, Math.round((tot - L.min) / (L.next_min - L.min) * 100))) : 100;
     var nextTxt = L.next_min ? (L.next_min - tot) + ' more songs to ' + esc(L.next_name) : 'Top level reached. You\'re a Riseroom Legend.';
-    return '<section class="card lvcard">' +
-      '<div class="lvtop"><span class="lvemo">' + ((LVL[L.key] || {}).e || '🎧') + '</span><span class="grow"><span class="muted small">Your listener level</span><b>' + esc(L.name || 'Newbie') + '</b></span>' +
+    A.openSheet('<div class="lvtop"><span class="lvemo">' + ((LVL[L.key] || {}).e || '🎧') + '</span><span class="grow"><span class="muted small">Your listener level</span><b>' + esc(L.name || 'Newbie') + '</b></span>' +
         '<span class="lvstreak">' + FLAME + '<b>' + Number(st.current || 0) + '</b><span>day streak</span></span></div>' +
       '<div class="lvbar"><i style="width:' + pct + '%"></i></div>' +
       '<p class="muted small" style="margin:0">' + tot + ' songs played · ' + nextTxt + '</p>' +
       '<div class="lvstats"><div><b>' + Number(d.week || 0) + '</b><span>This week</span></div><div><b>' + (d.week_rank ? '#' + d.week_rank : '–') + '</b><span>Week rank</span></div><div><b>' + Number(st.best || 0) + '</b><span>Best streak</span></div></div>' +
-      '<div class="lvacts"><button class="btn gold press" data-a="myweek">Share my week</button><button class="btn dark press" data-go="chart">Weekly Top 10</button></div>' +
-    '</section>';
-  });
+      '<p class="muted small" style="margin:0">Levels: 🎧 Newbie, 🔎 Scout (25 songs), 🎯 Tastemaker (100), 👑 Legend (300). Your streak grows each day you play a song for 60 seconds.</p>' +
+      '<div class="lvacts"><button class="btn gold press" data-a="myweek">Share my week</button><button class="btn dark press" data-go="chart" data-close>Weekly Top 10</button></div>' +
+      '<button class="btn ghost" data-close>Close</button>');
+  }
+  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-a="lvsheet"]'); if (b) { e.preventDefault(); lvSheet(); } });
 
   // Weekly Top 10
   var CH = { data: null, at: 0 };

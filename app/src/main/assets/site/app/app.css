@@ -832,3 +832,17 @@ html.sheet-open, html.sheet-open body { overflow:hidden; overscroll-behavior:non
 .mv.same { color:#9fb1cc; }
 .wkimg { width:100%; border-radius:18px; display:block; box-shadow:0 20px 40px -20px rgba(0,0,0,.8); }
 #wkSave { text-decoration:none; }
+/* compact level row on Home */
+.lvmini { display:flex; align-items:center; gap:12px; width:100%; padding:12px 14px; border:1px solid var(--line2, rgba(140,185,255,.16)); border-radius:18px; background:var(--card); color:inherit; text-align:left; cursor:pointer; }
+.lvemo.sm { width:40px; height:40px; flex:0 0 40px; border-radius:12px; font-size:20px; }
+.lvmini .grow { min-width:0; display:flex; flex-direction:column; gap:7px; }
+.lvline { display:flex; align-items:baseline; gap:8px; min-width:0; }
+.lvline b { font-size:16px; }
+.lvline .small { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.lvmini .lvbar { height:6px; }
+.lvfire { display:flex; align-items:center; gap:3px; color:#f3a65a; }
+.lvfire svg { width:18px; height:18px; }
+.lvfire b { font-size:16px; color:#fff; }
+.lvmini > svg:last-child { width:18px; height:18px; color:#7f93b3; flex:0 0 18px; }
+#sheetBody .lvtop + .lvbar { margin-top:2px; }
+.lvline b { white-space:nowrap; flex:0 0 auto; } .lvline .small { flex:1 1 auto; min-width:0; }
