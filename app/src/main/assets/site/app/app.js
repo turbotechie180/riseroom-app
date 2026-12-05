@@ -17,7 +17,7 @@
 
   var S = { user: null, account: null, route: 'home', stack: [], unread: 0,
     bal: null, earn: null, acc: null, tasks: null, subs: null, stats: null, notes: null, songs: null, loadedAt: 0 };
-  var MIN_WD = 50000, WD_MAX = 50000, FEE = 0;   // ₦500 per withdrawal, no fee; server settings win when sent
+  var MIN_WD = 50000, WD_MAX = 50000, FEE = 0, EARLY_PCT = 40;   // free on payout days; early withdrawal (other days) costs 40%   // ₦500 per withdrawal, no fee; server settings win when sent
 
   // ================= Small helpers =================
   function $(id) { return document.getElementById(id); }
@@ -358,12 +358,12 @@
   function canWithdraw() { return Number(S.earn && (S.earn.withdrawable_kobo != null ? S.earn.withdrawable_kobo : S.earn.available_kobo) || 0); }
   // Withdrawals: Tuesdays only (Lagos time). The server's day list wins when it sends one.
   function lagosDay() { try { return new Intl.DateTimeFormat('en-US', { weekday: 'long', timeZone: 'Africa/Lagos' }).format(new Date()); } catch (_) { return ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][new Date().getDay()]; } }
-  function wdDays() { var b = S.bal || {}; var d = b.withdraw_days && b.withdraw_days !== 'any day' ? String(b.withdraw_days) : 'Tuesday'; return d; }
+  function wdDays() { var b = S.bal || {}; var d = b.withdraw_days && b.withdraw_days !== 'any day' ? String(b.withdraw_days) : 'Tuesday and Friday'; return d; }
   function wdToday() { var b = S.bal || {}; if (b.withdraw_next === 'today') return true; return wdDays().toLowerCase().indexOf(lagosDay().toLowerCase()) >= 0; }
   function wdBadge() {
     var b = S.bal; if (!b) return '';
     if ((S.earn && S.earn.withdrawals_on === false)) return '<span class="badge warn">Withdrawals paused</span>';
-    return wdToday() ? '<span class="badge ok">Withdrawals open today</span>' : '<span class="badge">Next withdrawal: ' + esc(b.withdraw_next && b.withdraw_next !== 'today' ? b.withdraw_next : wdDays()) + '</span>';
+    return wdToday() ? '<span class="badge ok">Withdrawals open today</span>' : '<span class="badge">Next free withdrawal: ' + esc(b.withdraw_next && b.withdraw_next !== 'today' ? b.withdraw_next : wdDays()) + '</span>';
   }
   // Negative balance: unpaid song fees (₦50 every 2 days). Clear it with TURBO Pay.
   function debtKobo() { var o = Number(S.bal && S.bal.owed_kobo || 0), b = balance(); return Math.max(o, b != null && b < 0 ? -b : 0); }
@@ -609,7 +609,7 @@
       '<section class="hero"><div class="between"><p class="lbl">Total balance</p><span class="badge" style="color:var(--gold2)">TURBO Pay</span></div>' + amtHtml(balance()) + owedHtml() +
       (b && b.earn_kobo != null ? '<div class="split"><div><span>Earnings</span><b>' + naira(b.earn_kobo) + '</b><small class="ok">You can withdraw this</small></div><div><span>Added money</span><b>' + naira(b.added_kobo) + '</b><small>For gifts, promotions and services</small></div></div>' : '') +
       '<div class="two"><button class="btn gold press" data-a="withdraw">Withdraw</button><button class="btn dark press" data-a="add">Add money</button></div>' +
-      '<div class="between">' + wdBadge() + '<span class="muted small">No fee · ' + naira(WD_MAX) + ' per withdrawal</span></div></section>' +
+      '<div class="between">' + wdBadge() + '<span class="muted small">' + naira(WD_MAX) + ' · free on ' + esc(wdDays()) + ', ' + EARLY_PCT + '% fee other days</span></div></section>' +
       '<button class="cardrow press" data-a="bank"><span class="qi" style="width:44px;height:44px;border-radius:12px">' + IC.bank + '</span><span class="grow">' +
         (acc ? '<b class="ellip">' + esc(acc.bank_name || 'Bank') + ' · ' + esc(acc.account_name || '') + '</b><span class="muted small">•••• ' + esc(String(acc.account_number || '').slice(-4)) + '</span>' : '<b>Add your bank account</b><span class="muted small">Needed to withdraw your earnings</span>') +
       '</span><b style="color:var(--gold);font-size:14px">' + (acc ? 'Change' : 'Add') + '</b></button>' +
@@ -1336,17 +1336,18 @@
     if (S.earn && S.earn.withdrawals_on === false) reason = 'Withdrawals are paused right now. Check back soon.';
     else if (owed > 0) reason = 'You can withdraw once the ' + naira(owed) + ' in song fees is paid off.';
     else if (k0 < MIN_WD) reason = 'You can withdraw from ' + naira(MIN_WD) + '. ' + naira(MIN_WD - k0) + ' to go.';
-    else if (!wdToday()) reason = 'Withdrawals open on ' + esc(wdDays()) + '. Next: ' + esc((S.bal && S.bal.withdraw_next) || '') + '.';
     if (reason) return openSheet('<h2>Withdraw</h2><p class="msg info">' + reason + '</p>' + (k0 < MIN_WD ? '<div class="prog"><i style="width:' + Math.max(4, Math.min(100, Math.round(k0 / MIN_WD * 100))) + '%"></i></div>' : '') + '<button class="btn line" data-close>OK</button>');
     if (!S.acc) return bankSheet(true);
-    openSheet('<h2>Withdraw</h2><p class="muted" style="margin:0">Up to ' + naira(k) + ' today</p>' +
-      '<input class="amtinput" id="wAmt" type="number" inputmode="numeric" min="' + MIN_WD / 100 + '" max="' + k / 100 + '" step="1" value="' + k / 100 + '" aria-label="Amount in naira">' +
+    var early = !wdToday(), fee = early ? Math.round(k * EARLY_PCT / 100) : FEE;
+    openSheet('<h2>' + (early ? 'Withdraw early' : 'Withdraw') + '</h2>' +
+      (early ? '<div class="wdearly"><b>Today is not a free withdrawal day</b><span>Withdrawals are free on ' + esc(wdDays()) + '. You can still withdraw now: we keep ' + EARLY_PCT + '% (' + naira(fee) + ') and you get ' + naira(k - fee) + '.</span></div>' : '<p class="muted" style="margin:0">' + naira(k) + ' · no fee today</p>') +
+      '<input class="amtinput" id="wAmt" type="number" inputmode="numeric" min="' + MIN_WD / 100 + '" max="' + k / 100 + '" step="1" value="' + k / 100 + '" aria-label="Amount in naira" readonly>' +
       '<div class="cardrow" style="padding:12px"><span class="qi" style="width:40px;height:40px;border-radius:12px">' + IC.bank + '</span><span class="grow"><b class="ellip">' + esc(S.acc.account_name) + '</b><span class="muted small">' + esc(S.acc.bank_name) + ' · •••• ' + esc(String(S.acc.account_number).slice(-4)) + '</span></span><button class="btn ghost" style="width:auto;min-height:40px" id="wChg">Change</button></div>' +
-      '<div><div class="kv"><span class="muted">Amount</span><b id="wA">' + naira(k) + '</b></div><div class="kv"><span class="muted">Withdrawal fee</span><b>' + (FEE > 0 ? '−' + naira(FEE) : 'Free') + '</b></div><div class="kv big"><span>You receive</span><span id="wR" class="ok">' + naira(Math.max(k - FEE, 0)) + '</span></div></div>' +
-      '<p class="muted small" style="margin:0">Held for 24 hours, then DEE RECORDS sends it to your bank. You get an email.</p><p class="msg bad" id="wMsg" hidden></p>' +
-      '<button class="btn gold press" id="wGo">Confirm withdrawal</button><button class="btn ghost" data-close>Cancel</button>');
+      '<div><div class="kv"><span class="muted">Amount</span><b id="wA">' + naira(k) + '</b></div><div class="kv"><span class="muted">' + (early ? 'Early withdrawal fee (' + EARLY_PCT + '%)' : 'Withdrawal fee') + '</span><b>' + (fee > 0 ? '−' + naira(fee) : 'Free') + '</b></div><div class="kv big"><span>You receive</span><span id="wR" class="ok">' + naira(Math.max(k - fee, 0)) + '</span></div></div>' +
+      '<p class="muted small" style="margin:0">We review every withdrawal. It reaches your bank within 24 hours.</p><p class="msg bad" id="wMsg" hidden></p>' +
+      '<button class="btn gold press" id="wGo">' + (early ? 'Withdraw early · get ' + naira(k - fee) : 'Confirm withdrawal') + '</button><button class="btn ghost" data-close>Cancel</button>');
     var inp = $('wAmt'), want = function () { return Math.floor(Number(inp.value) * 100); };
-    inp.oninput = function () { var v = want(); $('wA').textContent = naira(v > 0 ? v : 0); $('wR').textContent = naira(Math.max(v - FEE, 0)); };
+    inp.oninput = function () { var v = want(); $('wA').textContent = naira(v > 0 ? v : 0); $('wR').textContent = naira(Math.max(v - fee, 0)); };
     $('wChg').onclick = function () { bankSheet(true); };
     $('wGo').onclick = async function () {
       var v = want(), m = $('wMsg'), b = $('wGo');
@@ -1354,7 +1355,7 @@
       b.disabled = true; b.innerHTML = '<span class="spin"></span>Sending your request…'; m.hidden = true;
       var r = await SB.rpc('dee_request_withdrawal', { p_bank_name: S.acc.bank_name, p_account_name: S.acc.account_name, p_account_number: S.acc.account_number, p_amount_kobo: v });
       if (r.error || (r.data && r.data.success === false)) { b.disabled = false; b.textContent = 'Confirm withdrawal'; m.hidden = false; m.textContent = safeMsg((r.data && r.data.message) || r.error); return; }
-      openSheet('<div class="done"><span class="ck">' + IC.tick + '</span><h2>Request sent</h2><p class="muted" style="margin:0;line-height:1.5">' + esc((r.data && r.data.message && safeMsg(r.data.message)) || naira(v - FEE) + ' to your ' + S.acc.bank_name + ' account after the ₦50 fee. We\'ll email you when it\'s sent.') + '</p><button class="btn gold" data-close>Done</button></div>');
+      openSheet('<div class="done"><span class="ck">' + IC.tick + '</span><h2>Request sent</h2><p class="muted" style="margin:0;line-height:1.5">' + esc((r.data && r.data.message && safeMsg(r.data.message)) || naira(v - fee) + ' to your ' + S.acc.bank_name + ' account within 24 hours, after review.') + '</p><button class="btn gold" data-close>Done</button></div>');
       walletTab = 'withdrawals'; S.loadedAt = 0; loadAll(true);
     };
   }

@@ -702,3 +702,4 @@ body.typing .screen { padding-bottom:16px !important; }
 .bootos .tm { display:flex; align-items:center; gap:8px; font-weight:800; letter-spacing:.22em; font-size:11px; color:#c9d3e3; }
 .bootos .tm svg { width:20px; height:20px; }
 @media (prefers-reduced-motion:reduce) { .bootglow { animation:none; } }
+.wdearly { display:flex; flex-direction:column; gap:4px; padding:14px 16px; border-radius:16px; background:rgba(255,166,77,.1); border:1px solid rgba(255,166,77,.4); font-size:14px; line-height:1.5; } .wdearly b { color:#ffc27a; } .wdearly span { color:#e8eefb; }
