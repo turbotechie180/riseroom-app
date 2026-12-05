@@ -77,6 +77,17 @@ final class NativeBridge {
         MediaService.update(activity.getApplicationContext(), playing, title, artist, hasSong);
     }
 
+    /** Cover art for the lock screen and notification (a small JPEG, base64). */
+    @JavascriptInterface
+    public void mediaArt(String base64) {
+        if (!pageIsOurs() || base64 == null || base64.length() > 1500000) return;
+        try {
+            byte[] b = android.util.Base64.decode(base64, android.util.Base64.DEFAULT);
+            android.graphics.Bitmap bm = android.graphics.BitmapFactory.decodeByteArray(b, 0, b.length);
+            if (bm != null) MediaService.setArt(activity.getApplicationContext(), bm);
+        } catch (Exception ignored) { }
+    }
+
     /** Shows a system notification (used for live alerts while the app is in the background). */
     @JavascriptInterface
     public void notify(String title, String body, String url) {

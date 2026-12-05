@@ -122,6 +122,13 @@ public class MainActivity extends Activity {
         // The next Listen & Earn song must start by itself (also in the background). Nothing autoplays on its own:
         // songs only load when someone presses play, so data use stays the same.
         s.setMediaPlaybackRequiresUserGesture(false);
+        // Behave like an app: no zooming, and system font size can't break the layout (up to 115%).
+        s.setSupportZoom(false);
+        s.setBuiltInZoomControls(false);
+        s.setDisplayZoomControls(false);
+        s.setUseWideViewPort(false);
+        s.setLoadWithOverviewMode(false);
+        s.setTextZoom(Math.min(115, Math.max(100, s.getTextZoom())));
         s.setSupportMultipleWindows(false);      // "open in new tab" links stay in the app
         s.setUserAgentString(s.getUserAgentString() + " RiseroomApp/" + BuildConfigHelper.versionName(this));
 
@@ -300,6 +307,9 @@ public class MainActivity extends Activity {
     /** Lock-screen / notification buttons, passed to the page's player. */
     void mediaAction(String what) {
         runOnUiThread(() -> {
+            // The page may be asleep while the music is paused in the background: wake it first,
+            // otherwise Play on the lock screen does nothing.
+            if (web != null) { web.onResume(); web.resumeTimers(); }
             if (web != null) web.evaluateJavascript("window.rrMediaAction&&window.rrMediaAction(" + org.json.JSONObject.quote(what) + ")", null);
         });
     }
@@ -307,7 +317,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onPause() {
         // Keep the page running while music plays in the background.
-        if (!MediaService.playing) web.onPause();
+        if (!MediaService.playing && !MediaService.hasSong) web.onPause();
         CookieManager.getInstance().flush();
         if (bridge != null) bridge.persistSaved();
         super.onPause();

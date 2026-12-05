@@ -343,11 +343,12 @@
     var r = await Promise.all([A.soft(SB.from('dee_service_catalog').select('slug,name,base_price_kobo').in('slug', Object.keys(DSLUG).map(function (k) { return DSLUG[k]; })).eq('is_active', true)), A.soft(SB.rpc('dee_my_distribution_requests'))]);
     var pk = {}; (r[0] || []).forEach(function (x) { if (Number(x.base_price_kobo) > 0) pk[x.slug] = x; });
     dist.pk = Object.keys(pk).length ? pk : (dist.pk || {}); dist.mine = r[1] || dist.mine || [];
-    if (S().route === 'distribute') A.paint(true);
+    if (S().route === 'distribute') A.paint();
   }
   function dPrice(t) { var p = dist.pk && dist.pk[DSLUG[t]]; return p ? Number(p.base_price_kobo) : DDEF[t]; }
   A.view('distribute', function () {
-    if (dist.pk == null) { if (!dist.loading) { dist.loading = 1; loadDist().then(function () { dist.loading = 0; }); } return A.head('Distribution', true) + A.skel(4); }
+    // Show the page at once with the usual prices; real prices and your releases fill in quietly.
+    if (dist.pk == null && !dist.loading) { dist.loading = 1; loadDist().then(function () { dist.loading = 0; }, function () { dist.loading = 0; }); }
     var t = dist.type;
     return A.head('Distribution', true) +
       '<section class="hero"><p class="lbl">Get on every major store</p><h2 style="font-size:23px">Spotify, Apple Music, Boomplay, Audiomack and more</h2><p style="margin:0;color:#dbe4f3">DEE RECORDS prepares and sends your release. You keep your rights.</p></section>' +
@@ -651,19 +652,19 @@
 
   // ================= Artist rules (inside the app, saved on the phone) =================
   var rules = { html: null };
-  try { rules.html = localStorage.getItem('rr-rules-v1'); } catch (_) {}
+  try { rules.html = localStorage.getItem('rr-rules-v2'); } catch (_) {}
   function loadRules() {
     return fetch('/artist-rules.html', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.text() : Promise.reject(); }).then(function (t) {
       var doc = new DOMParser().parseFromString(t, 'text/html'), out = '';
       doc.querySelectorAll('main .card').forEach(function (c) {
         if (c.querySelector('.rules-toc')) { var n = c.querySelector('.rules-note'); if (n) out += '<p class="msg info">' + esc(n.textContent.trim()) + '</p>'; return; }
         c.querySelectorAll('a.btn, script, style').forEach(function (x) { x.remove(); });
-        c.querySelectorAll('*').forEach(function (x) { Array.prototype.slice.call(x.attributes).forEach(function (at) { if (at.name !== 'href' && at.name !== 'colspan') x.removeAttribute(at.name); }); });
+        c.querySelectorAll('*').forEach(function (x) { Array.prototype.slice.call(x.attributes).forEach(function (at) { if (!/^(href|colspan|open)$/.test(at.name) && !(at.name === 'class' && /^(n|s)$/.test(at.value))) x.removeAttribute(at.name); }); });
         c.querySelectorAll('a').forEach(function (x) { var h = x.getAttribute('href') || ''; if (!/^(https?:|\/|#)/.test(h)) x.removeAttribute('href'); });
         var tw = c.querySelectorAll('table'); tw.forEach(function (tb) { tb.className = 'rtable'; });
         out += '<section class="card rules">' + c.innerHTML + '</section>';
       });
-      if (out) { rules.html = out; try { localStorage.setItem('rr-rules-v1', out); } catch (_) {} }
+      if (out) { rules.html = out; try { localStorage.setItem('rr-rules-v2', out); } catch (_) {} }
       if (S().route === 'rules') A.paint();
     }).catch(function () { if (!rules.html) { rules.html = ''; if (S().route === 'rules') A.paint(); } });
   }

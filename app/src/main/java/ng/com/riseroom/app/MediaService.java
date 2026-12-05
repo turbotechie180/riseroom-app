@@ -34,12 +34,24 @@ public class MediaService extends Service {
     static volatile boolean playing;
     static volatile boolean running;
     static volatile String title = "", artist = "";
+    static volatile boolean hasSong;
+    static volatile android.graphics.Bitmap art;
+
+    /** New cover art from the page: shown on the lock screen and in the notification. */
+    static void setArt(Context c, android.graphics.Bitmap bm) {
+        art = bm;
+        if (running) {
+            try { c.startService(new Intent(c, MediaService.class).setAction(ACT_UPDATE)); } catch (Exception ignored) { }
+        }
+    }
 
     private MediaSession session;
 
     /** Called by the page whenever the song or play state changes. */
     static void update(Context c, boolean isPlaying, String t, String a, boolean hasSong) {
         playing = isPlaying;
+        if (t != null && !t.equals(title)) art = null; // new song: old cover goes
+        MediaService.hasSong = hasSong;
         title = t == null ? "" : t;
         artist = a == null ? "" : a;
         if (!hasSong && !running) return;
@@ -93,11 +105,17 @@ public class MediaService extends Service {
     }
 
     private void show() {
-        session.setMetadata(new MediaMetadata.Builder()
+        MediaMetadata.Builder mb = new MediaMetadata.Builder()
                 .putString(MediaMetadata.METADATA_KEY_TITLE, title)
                 .putString(MediaMetadata.METADATA_KEY_ARTIST, artist)
-                .putString(MediaMetadata.METADATA_KEY_ALBUM, "Riseroom · Listen & Earn")
-                .build());
+                .putString(MediaMetadata.METADATA_KEY_ALBUM, "Riseroom · Listen & Earn");
+        android.graphics.Bitmap cover = art;
+        if (cover != null) {
+            mb.putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, cover);
+            mb.putBitmap(MediaMetadata.METADATA_KEY_ART, cover);
+            mb.putBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON, cover);
+        }
+        session.setMetadata(mb.build());
         session.setPlaybackState(new PlaybackState.Builder()
                 .setActions(PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE | PlaybackState.ACTION_PLAY_PAUSE
                         | PlaybackState.ACTION_SKIP_TO_NEXT | PlaybackState.ACTION_STOP)
@@ -116,6 +134,7 @@ public class MediaService extends Service {
                 .setVisibility(Notification.VISIBILITY_PUBLIC)
                 .setOngoing(playing)
                 .setColor(0xFFE2C06B)
+                .setLargeIcon(cover)
                 .addAction(new Notification.Action.Builder(Icon.createWithResource(this, playing ? R.drawable.ic_pause : R.drawable.ic_play),
                         playing ? "Pause" : "Play", action(playing ? ACT_PAUSE : ACT_PLAY, 2)).build())
                 .addAction(new Notification.Action.Builder(Icon.createWithResource(this, R.drawable.ic_next), "Next", action(ACT_NEXT, 3)).build())

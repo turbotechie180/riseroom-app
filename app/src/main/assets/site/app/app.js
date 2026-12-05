@@ -17,7 +17,7 @@
 
   var S = { user: null, account: null, route: 'home', stack: [], unread: 0,
     bal: null, earn: null, acc: null, tasks: null, subs: null, stats: null, notes: null, songs: null, loadedAt: 0 };
-  var MIN_WD = 100000, FEE = 5000;
+  var MIN_WD = 50000, FEE = 5000;   // ₦500 minimum; the server setting below wins when it is sent
 
   // ================= Small helpers =================
   function $(id) { return document.getElementById(id); }
@@ -56,6 +56,7 @@
     home: I('<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>'),
     music: I('<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>'),
     search: I('<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>'),
+    edit: I('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>'),
     gift: I('<rect x="3" y="8" width="18" height="13" rx="2"/><path d="M3 12h18M12 8v13M12 8c-1.5-3-5-3.5-5-1s3 1 5 1c2 0 5 1.5 5-1s-3.5-2-5 1"/>'),
     phone: I('<rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/>'),
     heart: I('<path d="M12 21s-7-4.4-9.3-9A5.2 5.2 0 0 1 12 6.3 5.2 5.2 0 0 1 21.3 12c-2.3 4.6-9.3 9-9.3 9z"/>'),
@@ -310,7 +311,7 @@
       soft(SB.from('dee_artist_notifications').select('id,title,message,read_at,created_at').eq('auth_user_id', uid).order('created_at', { ascending: false }).limit(40))
     ]);
     if (res[0] && res[0].balance_kobo != null) S.bal = res[0];
-    if (res[1]) { S.earn = res[1]; if (Number(res[1].min_withdraw_kobo) > 0) MIN_WD = Math.max(100000, Number(res[1].min_withdraw_kobo)); }
+    if (res[1]) { S.earn = res[1]; if (Number(res[1].min_withdraw_kobo) > 0) MIN_WD = Number(res[1].min_withdraw_kobo); }
     if (res[2] && res[2].account_number) S.acc = res[2];
     if (Array.isArray(res[3])) S.tasks = res[3];
     if (Array.isArray(res[4])) S.subs = res[4];
@@ -465,7 +466,8 @@
     if (a === 'bank') return bankSheet(false);
     if (a === 'signout') return signOut();
     if (a === 'play') return togglePlay();
-    if (a === 'next') return nextSong();
+    if (a === 'next') return nextSong(1);
+    if (a === 'prev') return nextSong(-1);
     if (a === 'share') return shareApp();
   });
 
@@ -599,7 +601,7 @@
   function vProfile() {
     var a = S.account || {}, u = S.user || {};
     return head('Profile', true) +
-      '<section class="card" style="align-items:center;text-align:center;padding:24px 16px"><button class="av avbig press" id="avEdit" data-me aria-label="Change your avatar" style="width:84px;height:84px;font-size:28px">' + esc(initials(a.display_name)) + '</button><button class="linkbtn" id="avEdit2">Change avatar</button><h2 style="font-size:22px">' + esc(a.display_name || 'Riseroom member') + '</h2><span class="muted">' + esc(u.email || '') + '</span>' + (a.genre ? '<span class="tag review">' + esc(a.genre) + '</span>' : '') + '</section>' +
+      '<section class="card" style="align-items:center;text-align:center;padding:24px 16px"><button class="av avbig press" id="avEdit" data-me aria-label="Change your avatar" style="width:84px;height:84px;font-size:28px">' + esc(initials(a.display_name)) + '</button><button class="linkbtn" id="avEdit2">Change avatar</button><h2 style="font-size:22px">' + esc(a.display_name || 'Riseroom member') + '</h2><span class="muted">' + esc(u.email || '') + '</span>' + (a.genre ? '<span class="tag review">' + esc(a.genre) + '</span>' : '') + '<button class="btn dark press" id="pfEdit" style="min-height:44px;width:auto;padding:0 18px;margin-top:4px">' + IC.edit + ' Edit profile</button>' + '</section>' +
       '<section class="menu">' +
         '<div style="display:flex;justify-content:space-between;padding:15px 16px;border-bottom:1px solid #16294a"><span class="muted">Phone</span><b>' + esc(a.phone || '–') + '</b></div>' +
         '<div style="display:flex;justify-content:space-between;padding:15px 16px;border-bottom:1px solid #16294a"><span class="muted">Referral code</span><b>' + esc(a.referral_code || '–') + '</b></div>' +
@@ -689,7 +691,31 @@
     };
   }
   window.rrAvatarSheet = avatarSheet;
-  document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('#avEdit,#avEdit2')) { e.preventDefault(); e.stopPropagation(); avatarSheet(); } }, true);
+  // Edit name, phone, genre and bio
+  function profileSheet() {
+    var a = S.account || {};
+    openSheet('<h2>Edit profile</h2>' +
+      '<div class="field"><label for="pfName">Your name or artist name</label><input class="input" id="pfName" maxlength="60" autocomplete="name" value="' + esc(a.display_name || '') + '"></div>' +
+      '<div class="field"><label for="pfPhone">Phone</label><input class="input" id="pfPhone" type="tel" inputmode="tel" maxlength="20" placeholder="0803 123 4567" value="' + esc(a.phone || '') + '"></div>' +
+      '<div class="field"><label for="pfGenre">Genre</label><input class="input" id="pfGenre" maxlength="40" placeholder="Afrobeats, Gospel…" value="' + esc(a.genre || '') + '"></div>' +
+      '<div class="field"><label for="pfBio">Bio (optional)</label><textarea class="input" id="pfBio" rows="3" maxlength="300">' + esc(a.bio || '') + '</textarea></div>' +
+      '<p class="msg bad" id="pfMsg" hidden></p><button class="btn gold press" id="pfSave">Save</button><button class="btn ghost" data-close>Cancel</button>');
+    $('pfSave').onclick = async function () {
+      var name = $('pfName').value.trim().replace(/\s+/g, ' '), phone = $('pfPhone').value.trim(), m = $('pfMsg');
+      var fail = function (t) { m.hidden = false; m.textContent = t; };
+      if (name.length < 2) return fail('Type a name with at least 2 letters.');
+      if (phone && !/^\+?[0-9 ]{10,16}$/.test(phone)) return fail('Type a valid phone number, or leave it empty.');
+      var b = $('pfSave'); b.disabled = true; b.textContent = 'Saving…';
+      try {
+        var r = await SB.from('dee_artist_accounts').update({ display_name: name, phone: phone || null, genre: $('pfGenre').value.trim() || null, bio: $('pfBio').value.trim() || null }).eq('auth_user_id', S.user.id).select().single();
+        if (r.error) throw r.error;
+        if (r.data) S.account = Object.assign({}, S.account, r.data);
+        try { var u = await SB.auth.updateUser({ data: { dee_display_name: name } }); if (u.data && u.data.user) S.user = u.data.user; } catch (_) {}
+        saveCache(); closeSheet(); toast('Profile saved'); paint(true);
+      } catch (e) { b.disabled = false; b.textContent = 'Save'; fail(safeMsg(e)); }
+    };
+  }
+  document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('#avEdit,#avEdit2')) { e.preventDefault(); e.stopPropagation(); avatarSheet(); } else if (e.target.closest && e.target.closest('#pfEdit')) { e.preventDefault(); e.stopPropagation(); profileSheet(); } }, true);
   // ================= Details of any money activity (tap a row) =================
   var TX = {};
   var TXLBL = { reference: 'Reference', payment_reference: 'Reference', tx_ref: 'Reference', song_title: 'Song', title: 'Title', note: 'Note', description: 'Description', reason: 'Reason', details: 'Details',
@@ -744,7 +770,7 @@
     if (S.route === 'earn') paintEarn(); else if (S.route === 'discover' || S.route === 'song') paint();
     if (Date.now() - P.limitsAt > 60000) {
       P.limitsAt = Date.now();
-      soft(SB.rpc('dee_my_limits')).then(function (l) { var m = Number(l && l.listen_max); if (m > 0 && m <= 20) { DAY_MAX = m; if (S.route === 'earn') paintEarn(true); } });
+      soft(SB.rpc('dee_my_limits')).then(function (l) { var m = Number(l && l.listen_max); if (m > 0 && m <= 20) { DAY_MAX = m; paintPlayer(); } });
     }
   }
   // Cover art is downloaded once, saved on the phone, and shown from there afterwards.
@@ -789,7 +815,7 @@
     need.forEach(function (id) { delete artBusy[id]; });
   }
   var artTimer = null;
-  function repaintArt() { clearTimeout(artTimer); artTimer = setTimeout(function () { if (S.route === 'earn') paintEarn(); else if (S.route === 'discover' || S.route === 'song') paint(); }, 120); }
+  function repaintArt() { clearTimeout(artTimer); artTimer = setTimeout(function () { if (P.song && artSent !== String(P.song.song_id)) mediaState(); if (S.route === 'earn') paintEarn(); else if (S.route === 'discover' || S.route === 'song') paint(); }, 120); }
   function songArt(s, cls) {
     var u = P.art[s.song_id];
     return u ? 'background-image:url(\'' + esc(u) + '\')' : 'background:' + artFor(s.song_id);
@@ -802,26 +828,18 @@
     var playing = cur && !P.audio.paused;
     var t = P.audio.currentTime || 0, lim = P.full ? (P.audio.duration || 60) : 60;
     var pct = cur ? Math.min(100, Math.round(t / Math.max(1, lim) * 100)) : 0;
-    var title = cur ? (cur.song_title || cur.title || 'Song') : (songs[0] ? 'Tap play to start' : 'Loading songs…');
-    var artist = cur ? (cur.artist_name || cur.display_name || 'Riseroom artist') : 'Earn ₦10 for each song you finish';
     var html = head('Listen & Earn') +
-      '<div class="between"><span class="chip" style="font-weight:700">' + count + ' of ' + DAY_MAX + ' songs today</span><span class="muted small">Listen 60 seconds to earn</span></div>' +
+      '<div class="between"><span class="chip" style="font-weight:700">' + count + ' of ' + DAY_MAX + ' songs today</span><span class="muted small">Open a song, listen 60s, earn ₦10</span></div>' +
       '<div class="prog"><i style="width:' + Math.round(count / DAY_MAX * 100) + '%"></i></div>' +
-      '<section class="player">' + (cur && P.art[cur.song_id] ? '<div class="pbg" style="background-image:url(\'' + esc(P.art[cur.song_id]) + '\')"></div>' : '') +
-        '<div class="cover" style="' + (cur ? songArt(cur) : 'background:linear-gradient(140deg,#2b6fe0 0%,#1b3f80 55%,#e2c06b 150%)') + '">' + (playing ? '<span class="badge"><span class="eqb" style="display:inline-flex;margin-right:6px;vertical-align:-2px"><i></i><i></i><i></i></span>Playing</span>' : '<span class="badge">Earn at 60 seconds</span>') + '</div>' +
-        '<div class="ptitle"><b class="ellip" style="max-width:280px">' + esc(title) + '</b><span>' + esc(artist) + '</span></div>' +
-        '<div class="pbar"><div class="prog" style="height:6px"><i id="pbar" style="width:' + pct + '%"></i></div><div class="times"><span id="pt">' + mmss(t) + '</span><span>' + (cur && !P.counted && t < 60 ? '<span id="pleft">' + Math.max(0, Math.ceil(60 - t)) + 's to earn</span>' : mmss(lim)) + '</span></div></div>' +
-        '<div class="pctl"><span class="psec"></span><div class="ringwrap"><svg class="ringsvg" viewBox="0 0 92 92" aria-hidden="true"><circle cx="46" cy="46" r="42" class="ringbg"/><circle id="ring" cx="46" cy="46" r="42" class="ringfg" style="stroke-dashoffset:' + Math.round(264 * (1 - Math.min(1, ((P.counted ? 60 : P.vis) || 0) / 60))) + '"/></svg><button class="pplay press" data-a="play" aria-label="' + (playing ? 'Pause' : 'Play') + '">' + (playing ? IC.pause : IC.play) + '</button></div><button class="psec press" data-a="next" aria-label="Next song">' + IC.next + '</button></div>' +
-        '<p class="pmsg" id="pmsg">' + esc(P.msg || '') + '</p>' +
-        (cur && VIEWS.songActions ? VIEWS.songActions(cur) : '') +
-      '</section>' +
-      '<button class="cardrow press" data-go="discover"><span class="qi gold" style="width:44px;height:44px;border-radius:12px">' + IC.search + '</span><span class="grow"><b>Discover new music</b><span class="muted small">Browse, like and comment on songs</span></span>' + IC.chev + '</button>' +
-      '<div class="note">' + IC.signal + '<span>Data saver: only 60 seconds of each song is downloaded. Music plays in the background too; earnings count while Riseroom is open.</span></div>' +
-      (VIEWS.leaderboard ? VIEWS.leaderboard() : '') +
-      '<section class="card" style="padding:10px"><h2 style="padding:6px 6px 2px">Up next</h2>' + (S.songs == null ? skel(3) : songs.length ? songs.slice(0, 30).map(function (s) {
+      (cur ? '<button class="nowbar press" data-song="' + esc(cur.song_id) + '"><span class="art" style="' + songArt(cur) + '">' + (playing ? '<span class="eqb"><i></i><i></i><i></i></span>' : '') + '</span><span class="grow"><span class="muted small">' + (playing ? 'Now playing' : 'Paused') + '</span><b class="ellip">' + esc(cur.song_title || cur.title || 'Song') + '</b></span><span class="nowring"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15" class="ringbg"/><circle id="ring2" cx="18" cy="18" r="15" class="ringfg" style="stroke-dasharray:94;stroke-dashoffset:' + Math.round(94 * (1 - Math.min(1, ((P.counted ? 60 : P.vis) || 0) / 60))) + '"/></svg></span>' + IC.chev + '</button>' : '') +
+      '<section class="rgrid">' + (S.songs == null ? '<div class="rcard sk"></div><div class="rcard sk"></div><div class="rcard sk"></div><div class="rcard sk"></div>' : songs.length ? songs.slice(0, 40).map(function (s) {
         var on = cur && cur.song_id === s.song_id, earned = wasEarned(s.song_id);
-        return '<button class="song press' + (on ? ' on' : '') + '" data-pick="' + esc(s.song_id) + '"><span class="art" style="' + songArt(s) + '">' + (P.art[s.song_id] ? '' : esc(initials(s.song_title || s.title))) + '</span><span class="grow"><b class="ellip">' + esc(s.song_title || s.title || 'Song') + '</b><span class="muted small ellip">' + esc(s.artist_name || s.display_name || '') + (s.genre ? ' · ' + esc(s.genre) : '') + '</span></span>' + (earned ? '<span class="tag live">Earned</span>' : on && playing ? '<span class="eqb"><i></i><i></i><i></i></span>' : '<b style="color:var(--gold);font-size:13px">+₦10</b>') + '</button>';
-      }).join('') : '<p class="empty">No songs to play right now. Check back soon.</p>') + '</section>';
+        return '<button class="rcard press' + (on ? ' on' : '') + '" data-song="' + esc(s.song_id) + '"><span class="rart" style="' + songArt(s) + '">' + (P.art[s.song_id] ? '' : '<b>' + esc(initials(s.song_title || s.title)) + '</b>') +
+          '<span class="rtag' + (earned ? ' done' : '') + '">' + (earned ? 'Earned' : '+₦10') + '</span>' + (on && playing ? '<span class="eqb"><i></i><i></i><i></i></span>' : '') + '</span>' +
+          '<b class="ellip">' + esc(s.song_title || s.title || 'Song') + '</b><span class="muted small ellip">' + esc(s.artist_name || s.display_name || 'Riseroom artist') + '</span></button>';
+      }).join('') : '<p class="empty" style="grid-column:1/-1">No songs to play right now. Check back soon.</p>') + '</section>' +
+      '<div class="note">' + IC.signal + '<span>Data saver: only 60 seconds of each song is downloaded. Music plays in the background too; earnings count while Riseroom is open.</span></div>' +
+      (VIEWS.leaderboard ? VIEWS.leaderboard() : '');
     html = shell(html);
     if (html === lastHtml && paintedRoute === 'earn') return;
     if (busyScrolling() && paintedRoute === 'earn') { pendingPaint = true; return; }
@@ -829,8 +847,23 @@
     if (AFTER.earn) AFTER.earn();
     tickEarn();
   }
+  // The player on each song's release page
+  function songBlock(s) {
+    var cur = P.song, mine = !!(cur && String(cur.song_id) === String(s.song_id)), playing = mine && !P.audio.paused;
+    var t = mine ? (P.audio.currentTime || 0) : 0, lim = mine && P.full ? (P.audio.duration || 60) : 60;
+    var vis = mine ? (P.counted ? 60 : P.vis || 0) : 0, earned = wasEarned(s.song_id);
+    return '<section class="player">' + (P.art[s.song_id] ? '<div class="pbg" style="background-image:url(\'' + esc(P.art[s.song_id]) + '\')"></div>' : '') +
+      '<div class="cover" style="' + songArt(s) + '">' + (playing ? '<span class="badge"><span class="eqb" style="display:inline-flex;margin-right:6px;vertical-align:-2px"><i></i><i></i><i></i></span>Playing</span>' : '<span class="badge">' + (earned ? 'Earned today' : 'Earn ₦10 at 60s') + '</span>') + '</div>' +
+      '<div class="ptitle"><b class="ellip" style="max-width:290px">' + esc(s.song_title || s.title || 'Song') + '</b><span>' + esc(s.artist_name || s.display_name || 'Riseroom artist') + (s.genre ? ' · ' + esc(s.genre) : '') + '</span></div>' +
+      '<div class="pbar"><div class="prog" style="height:6px"><i' + (mine ? ' id="pbar"' : '') + ' style="width:' + Math.min(100, Math.round(t / Math.max(1, lim) * 100)) + '%"></i></div><div class="times"><span' + (mine ? ' id="pt"' : '') + '>' + mmss(t) + '</span><span' + (mine ? ' id="pleft"' : '') + '>' + (earned || (mine && P.counted) ? 'Earned' : Math.max(0, Math.ceil(60 - vis)) + 's to earn') + '</span></div></div>' +
+      '<div class="pctl"><button class="psec press" data-a="prev" aria-label="Previous song"><span style="display:inline-flex;transform:scaleX(-1)">' + IC.next + '</span></button><div class="ringwrap"><svg class="ringsvg" viewBox="0 0 92 92" aria-hidden="true"><circle cx="46" cy="46" r="42" class="ringbg"/><circle' + (mine ? ' id="ring"' : '') + ' cx="46" cy="46" r="42" class="ringfg" style="stroke-dashoffset:' + Math.round(264 * (1 - Math.min(1, vis / 60))) + '"/></svg>' +
+      '<button class="pplay press" data-pick="' + esc(s.song_id) + '" aria-label="' + (playing ? 'Pause' : 'Play') + '">' + (playing ? IC.pause : IC.play) + '</button></div><button class="psec press" data-a="next" aria-label="Next song">' + IC.next + '</button></div>' +
+      '<p class="pmsg"' + (mine ? ' id="pmsg"' : '') + '>' + esc(mine ? (P.msg || '') : '') + '</p>';
+  }
+  function paintPlayer() { if (S.route === 'earn') paintEarn(); else if (S.route === 'song') paint(); }
   function tickEarn() {
-    if (S.route !== 'earn' || !P.song) return;
+    if ((S.route !== 'earn' && S.route !== 'song') || !P.song) return;
+    var r2 = $('ring2'); if (r2) r2.style.strokeDashoffset = String(Math.round(94 * (1 - Math.min(1, (P.counted ? 60 : P.vis) / 60))));
     var t = P.audio.currentTime || 0, lim = P.full ? (P.audio.duration || 60) : 60;
     var b = $('pbar'), pt = $('pt'), pl = $('pleft'), ring = $('ring');
     if (b) b.style.width = Math.min(100, Math.round(t / Math.max(1, lim) * 100)) + '%';
@@ -840,16 +873,23 @@
   }
 
   function pickSong(id) {
-    var i = (S.songs || []).findIndex(function (s) { return s.song_id === id; });
+    var i = (S.songs || []).findIndex(function (s) { return String(s.song_id) === String(id); });
     if (i < 0) return;
-    if (P.song && P.song.song_id === id) return togglePlay();
+    if (P.song && String(P.song.song_id) === String(id)) return togglePlay();
     playAt(i);
   }
   function togglePlay() {
     if (!P.song) { if ((S.songs || []).length) playAt(0); return; }
-    if (P.audio.paused) P.audio.play().catch(function () {}); else P.audio.pause();
+    if (P.audio.paused && P.msg !== 'Loading…') P.audio.play().catch(function () {});
+    else { playTok++; P.audio.pause(); if (P.msg === 'Loading…') P.msg = ''; paintPlayer(); mediaState(); }
   }
-  function nextSong() { var n = (S.songs || []).length; if (!n) return; playAt(((P.idx + 1) % n)); }
+  function nextSong(step) {
+    var n = (S.songs || []).length; if (!n) return;
+    var i = ((P.idx < 0 ? -1 : P.idx) + (step || 1) + n) % n;
+    var onPage = S.route === 'song';
+    playAt(i);
+    if (onPage && window.rrOpenSong) window.rrOpenSong(S.songs[i].song_id, true);
+  }
   function stopSong() { try { P.audio.pause(); } catch (_) {} P.song = null; P.idx = -1; }
 
   var playTok = 0;
@@ -858,7 +898,7 @@
     var tok = ++playTok;
     try { P.audio.pause(); } catch (_) {}
     P.song = s; P.idx = i; P.counted = false; P.msg = 'Loading…'; P.full = false; P.vis = 0; P.lastT = 0;
-    paintEarn(true);
+    paintPlayer(); mediaState();
     try {
       var ss = await SB.auth.getSession(); var token = ss.data.session && ss.data.session.access_token;
       if (!token) throw new Error('Sign in again to listen.');
@@ -872,14 +912,14 @@
       for (var k = 0; k < 4; k++) { try { await P.audio.play(); break; } catch (e) { if (tok !== playTok) return; if (k === 3) throw e; await new Promise(function (r) { setTimeout(r, 400); }); } }
       if ('mediaSession' in navigator) { try { navigator.mediaSession.metadata = new MediaMetadata({ title: s.song_title || 'Riseroom', artist: s.artist_name || 'Riseroom artist', album: 'Riseroom · Listen & Earn', artwork: P.art[s.song_id] ? [{ src: P.art[s.song_id], sizes: '512x512' }] : [] }); } catch (_) {} }
       mediaState();
-      paintEarn(true);
-    } catch (e) { if (tok === playTok) { P.msg = safeMsg(e); paintEarn(true); } }
+      paintPlayer();
+    } catch (e) { if (tok === playTok) { P.msg = safeMsg(e); paintPlayer(); } }
   }
   async function countListen() {
     if (P.counted || !P.song) return;
     P.counted = true;
     var id = P.song.song_id, r = null;
-    try { r = await rpc('dee_record_listen', { p_song_id: id }); } catch (_) { P.msg = 'Could not check your earning right now.'; paintEarn(true); return; }
+    try { r = await rpc('dee_record_listen', { p_song_id: id }); } catch (_) { P.msg = 'Could not check your earning right now.'; paintPlayer(); return; }
     var why = r && r.reason;
     if (r && r.counted) { markEarned(id); setCount(getCount() + 1); P.msg = r.amount_kobo ? 'You earned ' + naira(r.amount_kobo) + '!' : 'You earned for this listen!'; S.loadedAt = 0; setTimeout(function () { loadAll(true); }, 1800); try { navigator.vibrate && navigator.vibrate([30, 40, 60]); } catch (_) {} if (window.RRFeatures && window.RRFeatures.earned) window.RRFeatures.earned(); }
     else if (why === 'already_listened_today') { markEarned(id); P.msg = 'You already earned from this song today.'; }
@@ -890,7 +930,7 @@
     else if (why === 'daily_song_limit') { setCount(DAY_MAX); P.msg = 'You\'ve reached today\'s limit of ' + DAY_MAX + ' songs.'; }
     else if (why === 'not_public') P.msg = 'This song isn\'t open for earning.';
     else P.msg = 'This listen wasn\'t counted.';
-    paintEarn();
+    paintPlayer();
     var el = $('pmsg'); if (el && r && r.counted) { el.classList.add('earned'); requestAnimationFrame(confetti); }
   }
   P.audio.addEventListener('timeupdate', function () {
@@ -906,30 +946,67 @@
     tickEarn();
   });
   P.audio.addEventListener('ended', function () { if (!P.counted && P.vis >= 60) countListen(); if (document.hidden) nextSong(); else setTimeout(nextSong, 1500); });
-  P.audio.addEventListener('play', function () { mediaState(); if (S.route === 'earn') paintEarn(true); });
-  P.audio.addEventListener('pause', function () { mediaState(); if (S.route === 'earn') paintEarn(true); });
+  P.audio.addEventListener('play', function () { mediaState(); paintPlayer(); });
+  P.audio.addEventListener('pause', function () { mediaState(); paintPlayer(); });
   // Lock-screen and notification controls (the app's media notification)
+  // Lock screen, notification and Control Centre (Android and iPhone): title, artist, cover, play/pause.
+  var artSent = '', artData = {};
+  function coverData(id) {
+    if (artData[id]) return Promise.resolve(artData[id]);
+    var src = P.art[id]; if (!src) return Promise.resolve('');
+    return new Promise(function (res) {
+      var img = new Image(); if (!/^blob:|^data:/.test(src)) img.crossOrigin = 'anonymous';
+      img.onload = function () {
+        try { var c = document.createElement('canvas'), n = 512; c.width = n; c.height = n; var g = c.getContext('2d'); var m = Math.min(img.naturalWidth, img.naturalHeight); g.drawImage(img, (img.naturalWidth - m) / 2, (img.naturalHeight - m) / 2, m, m, 0, 0, n, n); artData[id] = c.toDataURL('image/jpeg', 0.82); res(artData[id]); } catch (_) { res(''); }
+      };
+      img.onerror = function () { res(''); };
+      img.src = src;
+    });
+  }
   function mediaState() {
-    try { if (NATIVE && NATIVE.mediaState) NATIVE.mediaState(!!(P.song && !P.audio.paused), P.song ? (P.song.song_title || 'Riseroom') : '', P.song ? (P.song.artist_name || 'Riseroom artist') : '', !!P.song); } catch (_) {}
+    var s = P.song, on = !!(s && !P.audio.paused);
+    var t = s ? (s.song_title || s.title || 'Riseroom') : '', ar = s ? (s.artist_name || s.display_name || 'Riseroom artist') : '';
+    try { if (NATIVE && NATIVE.mediaState) NATIVE.mediaState(on, t, ar, !!s); } catch (_) {}
+    if ('mediaSession' in navigator) {
+      try {
+        navigator.mediaSession.playbackState = s ? (on ? 'playing' : 'paused') : 'none';
+        if (s && window.MediaMetadata) {
+          var art = artData[s.song_id];
+          navigator.mediaSession.metadata = new MediaMetadata({ title: t, artist: ar, album: 'Riseroom · Listen & Earn', artwork: art ? [{ src: art, sizes: '512x512', type: 'image/jpeg' }] : [{ src: '/assets/riseroom-logo.png', sizes: '512x512', type: 'image/png' }] });
+        }
+      } catch (_) {}
+    }
+    if (s && artSent !== String(s.song_id) && P.art[s.song_id]) {
+      var id = s.song_id;
+      coverData(id).then(function (d) {
+        if (!d || !P.song || P.song.song_id !== id) return;
+        artSent = String(id);
+        try { if (NATIVE && NATIVE.mediaArt) NATIVE.mediaArt(d.split(',')[1]); } catch (_) {}
+        mediaState();
+      });
+    }
+    if (!s) artSent = '';
   }
   window.rrMediaAction = function (a) {
     if (a === 'play') { if (P.song) P.audio.play().catch(function () {}); else togglePlay(); }
     else if (a === 'pause') P.audio.pause();
     else if (a === 'next') nextSong();
-    else if (a === 'stop') { stopSong(); mediaState(); if (S.route === 'earn') paintEarn(true); }
+    else if (a === 'prev') { if (P.audio.currentTime > 5) P.audio.currentTime = 0; else { var n = (S.songs || []).length; if (n) playAt((P.idx - 1 + n) % n); } }
+    else if (a === 'stop') { stopSong(); mediaState(); paintPlayer(); }
   };
   if ('mediaSession' in navigator) {
     try {
       navigator.mediaSession.setActionHandler('play', function () { window.rrMediaAction('play'); });
       navigator.mediaSession.setActionHandler('pause', function () { window.rrMediaAction('pause'); });
       navigator.mediaSession.setActionHandler('nexttrack', function () { window.rrMediaAction('next'); });
+      navigator.mediaSession.setActionHandler('previoustrack', function () { window.rrMediaAction('prev'); });
     } catch (_) {}
   }
-  P.audio.addEventListener('error', function () { if (P.song && P.audio.src) { P.msg = 'Could not play this song.'; if (S.route === 'earn') paintEarn(true); } });
+  P.audio.addEventListener('error', function () { if (P.song && P.audio.src) { P.msg = 'Could not play this song.'; paintPlayer(); } });
   // Music keeps playing in the background; the earning count waits until Riseroom is open again.
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) { if (P.song && !P.audio.paused && !P.counted) P.msg = 'Playing in the background. Earning continues when you open Riseroom.'; }
-    else if (S.user) { if (P.msg && /background/.test(P.msg)) P.msg = ''; S.loadedAt = 0; loadAll(true); if (S.route === 'earn') paintEarn(true); }
+    else if (S.user) { if (P.msg && /background/.test(P.msg)) P.msg = ''; S.loadedAt = 0; loadAll(true); paintPlayer(); }
   });
 
   // ================= Wallet actions =================
@@ -1239,7 +1316,7 @@
     toast: toast, openSheet: openSheet, closeSheet: closeSheet, go: go, paint: paint, head: head, skel: skel, step: step,
     rpc: rpc, soft: soft, loadAll: loadAll, saveCache: saveCache, ready: ready, balance: balance, statusOf: statusOf,
     view: function (name, fn, after) { VIEWS[name] = fn; if (after) AFTER[name] = after; },
-    player: { pick: function (id) { if (!S.songs) return; pickSong(id); }, toggle: togglePlay, current: function () { return P.song; }, playing: function () { return !!(P.song && !P.audio.paused); },
+    player: { block: songBlock, paint: paintPlayer, pick: function (id) { if (!S.songs) return; pickSong(id); }, toggle: togglePlay, current: function () { return P.song; }, playing: function () { return !!(P.song && !P.audio.paused); },
       songs: function () { return S.songs; }, load: loadSongs, art: function (id) { return P.art[id] || ''; }, loadArts: loadArts, earned: wasEarned },
     state: function () { return S; }
   };

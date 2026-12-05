@@ -90,26 +90,23 @@
     if (S().route === 'song' && D.song === id) A.paint(true);
   }
   A.view('song', function () {
-    var songs = PL.songs() || [], s = songs.find(function (x) { return x.song_id === D.song; });
+    var songs = PL.songs() || [], s = songs.find(function (x) { return String(x.song_id) === String(D.song); });
     if (!s) return A.head('Song', true) + '<p class="empty">This song isn\'t available.</p>';
     var cur = PL.current(), playingThis = cur && cur.song_id === s.song_id && PL.playing();
     var cs = D.comments[s.song_id];
     if (!cs) loadComments(s.song_id);
     var roots = (cs || []).filter(function (c) { return !c.parent_id; });
     var replies = function (id) { return (cs || []).filter(function (c) { return c.parent_id === id; }); };
-    return A.head('Song', true) +
-      '<section class="player"><div class="cover" style="' + artStyle(s) + '">' + (isNew(s) ? '<span class="badge">New</span>' : '<span class="badge">Earn ₦10 at 60s</span>') + '</div>' +
-      '<div class="ptitle"><b class="ellip" style="max-width:290px">' + esc(title(s)) + '</b><span>' + esc(artist(s)) + (s.genre ? ' · ' + esc(s.genre) : '') + '</span></div>' +
-      '<button class="btn gold press" data-play="' + esc(s.song_id) + '" style="width:auto;padding:0 28px">' + (playingThis ? IC.pause.replace(/30/g, '20') + 'Pause' : IC.play.replace(/30/g, '20') + 'Play and earn') + '</button>' +
-      actRow(s) + '</section>' +
-      '<section class="card"><h2>Comments' + (cs ? ' · ' + cs.length : '') + '</h2>' +
+    return A.head('Release', true) +
+      PL.block(s) + linkRow(s) + actRow(s) +
+      '<section class="card" id="comments"><h2>Comments' + (cs ? ' · ' + cs.length : '') + '</h2>' +
         (cs == null ? A.skel(2) : roots.length ? roots.map(function (c) { return comment(c, replies(c.id)); }).join('') : '<p class="muted" style="margin:0">No comments yet. Be the first.</p>') +
-      '</section>' +
       '<form id="cForm" class="replybar">' + (D.replyTo ? '<span class="replying">Replying to ' + esc(D.replyTo.name) + ' <button type="button" id="cCancel" aria-label="Cancel reply">×</button></span>' : '') +
-        '<textarea class="input" id="cText" rows="1" maxlength="500" placeholder="' + (D.replyTo ? 'Write a reply' : 'Add a comment') + '"></textarea><button class="btn gold press" id="cGo" style="width:auto;padding:0 18px" aria-label="Post">' + IC.send + '</button></form>';
+        '<textarea class="input" id="cText" rows="1" maxlength="500" placeholder="' + (D.replyTo ? 'Write a reply' : 'Add a comment') + '"></textarea><button class="btn gold press" id="cGo" style="width:auto;padding:0 18px" aria-label="Post">' + IC.send + '</button></form></section>';
   }, function () {
-    var s = (PL.songs() || []).find(function (x) { return x.song_id === D.song; });
+    var s = (PL.songs() || []).find(function (x) { return String(x.song_id) === String(D.song); });
     if (s) PL.loadArts([s.song_id]);
+    loadLinks();
     var f = $('cForm'); if (!f) return;
     var cc = $('cCancel'); if (cc) cc.onclick = function () { D.replyTo = null; A.paint(true); };
     var ta = $('cText'); if (ta) ta.oninput = function () { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 120) + 'px'; };
@@ -124,9 +121,43 @@
       D.replyTo = null; loadComments(D.song);
     };
   });
+  // Listen on Spotify, Audiomack and YouTube (when the song has those links)
+  var LINKS = null, linksBusy = false;
+  function norm(v) { return String(v || '').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, ''); }
+  function safeUrl(u) { u = String(u || '').trim(); return /^https:\/\/[^\s"'<>]+$/i.test(u) ? u : ''; }
+  function loadLinks() {
+    if (LINKS || linksBusy) return; linksBusy = true;
+    try { LINKS = JSON.parse(sessionStorage.getItem('rr-links') || 'null'); } catch (_) {}
+    if (LINKS) return;
+    var map = {};
+    function add(t, o) { var k = norm(t); if (!k || !o) return; var e = map[k] || (map[k] = {}); ['spotify_url', 'audiomack_url', 'youtube_url'].forEach(function (f) { var u = safeUrl(o[f]); if (u && !e[f]) e[f] = u; }); }
+    Promise.all([
+      A.soft(SB.from('dee_public_releases').select('*').eq('is_published', true).limit(500)).then(function (d) { (d || []).forEach(function (r) { add(r.title, r); }); }),
+      A.soft(SB.from('dee_link_pages').select('*').eq('kind', 'release').eq('is_visible', true).limit(500)).then(function (d) { (d || []).forEach(function (p) { add(p.match_name, p.platform_links || {}); }); })
+    ]).then(function () { LINKS = map; linksBusy = false; try { sessionStorage.setItem('rr-links', JSON.stringify(map)); } catch (_) {} if (S().route === 'song') A.paint(); });
+  }
+  function linksFor(s) {
+    var out = {}, e = (LINKS || {})[norm(title(s))] || {};
+    var soc = s.social_links; if (typeof soc === 'string') { try { soc = JSON.parse(soc); } catch (_) { soc = []; } }
+    (Array.isArray(soc) ? soc : []).forEach(function (x) { if (x && x.type && safeUrl(x.url)) out[x.type] = safeUrl(x.url); });
+    ['spotify', 'audiomack', 'youtube'].forEach(function (k) { var u = safeUrl(s[k + '_url']) || e[k + '_url']; if (u) out[k] = u; });
+    return out;
+  }
+  var BRAND = { spotify: ['Spotify', '#1DB954', '<path d="M7 9.5c3.5-1 7.5-.6 10.5 1M7.5 12.8c3-.8 6-.4 8.5 1M8 16c2.4-.6 4.6-.3 6.5.8"/><circle cx="12" cy="12" r="10"/>'],
+    audiomack: ['Audiomack', '#FFA200', '<path d="M3 14l3-4 3 6 3-9 3 7 3-4 3 4"/>'],
+    youtube: ['YouTube', '#FF0000', '<rect x="2.5" y="5" width="19" height="14" rx="4"/><path d="M10 9l5 3-5 3z" fill="currentColor"/>'] };
+  function linkRow(s) {
+    var L = linksFor(s), keys = ['spotify', 'audiomack', 'youtube'].filter(function (k) { return L[k]; });
+    if (!keys.length) return '';
+    return '<section class="card listenon"><p class="muted small" style="margin:0;text-align:center">Listen to the full song on</p><div class="lnks">' + keys.map(function (k) {
+      return '<a class="lnk press" href="' + esc(L[k]) + '" target="_blank" rel="noopener" style="--b:' + BRAND[k][1] + '"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + BRAND[k][2] + '</svg>' + BRAND[k][0] + '</a>';
+    }).join('') + '</div></section>';
+  }
+  window.rrOpenSong = function (id, replace) { D.song = String(id); D.replyTo = null; if (replace && S().route === 'song') { A.paint(); window.scrollTo(0, 0); } else A.go('song'); };
+
   function actRow(s) {
     var id = s.song_id, l = D.likes[id];
-    if (!l) likeStats(id).then(function () { if (S().route === 'song') A.paint(true); });
+    if (!l) likeStats(id).then(function () { if (S().route === 'song') A.paint(); });
     var c = D.comments[id];
     return '<div class="sact"><button class="press' + (l && l.liked ? ' on' : '') + '" data-like="' + esc(id) + '">' + (l && l.liked ? IC.heartOn : IC.heart) + '<span>' + (l ? l.total + (l.total === 1 ? ' like' : ' likes') : 'Like') + '</span></button>' +
       '<button class="press" data-focus-comment>' + IC.chat + '<span>' + (c ? c.length + ' comments' : 'Comment') + '</span></button>' +
@@ -149,7 +180,7 @@
     var t = e.target.closest('[data-like],[data-song],[data-play],[data-sshare],[data-genre],[data-clike],[data-reply],[data-cdel],[data-focus-comment]');
     if (!t || !document.getElementById('root').contains(t)) return;
     if (t.dataset.like) return toggleLike(t.dataset.like);
-    if (t.dataset.song) { D.song = t.dataset.song; D.replyTo = null; return A.go('song'); }
+    if (t.dataset.song) { return window.rrOpenSong(t.dataset.song); }
     if (t.dataset.play) { PL.pick(t.dataset.play); return setTimeout(function () { A.paint(true); }, 300); }
     if (t.dataset.genre) { D.genre = t.dataset.genre; return A.paint(true); }
     if (t.hasAttribute('data-focus-comment')) { var ta = $('cText'); if (ta) { ta.focus(); ta.scrollIntoView({ block: 'center' }); } return; }
