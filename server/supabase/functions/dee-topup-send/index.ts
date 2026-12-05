@@ -1,0 +1,107 @@
+// Riseroom · automatic airtime and data (Flutterwave Bills)
+// Called by the database when a member requests a top-up (and can be called again to retry).
+// It sends top-ups still "processing" through Flutterwave, paid from the Flutterwave NGN balance.
+//   • success  → status 'sent', provider_ref saved, member notified
+//   • anything else → stays 'processing' with the reason in `error`, so the admin can finish it by hand
+// Secrets (Supabase › Edge Functions › Secrets):
+//   FLW_SECRET_KEY            your Flutterwave live secret key (FLWSECK-...)
+//   TOPUP_WORKER_SECRET       any long random text; the same value goes in Vault as dee_topup_worker_secret
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+const FLW = "https://api.flutterwave.com/v3";
+const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { "Content-Type": "application/json" } });
+
+function intlPhone(p: string): string {
+  const d = String(p || "").replace(/\D/g, "");
+  if (d.startsWith("234") && d.length === 13) return "+" + d;
+  if (d.startsWith("0") && d.length === 11) return "+234" + d.slice(1);
+  if (d.length === 10) return "+234" + d;
+  return "";
+}
+const NETWORD: Record<string, RegExp> = { mtn: /\bmtn\b/i, glo: /\bglo\b/i, airtel: /\bairtel\b/i, "9mobile": /9\s*mobile|etisalat/i };
+
+let dataPlans: any[] | null = null;
+async function loadDataPlans(key: string) {
+  if (dataPlans) return dataPlans;
+  const r = await fetch(`${FLW}/bill-categories?data_bundle=1&country=NG`, { headers: { Authorization: `Bearer ${key}` } });
+  const j = await r.json().catch(() => ({}));
+  dataPlans = Array.isArray(j?.data) ? j.data : [];
+  return dataPlans;
+}
+
+Deno.serve(async (req) => {
+  if (req.method !== "POST") return json({ error: "POST only" }, 405);
+  const secret = Deno.env.get("TOPUP_WORKER_SECRET") || "";
+  if (!secret || req.headers.get("x-topup-worker-secret") !== secret) return json({ error: "Not allowed" }, 401);
+  const key = Deno.env.get("FLW_SECRET_KEY") || "";
+  if (!key) return json({ error: "FLW_SECRET_KEY is not set" }, 500);
+
+  const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
+  const body = await req.json().catch(() => ({}));
+
+  // Master switch and daily safety cap, from dee_spend_settings
+  const { data: st } = await db.from("dee_spend_settings").select("topup_auto, topup_auto_daily_cap_kobo").eq("id", true).maybeSingle();
+  if (!st?.topup_auto) return json({ ok: true, skipped: "automatic top-ups are off" });
+
+  const dayStart = new Date(new Date().toLocaleString("en-US", { timeZone: "Africa/Lagos" }));
+  dayStart.setHours(0, 0, 0, 0);
+  const lagosMidnightUtc = new Date(Date.now() - (new Date(new Date().toLocaleString("en-US", { timeZone: "Africa/Lagos" })).getTime() - dayStart.getTime()));
+  const { data: sentToday } = await db.from("dee_topups").select("amount_kobo").eq("status", "sent").like("provider_ref", "AUTO-%").gte("updated_at", lagosMidnightUtc.toISOString());
+  let spent = (sentToday || []).reduce((a: number, r: any) => a + Number(r.amount_kobo || 0), 0);
+  const cap = Number(st.topup_auto_daily_cap_kobo || 2000000);
+
+  let q = db.from("dee_topups").select("id, auth_user_id, kind, network, phone, amount_kobo, plan_name, error").eq("status", "processing").is("provider_ref", null).order("created_at").limit(Math.min(Number(body.limit) || 10, 25));
+  if (body.id) q = q.eq("id", body.id);
+  const { data: rows, error } = await q;
+  if (error) return json({ error: error.message }, 500);
+
+  const results: any[] = [];
+  for (const t of rows || []) {
+    const amt = Number(t.amount_kobo || 0);
+    if (spent + amt > cap) { results.push({ id: t.id, held: "daily cap reached" }); await db.from("dee_topups").update({ error: "Automatic daily cap reached. Send by hand or raise the cap.", updated_at: new Date().toISOString() }).eq("id", t.id).is("provider_ref", null); continue; }
+
+    // Claim the row so no other run sends it twice
+    const ref = `AUTO-${t.id}`;
+    const { data: claimed } = await db.from("dee_topups").update({ provider_ref: ref, updated_at: new Date().toISOString() }).eq("id", t.id).eq("status", "processing").is("provider_ref", null).select("id");
+    if (!claimed || !claimed.length) continue;
+
+    const fail = async (why: string) => {
+      // Back to the manual queue: release the claim, keep the reason
+      await db.from("dee_topups").update({ provider_ref: null, error: `Auto: ${why}`.slice(0, 300), updated_at: new Date().toISOString() }).eq("id", t.id);
+      results.push({ id: t.id, manual: why });
+    };
+
+    const phone = intlPhone(t.phone);
+    if (!phone) { await fail("phone number looks wrong"); continue; }
+    const naira = Math.round(amt / 100);
+    let type = "AIRTIME";
+    if (t.kind === "data") {
+      const plans = await loadDataPlans(key);
+      const word = NETWORD[String(t.network || "").toLowerCase()];
+      const pick = plans.find((p: any) => word && word.test(String(p.biller_name || p.name || "")) && Number(p.amount) === naira && /data/i.test(String(p.biller_name || p.name || "")));
+      if (!pick) { await fail(`no ₦${naira} data plan for ${t.network}`); continue; }
+      type = String(pick.biller_name || pick.name);
+    }
+
+    try {
+      const r = await fetch(`${FLW}/bills`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ country: "NG", customer: phone, amount: naira, recurrence: "ONCE", type, reference: ref }),
+      });
+      const j = await r.json().catch(() => ({}));
+      if (r.ok && j?.status === "success") {
+        const fref = j?.data?.flw_ref || j?.data?.tx_ref || ref;
+        await db.from("dee_topups").update({ status: "sent", provider_ref: `AUTO-${fref}`, outcome: `Sent automatically (${type})`, error: null, updated_at: new Date().toISOString() }).eq("id", t.id);
+        await db.from("dee_artist_notifications").insert({ auth_user_id: t.auth_user_id, title: `₦${naira} ${t.kind === "data" ? "data" : "airtime"} sent`, message: `Your ₦${naira} ${t.kind === "data" ? "data" : "airtime"} was sent to ${t.phone}.` });
+        spent += amt;
+        results.push({ id: t.id, sent: true });
+      } else {
+        await fail(String(j?.message || `Flutterwave answered ${r.status}`));
+      }
+    } catch (e) {
+      await fail(`could not reach Flutterwave (${String(e).slice(0, 80)})`);
+    }
+  }
+  return json({ ok: true, results });
+});
