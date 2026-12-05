@@ -716,3 +716,6 @@ body.typing .screen { padding-bottom:16px !important; }
 .alplay svg { width:20px; height:20px; }
 .altrack.on { border-color:rgba(226,192,107,.6); }
 .altrack .art { width:44px; height:44px; border-radius:10px; flex:none; background-size:cover; }
+/* iPhone Safari: keep the icon shine inside the rounded icon (no square corners showing) */
+.qi::before, .qi::after { border-radius:inherit; }
+.qi .qbadge { z-index:3; }
