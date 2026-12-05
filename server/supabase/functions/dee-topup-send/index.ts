@@ -9,6 +9,12 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const FLW = "https://api.flutterwave.com/v3";
+// Optional static-IP proxy (Fixie free plan, QuotaGuard...). Set FIXIE_URL in Edge Function secrets,
+// e.g. http://fixie:TOKEN@xxxx.usefixie.com:80 — then whitelist Fixie's 2 IPs on Flutterwave.
+let proxyClient: any = null;
+const PROXY = Deno.env.get("FIXIE_URL") || Deno.env.get("STATIC_PROXY_URL") || "";
+if (PROXY) { try { proxyClient = (Deno as any).createHttpClient({ proxy: { url: PROXY } }); } catch (_) { proxyClient = null; } }
+const flwFetch = (url: string, init: RequestInit = {}) => fetch(url, proxyClient ? { ...init, client: proxyClient } as any : init);
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { "Content-Type": "application/json" } });
 
 function intlPhone(p: string): string {
@@ -23,7 +29,7 @@ const NETWORD: Record<string, RegExp> = { mtn: /\bmtn\b/i, glo: /\bglo\b/i, airt
 let dataPlans: any[] | null = null;
 async function loadDataPlans(key: string) {
   if (dataPlans) return dataPlans;
-  const r = await fetch(`${FLW}/bill-categories?data_bundle=1&country=NG`, { headers: { Authorization: `Bearer ${key}` } });
+  const r = await flwFetch(`${FLW}/bill-categories?data_bundle=1&country=NG`, { headers: { Authorization: `Bearer ${key}` } });
   const j = await r.json().catch(() => ({}));
   dataPlans = Array.isArray(j?.data) ? j.data : [];
   return dataPlans;
@@ -43,6 +49,8 @@ Deno.serve(async (req) => {
 
   // Master switch and daily safety cap, from dee_spend_settings
   const { data: st } = await db.from("dee_spend_settings").select("topup_auto, topup_auto_daily_cap_kobo").eq("id", true).maybeSingle();
+  let countCap = 16;   // keeps the free proxy plan (500 requests a month) free
+  try { const { data: cc } = await db.from("dee_spend_settings").select("topup_auto_daily_count").eq("id", true).maybeSingle(); if (cc && cc.topup_auto_daily_count != null) countCap = Number(cc.topup_auto_daily_count); } catch (_) {}
   if (!st?.topup_auto) return json({ ok: true, skipped: "automatic top-ups are off" });
 
   // Lagos is UTC+1 all year: today's Lagos midnight, in UTC
@@ -50,6 +58,7 @@ Deno.serve(async (req) => {
   const lagosMidnightUtc = new Date(Date.UTC(lagosNow.getUTCFullYear(), lagosNow.getUTCMonth(), lagosNow.getUTCDate()) - 3600e3);
   const { data: sentToday } = await db.from("dee_topups").select("amount_kobo").eq("status", "sent").like("provider_ref", "AUTO-%").gte("updated_at", lagosMidnightUtc.toISOString());
   let spent = (sentToday || []).reduce((a: number, r: any) => a + Number(r.amount_kobo || 0), 0);
+  let sentCount = (sentToday || []).length;
   const cap = Number(st.topup_auto_daily_cap_kobo || 2000000);
 
   let q = db.from("dee_topups").select("id, auth_user_id, kind, network, phone, amount_kobo, plan_name, error").eq("status", "processing").is("provider_ref", null).order("created_at").limit(Math.min(Number(body.limit) || 10, 25));
@@ -60,6 +69,7 @@ Deno.serve(async (req) => {
   const results: any[] = [];
   for (const t of rows || []) {
     const amt = Number(t.amount_kobo || 0);
+    if (sentCount >= countCap) { results.push({ id: t.id, held: "daily count reached" }); await db.from("dee_topups").update({ error: `Auto: daily limit of ${countCap} automatic top-ups reached. Send by hand.`, updated_at: new Date().toISOString() }).eq("id", t.id).is("provider_ref", null); continue; }
     if (spent + amt > cap) { results.push({ id: t.id, held: "daily cap reached" }); await db.from("dee_topups").update({ error: "Automatic daily cap reached. Send by hand or raise the cap.", updated_at: new Date().toISOString() }).eq("id", t.id).is("provider_ref", null); continue; }
 
     // Claim the row so no other run sends it twice
@@ -86,7 +96,7 @@ Deno.serve(async (req) => {
     }
 
     try {
-      const r = await fetch(`${FLW}/bills`, {
+      const r = await flwFetch(`${FLW}/bills`, {
         method: "POST",
         headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
         body: JSON.stringify({ country: "NG", customer: phone, amount: naira, recurrence: "ONCE", type, reference: ref }),
@@ -96,7 +106,7 @@ Deno.serve(async (req) => {
         const fref = j?.data?.flw_ref || j?.data?.tx_ref || ref;
         await db.from("dee_topups").update({ status: "sent", provider_ref: `AUTO-${fref}`, outcome: `Sent automatically (${type})`, error: null, updated_at: new Date().toISOString() }).eq("id", t.id);
         await db.from("dee_artist_notifications").insert({ auth_user_id: t.auth_user_id, title: `₦${naira} ${t.kind === "data" ? "data" : "airtime"} sent`, message: `Your ₦${naira} ${t.kind === "data" ? "data" : "airtime"} was sent to ${t.phone}.` });
-        spent += amt;
+        spent += amt; sentCount += 1;
         results.push({ id: t.id, sent: true });
       } else {
         await fail(String(j?.message || `Flutterwave answered ${r.status}`));
