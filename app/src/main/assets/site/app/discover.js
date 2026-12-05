@@ -91,14 +91,19 @@
   }
   A.view('song', function () {
     var songs = PL.songs() || [], s = songs.find(function (x) { return String(x.song_id) === String(D.song); });
-    if (!s) return A.head('Song', true) + '<p class="empty">This song isn\'t available.</p>';
+    if (!s) {
+      // Songs still loading (for example right after a reload): wait for them instead of saying it's missing
+      if (!songs.length || PL.loading && PL.loading()) { if (PL.load) PL.load(true); return A.head('Release', true) + '<div class="rel"><div class="skel" style="height:190px;border-radius:22px"></div><div class="skel" style="height:44px;border-radius:12px"></div><div class="skel" style="height:44px;border-radius:12px"></div></div>'; }
+      return A.head('Release', true) + '<div class="tempty"><b>This song isn\'t in Listen &amp; Earn right now</b><span>It may have finished its campaign or been taken down.</span><button class="btn gold press" data-go="earn" style="margin-top:8px">Find more songs</button></div>';
+    }
     var cur = PL.current(), playingThis = cur && cur.song_id === s.song_id && PL.playing();
     var cs = D.comments[s.song_id];
     if (!cs) loadComments(s.song_id);
     var roots = (cs || []).filter(function (c) { return !c.parent_id; });
     var replies = function (id) { return (cs || []).filter(function (c) { return c.parent_id === id; }); };
     return A.head('Release', true) +
-      '<div class="rel">' + PL.block(s) + linkRow(s) + actRow(s) + '</div>' +
+      '<div class="rel">' + (window.__rrSOD === String(s.song_id) ? '<div class="sodtag">★ Song of the day</div>' : '') + PL.block(s) + linkRow(s) + actRow(s) +
+        '<button class="btn superlike press" data-super="' + esc(s.song_id) + '" data-title="' + esc(title(s)) + '"><span class="slstar">★</span> Super like this song <span class="slprice">₦20</span></button>' + '</div>' +
       '<section class="card" id="comments"><h2>Comments' + (cs ? ' · ' + cs.length : '') + '</h2>' +
         (cs == null ? A.skel(2) : roots.length ? (D.cOpen
           ? '<div class="clist">' + roots.map(function (c) { return comment(c, replies(c.id)); }).join('') + '</div><button type="button" class="cmore" data-cmore="0">Show less</button>'
@@ -188,6 +193,17 @@
     var sg = e.target.closest && e.target.closest('.pf [data-song]'); if (sg) { A.closeSheet(); }
   }, true);
 
+  // Super like: ₦20 from your super-like credit or wallet; the artist gets half
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-super]'); if (!b) return;
+    var id = b.dataset.super, t = b.dataset.title || 'this song';
+    A.openSheet('<div class="done" style="gap:12px"><span class="rwtrophy" style="font-size:44px">★</span><h2>Super like “' + esc(t) + '”?</h2><p class="muted" style="margin:0;line-height:1.5">₦20 from your wallet. Half goes straight to the artist, and they see you as a top fan.</p><button class="btn gold press" id="slGo">Super like · ₦20</button><button class="btn ghost" data-close>Not now</button></div>');
+    $('slGo').onclick = async function () {
+      var g = $('slGo'); g.disabled = true; g.innerHTML = '<span class="spin"></span>Sending…';
+      try { await A.rpc('dee_super_like', { p_song: id }); A.closeSheet(); A.toast('★ Super liked! The artist gets half.'); if (window.RRRewards) window.RRRewards.load(true); S().loadedAt = 0; A.loadAll(true); }
+      catch (err) { g.disabled = false; g.textContent = 'Super like · ₦20'; A.toast(A.safeMsg(err)); }
+    };
+  });
   window.rrSongId = function () { return D.song || ''; };
   window.rrSetSong = function (id) { D.song = String(id); D.cOpen = false; window.rrArtFirst = String(id); };
   window.rrOpenSong = function (id, replace) { D.song = String(id); D.cOpen = false; window.rrArtFirst = String(id); PL.loadArts([id]); if (PL.prep) PL.prep(id); D.replyTo = null; if (replace && S().route === 'song') { A.paint(); window.scrollTo(0, 0); if (A.syncHash) A.syncHash(); } else A.go('song'); };

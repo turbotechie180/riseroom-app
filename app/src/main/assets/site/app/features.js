@@ -561,8 +561,8 @@
     var body = '';
     if (gc.tab === 'buy') {
       body = cardHtml(gc.amt, gc.design) +
-        '<div class="field"><label>Amount</label><div class="pills" style="flex-wrap:wrap">' + GC_AMTS.map(function (a) { return '<button type="button" class="pill" data-ga="' + a + '" aria-pressed="' + (gc.amt === a) + '">' + naira(a) + '</button>'; }).join('') + '</div></div>' +
-        '<div class="field"><label>Design</label><div class="pills" style="flex-wrap:wrap">' + Object.keys(GCD).map(function (k) { return '<button type="button" class="pill" data-gd="' + k + '" aria-pressed="' + (gc.design === k) + '">' + GCD[k][0] + '</button>'; }).join('') + '</div></div>' +
+        '<div class="field"><label>Amount</label><div class="agrid four">' + GC_AMTS.map(function (a) { return '<button type="button" class="atile press" data-ga="' + a + '" aria-pressed="' + (gc.amt === a) + '"><b>' + naira(a) + '</b></button>'; }).join('') + '</div></div>' +
+        '<div class="field"><label>Design</label><div class="dgrid">' + Object.keys(GCD).map(function (k) { return '<button type="button" class="dtile press" data-gd="' + k + '" aria-pressed="' + (gc.design === k) + '"><span class="dthumb" style="background:' + GCD[k][1] + '"><i style="color:' + GCD[k][2] + '">₦</i></span><span>' + GCD[k][0] + '</span></button>'; }).join('') + '</div></div>' +
         '<p class="msg bad" id="gcMsg" hidden></p>' +
         '<button class="btn gold press" id="gcWal">Pay ' + naira(gc.amt) + ' from wallet' + (gc.spend != null ? ' <span class="small" style="opacity:.75;margin-left:4px">(you have ' + naira(gc.spend) + ')</span>' : '') + '</button>' +
         '<button class="btn dark press" id="gcTp">Pay ' + naira(gc.amt + 5000) + ' with TURBO Pay</button>' +
@@ -620,6 +620,7 @@
   }
 
   // ================= Airtime and data (from your wallet earnings only) =================
+  var NETC = { mtn: ['#ffcc00', '#1a1a1a', 'MTN'], glo: ['linear-gradient(135deg,#6cc04a,#2e8b2a)', '#fff', 'glo'], airtel: ['linear-gradient(135deg,#ff3b3b,#c40000)', '#fff', 'airtel'], '9mobile': ['linear-gradient(135deg,#1f9d55,#005c2e)', '#fff', '9m'] };
   var NETS = [['mtn', 'MTN'], ['glo', 'Glo'], ['airtel', 'Airtel'], ['9mobile', '9mobile']];
   var PREFIX = { mtn: ['0803', '0806', '0703', '0706', '0813', '0816', '0810', '0814', '0903', '0906', '0913', '0916', '0704', '07025', '07026'], glo: ['0805', '0807', '0705', '0815', '0811', '0905', '0915'],
     airtel: ['0802', '0808', '0708', '0812', '0701', '0902', '0901', '0904', '0907', '0912', '0911'], '9mobile': ['0809', '0818', '0817', '0909', '0908'] };
@@ -636,12 +637,13 @@
     var amts = [10000, 20000, 30000].filter(function (a) { return a >= min; });
     if (!bl.amt) bl.amt = amts[0] || min;
     return A.head('Airtime and data', true) +
-      '<section class="hero"><p class="lbl">From your wallet earnings</p>' + A.amtHtml(s.ready_kobo != null ? Number(s.ready_kobo) : null) + '<p style="margin:0;color:#dbe4f3;font-size:14px">Ready to use. Up to ' + naira(s.topup_daily_kobo || 30000) + ' a day' + (s.topup_left_kobo != null ? ' (' + naira(s.topup_left_kobo) + ' left today)' : '') + '. Added money can\'t be used for airtime or data.</p></section>' +
+      '<section class="hero"><p class="lbl">From your wallet earnings</p>' + A.amtHtml(s.ready_kobo != null ? Number(s.ready_kobo) : null) + '<p style="margin:0;color:#dbe4f3;font-size:14px">Ready to use. Up to ' + naira(s.topup_daily_kobo || 30000) + ' a day' + (s.topup_left_kobo != null ? ' (' + naira(s.topup_left_kobo) + ' left today)' : '') + '. Added money can\'t be used for airtime or data.</p>' +
+        (s.topup_daily_kobo ? '<div class="prog" style="height:6px;margin-top:4px;background:rgba(255,255,255,.12)"><i style="width:' + Math.max(0, Math.min(100, Math.round(Number(s.topup_left_kobo != null ? s.topup_left_kobo : s.topup_daily_kobo) / Number(s.topup_daily_kobo) * 100))) + '%"></i></div>' : '') + '</section>' +
       (w ? '<p class="msg info">' + naira(w.amount_kobo) + ' ' + esc(String(w.network || '').toUpperCase()) + ' ' + esc(w.kind || 'airtime') + ' to ' + esc(w.phone || '') + ' is being sent. You can ask for another one when it\'s done.</p>' :
       '<div class="seg"><button type="button" data-bk="airtime" aria-selected="' + (bl.kind === 'airtime') + '">Airtime</button><button type="button" data-bk="data" aria-selected="' + (bl.kind === 'data') + '">Data</button></div>' +
       '<div class="card" style="gap:14px">' + field('blPhone', 'Phone number', input('blPhone', '0803 123 4567', 'type="tel" inputmode="tel" value="' + esc(bl.phone) + '"')) +
-        '<div class="field"><label>Network</label><div class="pills" style="flex-wrap:wrap">' + NETS.map(function (n) { return '<button type="button" class="pill" data-bn="' + n[0] + '" aria-pressed="' + (bl.net === n[0]) + '">' + n[1] + '</button>'; }).join('') + '</div></div>' +
-        '<div class="field"><label>Amount</label><div class="pills" style="flex-wrap:wrap">' + amts.map(function (a) { return '<button type="button" class="pill" data-bm="' + a + '" aria-pressed="' + (bl.amt === a) + '"' + (a > max ? ' disabled' : '') + '>' + naira(a) + '</button>'; }).join('') + '</div></div>' +
+        '<div class="field"><label>Network' + (guessNet(bl.phone) ? ' <span class="muted small">· ' + esc((NETS.filter(function (n) { return n[0] === guessNet(bl.phone); })[0] || [0, ''])[1]) + ' detected from your number</span>' : '') + '</label><div class="ngrid">' + NETS.map(function (n) { var c = NETC[n[0]]; return '<button type="button" class="ntile press" data-bn="' + n[0] + '" aria-pressed="' + (bl.net === n[0]) + '"><span class="nlogo" style="background:' + c[0] + ';color:' + c[1] + '">' + c[2] + '</span><b>' + n[1] + '</b></button>'; }).join('') + '</div></div>' +
+        '<div class="field"><label>Amount</label><div class="agrid">' + amts.map(function (a) { return '<button type="button" class="atile press" data-bm="' + a + '" aria-pressed="' + (bl.amt === a) + '"' + (a > max ? ' disabled' : '') + '><b>' + naira(a) + '</b><span>' + (bl.kind === 'data' ? 'data' : 'airtime') + '</span></button>'; }).join('') + '</div></div>' +
         '<p class="msg bad" id="blMsg" hidden></p><button class="btn gold press" id="blGo">Send ' + naira(bl.amt) + ' ' + (bl.kind === 'data' ? 'data' : 'airtime') + '</button>' +
         '<p class="muted small" style="margin:0">Sent by the Riseroom team. If it isn\'t sent within the hour, the money comes back to your wallet by itself.</p></div>');
   }, function () {
@@ -738,9 +740,57 @@
       (meI >= 3 ? '<p class="bme">You\'re #' + (meI + 1) + ' today. Keep listening to climb.</p>' : meI < 0 ? '<p class="bme">Earn on a song today to join the board.</p>' : '') + '</section>';
   });
 
+  // ================= Song of the day, daily rewards, super-like credit =================
+  var sod = { at: 0, data: null }, rw = { at: 0, sum: null };
+  function loadSod() {
+    if (Date.now() - sod.at < 600000) return; sod.at = Date.now();
+    A.soft(SB.rpc('dee_song_of_the_day')).then(function (d) { sod.data = d && d.song_id ? d : null; window.__rrSOD = sod.data ? String(sod.data.song_id) : ''; var r = S().route; if (r === 'earn' || r === 'song' || r === 'discover') A.paint(); });
+  }
+  A.view('sodcard', function () {
+    loadSod(); var d = sod.data; if (!d) return '';
+    var PL = A.player; PL.loadArts([d.song_id]);
+    var art = PL.art(d.song_id);
+    return '<button class="sod press" data-song="' + esc(d.song_id) + '"><span class="sodart" style="' + (art ? 'background-image:url(\'' + esc(art) + '\')' : 'background:' + A.artFor(d.song_id)) + '"><span class="sodstar">★</span></span>' +
+      '<span class="grow"><span class="sodlbl">Song of the day</span><b class="ellip">' + esc(d.song_title || 'Song') + '</b><span class="muted small ellip">' + esc(d.artist_name || '') + ' · Listen and super like it</span></span>' + A.IC.chev + '</button>';
+  });
+  function loadRewards(force) {
+    if (!force && Date.now() - rw.at < 120000) return Promise.resolve(rw.sum); rw.at = Date.now();
+    return A.soft(SB.rpc('dee_reward_summary')).then(function (d) { rw.sum = d || null; if (d) showNewRewards(d); if (S().route === 'wallet') A.paint(); return d; });
+  }
+  function showNewRewards(d) {
+    var fresh = (d.codes || []).filter(function (c) { if (c.status !== 'unused') return false; try { return !localStorage.getItem('rr-reward-seen-' + c.code); } catch (_) { return false; } });
+    if (!fresh.length || !document.getElementById('sheet').hidden) return;
+    var c = fresh[0]; try { localStorage.setItem('rr-reward-seen-' + c.code, '1'); } catch (_) {}
+    var why = c.reason === 'song_of_day' ? 'Your song was Song of the day!' : c.reason === 'listener_of_day' ? 'You were the top listener of the day!' : 'A reward from Riseroom';
+    A.openSheet('<div class="rwpop"><div class="rwburst" aria-hidden="true">' + Array.apply(null, Array(18)).map(function (_, i) { return '<i style="--a:' + (i * 20) + 'deg;--d:' + (i % 3) * 0.08 + 's"></i>'; }).join('') + '</div>' +
+      '<span class="rwtrophy">' + (c.reason === 'song_of_day' ? '★' : '♛') + '</span><h2>' + esc(why) + '</h2><p class="muted" style="margin:0">Here\'s a ' + naira(c.amount_kobo) + ' reward code. Use it for super likes, gifts and promotions.</p>' +
+      '<div class="rwcode"><span>' + esc(c.code) + '</span><button type="button" class="linkbtn" id="rwCopy">Copy</button></div>' +
+      '<button class="btn gold press" id="rwUse">Add ₦50 to my wallet</button><button class="btn ghost" data-close>Later</button></div>');
+    $('rwCopy').onclick = function () { try { navigator.clipboard.writeText(c.code); A.toast('Code copied'); } catch (_) {} };
+    $('rwUse').onclick = function () { redeemCode(c.code, $('rwUse')); };
+  }
+  async function redeemCode(code, btn) {
+    code = String(code || '').trim().toUpperCase(); if (code.length < 4) return A.toast('Type the code.');
+    if (btn) { btn.disabled = true; btn.innerHTML = '<span class="spin"></span>Adding…'; }
+    try {
+      var r = await A.rpc('dee_reward_redeem', { p_code: code });
+      A.closeSheet(); A.toast('★ ' + naira((r && r.amount_kobo) || 5000) + ' added. Spend it on super likes, gifts and promotions.'); loadRewards(true);
+    } catch (e) { if (btn) { btn.disabled = false; btn.textContent = 'Try again'; } A.toast(/dee_reward_redeem|function|schema cache/i.test(String(e && e.message)) ? 'Reward codes are switching on soon.' : A.safeMsg(e)); }
+  }
+  A.view('rewardrow', function () {
+    loadRewards(); var d = rw.sum || {}, cr = Number(d.credit_kobo || 0);
+    return '<button class="cardrow press rwrow" id="rwRedeem"><span class="qi c5" style="width:44px;height:44px;border-radius:14px">' + A.IC.gift + '</span><span class="grow"><b>Redeem a code</b><span class="muted small">' + 'Song of the day and top listener win ₦50 codes' + '</span></span>' + A.IC.chev + '</button>';
+  });
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('#rwRedeem'); if (!b) return;
+    A.openSheet('<h2>Redeem a code</h2><p class="muted" style="margin:0">Your ₦50 reward goes to Added money in your wallet. Spend it on super likes (the artist gets half), gifts and promotions. It can\'t be withdrawn.</p><input class="input" id="rwIn" maxlength="24" placeholder="RR-XXXX-XXXX" autocapitalize="characters" style="text-transform:uppercase"><button class="btn gold press" id="rwGo">Redeem</button><button class="btn ghost" data-close>Cancel</button>');
+    $('rwGo').onclick = function () { redeemCode($('rwIn').value, $('rwGo')); };
+  });
+  window.RRRewards = { load: loadRewards, sod: function () { return sod.data; } };
+
   window.RRPay = checkout;
   window.RRFeatures = {
-    afterSignIn: function () { confirmReturn(); },
+    afterSignIn: function () { confirmReturn(); setTimeout(function () { loadRewards(true); loadSod(); }, 2500); },
     earned: function () {
       try {
         var s = streak(), t = lagos();

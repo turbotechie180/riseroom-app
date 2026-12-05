@@ -478,10 +478,7 @@
     if (ak.length !== bk.length) { a.replaceChildren.apply(a, bk); return; }
     for (i = 0; i < ak.length; i++) morph(ak[i], bk[i]);
   }
-  // DEE RECORDS watermark on money screens, so every screenshot of them carries it
-  var WM_ROUTES = { wallet: 1, payments: 1, gifts: 1, bills: 1 };
   function swap(html, r) {
-    document.body.classList.toggle('wm', !!WM_ROUTES[r]);
     var same = paintedRoute === r, y = window.scrollY;
     if (same && root.firstElementChild) {
       var t = document.createElement('div'); t.innerHTML = html;
@@ -605,6 +602,7 @@
       '<button class="cardrow press" data-a="bank"><span class="qi" style="width:44px;height:44px;border-radius:12px">' + IC.bank + '</span><span class="grow">' +
         (acc ? '<b class="ellip">' + esc(acc.bank_name || 'Bank') + ' · ' + esc(acc.account_name || '') + '</b><span class="muted small">•••• ' + esc(String(acc.account_number || '').slice(-4)) + '</span>' : '<b>Add your bank account</b><span class="muted small">Needed to withdraw your earnings</span>') +
       '</span><b style="color:var(--gold);font-size:14px">' + (acc ? 'Change' : 'Add') + '</b></button>' +
+      (VIEWS.rewardrow ? VIEWS.rewardrow() : '') +
       '<div class="tabs" role="tablist"><button role="tab" data-wt="activity" aria-selected="' + (walletTab === 'activity') + '">Activity</button><button role="tab" data-wt="withdrawals" aria-selected="' + (walletTab === 'withdrawals') + '">Withdrawals</button></div>' +
       '<section>' + (e == null ? skel(3) : list.length ? list.slice(0, 25).map(function (r, i) {
         var isW = walletTab === 'withdrawals', neg = isW || Number(r.amount_kobo) < 0;
@@ -1044,10 +1042,11 @@
       '<div class="between"><span class="chip" style="font-weight:700">' + count + ' of ' + DAY_MAX + ' songs today</span><span class="muted small">Open a song, listen 60s, earn ₦10</span></div>' +
       '<div class="prog"><i style="width:' + Math.round(count / DAY_MAX * 100) + '%"></i></div>' +
       (cur ? '<button class="nowbar press" data-song="' + esc(cur.song_id) + '"><span class="art" style="' + songArt(cur) + '">' + (playing ? '<span class="eqb"><i></i><i></i><i></i></span>' : '') + '</span><span class="grow"><span class="muted small">' + (playing ? 'Now playing' : 'Paused') + '</span><b class="ellip">' + esc(cur.song_title || cur.title || 'Song') + '</b></span><span class="nowring"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15" class="ringbg"/><circle id="ring2" cx="18" cy="18" r="15" class="ringfg" style="stroke-dasharray:94;stroke-dashoffset:' + Math.round(94 * (1 - Math.min(1, ((P.counted ? 60 : P.vis) || 0) / 60))) + '"/></svg></span>' + IC.chev + '</button>' : '') +
+      (VIEWS.sodcard ? VIEWS.sodcard() : '') +
       '<section class="rgrid">' + (S.songs == null ? '<div class="rcard sk"></div><div class="rcard sk"></div><div class="rcard sk"></div><div class="rcard sk"></div>' : songs.length ? songs.slice(0, 40).map(function (s) {
         var on = cur && cur.song_id === s.song_id, earned = wasEarned(s.song_id);
         return '<button class="rcard press' + (on ? ' on' : '') + '" data-song="' + esc(s.song_id) + '"><span class="rart" style="' + songArt(s) + '">' + (P.art[s.song_id] ? '' : '<b>' + esc(initials(s.song_title || s.title)) + '</b>') +
-          '<span class="rtag' + (earned ? ' done' : '') + '">' + (earned ? 'Earned' : '+₦10') + '</span>' + (on && playing ? '<span class="eqb"><i></i><i></i><i></i></span>' : '') + '</span>' +
+          '<span class="rtag' + (earned ? ' done' : '') + '">' + (earned ? 'Earned' : '+₦10') + '</span>' + (window.__rrSOD && window.__rrSOD === String(s.song_id) ? '<span class="rsod">★ Song of the day</span>' : '') + (on && playing ? '<span class="eqb"><i></i><i></i><i></i></span>' : '') + '</span>' +
           '<b class="ellip">' + esc(s.song_title || s.title || 'Song') + '</b><span class="muted small ellip">' + esc(s.artist_name || s.display_name || 'Riseroom artist') + '</span></button>';
       }).join('') : '<p class="empty" style="grid-column:1/-1">No songs to play right now. Check back soon.</p>') + '</section>' +
       '<div class="note">' + IC.signal + '<span>Data saver: only 60 seconds of each song is downloaded. Music plays in the background too; earnings count while Riseroom is open.</span></div>' +
