@@ -685,11 +685,11 @@
   }
   A.view('payments', function () {
     if (pay.rows == null) { pay.rows = false; loadPay(); }
-    var amt = function (r) { if (r.total_amount_kobo != null) return naira(r.total_amount_kobo); var v = Number(r.total_amount || r.amount || 0); return nm(v); };
+    var amt = function (r) { var k = A.txAmount ? A.txAmount(r) : 0; return k > 0 ? naira(k) : ''; };
     return A.head('Payments & receipts', true) + '<p class="turbo">' + IC.shield + '<span>Every payment goes through <b>TURBO Pay</b> and DEE RECORDS.</span></p>' +
       (pay.rows === false ? A.skel(4) : pay.rows.length ? '<section class="card" style="padding:4px 16px">' + pay.rows.map(function (r, i) {
         var st = String(r.payment_status || r.status || '').toLowerCase(), paid = st === 'paid';
-        var k = r.total_amount_kobo != null ? Number(r.total_amount_kobo) : Math.round(Number(r.total_amount || r.amount || 0) * 100);
+        var k = A.txAmount ? A.txAmount(r) : 0;
         A.TX['p' + i] = { r: r, title: r.service_name || r.service || r.package_name || 'Payment', status: paid ? 'Paid' : (st.replace(/_/g, ' ') || 'Pending'), neg: true, amount: k };
         return '<div class="li press tap" data-tx="p' + i + '"><span class="lii ' + (paid ? 'in' : 'out') + '">' + (paid ? IC.up : IC.clock) + '</span><div class="grow"><b class="ellip">' + esc(r.service_name || r.service || r.package_name || 'Payment') + '</b><span class="muted small">' + esc(A.when(r.paid_at || r.created_at)) + ' · ' + esc(paid ? 'Paid' : st.replace(/_/g, ' ') || 'Pending') + '</span><span class="faint small ellip">' + esc(r.reference || r.payment_reference || '') + '</span></div><b>' + amt(r) + '</b></div>';
       }).join('') + '</section>' : '<p class="empty">No payments yet.</p>');

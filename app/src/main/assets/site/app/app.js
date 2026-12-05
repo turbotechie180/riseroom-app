@@ -779,9 +779,27 @@
     service_name: 'Service', service: 'Service', package_name: 'Package', package: 'Package', bank_name: 'Bank', account_name: 'Account name', account_last4: 'Account', fee_kobo: 'Fee', net_kobo: 'You receive',
     hold_until: 'Hold ends', available_at: 'Available', paid_at: 'Paid', processed_at: 'Processed', created_at: 'Date', updated_at: 'Updated', payment_method: 'Paid with', channel: 'Paid with', network: 'Network', phone: 'Phone',
     service_fee: 'Service fee', total_amount: 'Total', total_amount_kobo: 'Total', amount_kobo: 'Amount', kind: 'Type', id: 'Activity ID' };
-  var TXSKIP = /^(user_id|artist_id|account_id|owner_id|song_id|order_id|status|payment_status|amount|amount_kobo|meta|metadata|raw|payload)$/;
+  var TXSKIP = /^(user_id|auth_user_id|artist_id|artist_account_id|account_id|owner_id|song_id|order_id|status|payment_status|amount|amount_kobo|total_amount|total_amount_kobo|total|price|package_amount|custom_amount|service_fee|raw|payload|source|flw_ref|tx_id|transaction_id|gateway_response)$/;
+  // Pull the readable sentence out of a details field that may hold technical data
+  function humanText(v) {
+    var o = v;
+    if (typeof o === 'string') { var t = o.trim(); if (!/^[\[{]/.test(t)) return t; try { o = JSON.parse(t); } catch (_) { return ''; } }
+    if (!o || typeof o !== 'object') return '';
+    var keys = ['request_details_text', 'details_text', 'text', 'message', 'note', 'description', 'details'];
+    for (var i = 0; i < keys.length; i++) { var x = o[keys[i]]; if (typeof x === 'string' && x.trim() && !/^[\[{]/.test(x.trim())) return x.trim(); }
+    for (var k in o) { if (o[k] && typeof o[k] === 'object') { var y = humanText(o[k]); if (y) return y; } }
+    return '';
+  }
+  function txAmount(r) {
+    var ko = ['total_amount_kobo', 'amount_kobo', 'total_kobo', 'price_kobo', 'paid_kobo'], na = ['total_amount', 'amount', 'total', 'package_amount', 'custom_amount', 'price'];
+    for (var i = 0; i < ko.length; i++) if (Number(r[ko[i]]) > 0) return Number(r[ko[i]]);
+    for (var j = 0; j < na.length; j++) if (Number(r[na[j]]) > 0) return Math.round(Number(r[na[j]]) * 100);
+    return 0;
+  }
   function txVal(k, v) {
+    if (/^(details|request_details|notes?|description|meta|metadata)$/.test(k)) return humanText(v);
     if (v == null || v === '' || typeof v === 'object') return '';
+    if (typeof v === 'string' && /^[\[{]/.test(v.trim())) return humanText(v);
     if (/_kobo$/.test(k)) return naira(v);
     if (/_at$|_until$/.test(k)) { var d = new Date(v); return isNaN(d) ? String(v) : d.toLocaleString('en-NG', { dateStyle: 'medium', timeStyle: 'short' }); }
     if ((k === 'service_fee' || k === 'total_amount') && isFinite(v)) return '₦' + Number(v).toLocaleString('en-NG');
@@ -801,8 +819,9 @@
       var copy = /reference|tx_ref|^id$/.test(k);
       rows += '<div class="txr"><span class="muted">' + esc(lbl) + '</span><span class="txv' + (copy ? ' mono' : '') + '">' + esc(v).replace(/\n/g, '<br>') + (copy ? ' <button class="linkbtn" data-copy="' + esc(String(r[k])) + '">Copy</button>' : '') + '</span></div>';
     });
-    var st = String(t.status || '');
-    openSheet('<div class="txhead"><span class="lii ' + (t.neg ? 'out' : 'in') + '" style="width:54px;height:54px">' + (t.neg ? IC.down : IC.up) + '</span><p class="txamt ' + (t.neg ? '' : 'ok') + '">' + (t.amount != null && isFinite(t.amount) ? (t.neg ? '−' : '+') + naira(t.amount) : esc(t.amountText || '')) + '</p><b>' + esc(t.title || 'Activity') + '</b>' + (st ? '<span class="tag ' + (/paid|success|complete|credited|sent|approved/i.test(st) ? 'live' : /fail|reject|revers|cancel/i.test(st) ? 'bad' : 'review') + '">' + esc(st) + '</span>' : '') + '</div>' +
+    var st = String(t.status || ''); st = st ? st.charAt(0).toUpperCase() + st.slice(1) : st;
+    if (!(t.amount > 0)) { var am = txAmount(r); if (am > 0) t.amount = am; }
+    openSheet('<div class="txhead"><span class="lii ' + (t.neg ? 'out' : 'in') + '" style="width:54px;height:54px">' + (t.neg ? IC.down : IC.up) + '</span><p class="txamt ' + (t.neg ? '' : 'ok') + '">' + (t.amount > 0 ? (t.neg ? '−' : '+') + naira(t.amount) : esc(t.amountText || '')) + '</p><b>' + esc(t.title || 'Activity') + '</b>' + (st ? '<span class="tag ' + (/paid|success|complete|credited|sent|approved/i.test(st) ? 'live' : /fail|reject|revers|cancel/i.test(st) ? 'bad' : 'review') + '">' + esc(st) + '</span>' : '') + '</div>' +
       '<div class="txlist">' + (rows || '<p class="muted">No more details for this one.</p>') + '</div>' +
       '<button class="btn dark press" data-go="support" data-close>Need help with this? Message support</button><button class="btn ghost" data-close>Close</button>');
     document.querySelectorAll('[data-copy]').forEach(function (b) { b.onclick = function () { try { navigator.clipboard.writeText(b.dataset.copy); toast('Copied'); } catch (_) {} }; });
@@ -1467,7 +1486,7 @@
   // Keep numbers fresh
   setInterval(function () { if (S.user && !document.hidden) { soft(SB.rpc('dee_artist_touch_activity')); loadAll(true); } }, 5 * 60 * 1000);
 
-  window.RRApp = { TX: TX, txSheet: txSheet,
+  window.RRApp = { TX: TX, txSheet: txSheet, txAmount: txAmount,
     SB: SB, S: S, IC: IC, LOGO: LOGO, TMARK: TMARK, NATIVE: NATIVE,
     $: $, esc: esc, naira: naira, amtHtml: amtHtml, safeMsg: safeMsg, when: when, initials: initials, artFor: artFor, short: short,
     toast: toast, openSheet: openSheet, closeSheet: closeSheet, go: go, paint: paint, head: head, skel: skel, step: step,
