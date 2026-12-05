@@ -100,7 +100,8 @@ Deno.serve(async (req) => {
     }
 
     // claim it so it can never be sent twice
-    const ref = `TURBO-${w.id}`;
+    // staff retries get a fresh reference (Flutterwave refuses a reused one); the SENDING claim below still stops double sends
+    const ref = body.force ? `TURBO-${w.id}-R${Date.now().toString(36)}` : `TURBO-${w.id}`;
     const { data: claimed } = await db.from("dee_earning_withdrawals").update({ payment_reference: `SENDING-${w.id}` })
       .eq("id", w.id).eq("status", "pending").is("payment_reference", null).select("id");
     if (!claimed || !claimed.length) continue;
