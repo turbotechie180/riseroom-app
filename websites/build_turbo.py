@@ -138,27 +138,26 @@ def header(active=''):
 <header class="top"><div class="wrap">
   <a class="brand" href="./" aria-label="TURBO TECHNOLOGIES home">%s<span>TURBO<small>TECHNOLOGIES</small></span></a>
   <nav class="nav" aria-label="Main">%s</nav>
-  <a class="btn wa sm" href="%s?text=%s" target="_blank" rel="noopener">%s<span>WhatsApp us</span></a>
+  <a class="btn blue sm" href="#contact">Contact us</a>
 </div>
 <nav class="subnav" aria-label="Products">%s</nav>
 </header>
 <main id="main">
-''' % (mark('hd', 34), links, WA, html.escape('Hello TURBO, I would like to talk about'), WA_IC, links)
+''' % (mark('hd', 34), links, links)
 
 def contact_block():
     return '''<section class="s contact" id="contact"><div class="wrap">
   <div class="cbox">
     <div>
       <h2>Talk to TURBO</h2>
-      <p class="intro">Partnerships, investment, press, a product idea or help with Riseroom and DEE RECORDS. WhatsApp is the fastest way to reach us.</p>
+      <p class="intro">Partnerships, investment, press or a product idea. Send us a message and the TURBO team will get back to you.</p>
     </div>
     <div class="cactions">
-      <a class="wabig" href="%s?text=%s" target="_blank" rel="noopener">%s<span><b>Chat on WhatsApp</b><small>%s</small></span></a>
       <div class="socials"><a href="%s" target="_blank" rel="noopener">X @turbocore00</a><a href="%s" target="_blank" rel="noopener">Instagram @turbocore.ng</a><a href="%s" target="_blank" rel="noopener">Telegram</a></div>
     </div>
   </div>
 </div></section>
-''' % (WA, html.escape('Hello TURBO, I would like to talk about'), WA_IC, WA_NUM, X_URL, IG_URL, TG_URL)
+''' % (X_URL, IG_URL, TG_URL)
 
 def footer():
     return '''</main>
@@ -169,13 +168,13 @@ def footer():
       <p class="fw">%sAll payments are processed securely by Flutterwave.</p></div>
     <div><h4>Companies</h4><a href="riseroom.html">Riseroom</a><a href="dee-records.html">DEE RECORDS</a><a href="https://riseroom.com.ng" rel="noopener">riseroom.com.ng</a><a href="https://deerecords.com.ng" rel="noopener">deerecords.com.ng</a></div>
     <div><h4>Products</h4><a href="turbo-pay.html">TURBO Pay</a><a href="turbo-os.html">TURBO OS</a><a href="turbo-ai.html">TURBO AI</a><a href="turbo-store.html">TURBO Store</a></div>
-    <div><h4>Contact</h4><a class="fwa" href="%s" target="_blank" rel="noopener"><b>WhatsApp %s</b></a><a href="%s" target="_blank" rel="noopener">X @turbocore00</a><a href="%s" target="_blank" rel="noopener">Instagram @turbocore.ng</a></div>
+    <div><h4>Contact</h4><a href="%s" target="_blank" rel="noopener">X @turbocore00</a><a href="%s" target="_blank" rel="noopener">Instagram @turbocore.ng</a></div>
   </div>
   <p class="copy">© 2026 TURBO TECHNOLOGIES. All rights reserved.</p>
 </div></footer>
 </body>
 </html>
-''' % (mark('ft', 34), SHIELD, WA, WA_NUM, X_URL, IG_URL)
+''' % (mark('ft', 34), SHIELD, X_URL, IG_URL)
 
 def page(fn, title, desc, path, body, active=''):
     open(os.path.join(OUT, fn), 'w', encoding='utf8').write(head(title, desc, path) + header(active) + body + footer())
@@ -355,8 +354,8 @@ section.s{padding:80px 0}
 .wabig b{display:block;font:800 20px var(--disp)}
 .wabig small{font-weight:700;font-size:15px}
 .wabig:hover{background:#3ee07a}
-.socials{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:16px}
-.socials a{color:var(--soft);font-weight:600;font-size:15px;text-decoration:none}
+.socials{display:flex;flex-wrap:wrap;gap:12px}
+.socials a{color:var(--paper);font-weight:700;font-size:15px;text-decoration:none;padding:12px 18px;border-radius:999px;box-shadow:inset 0 0 0 1.5px rgba(89,209,255,.35)}
 .socials a:hover{color:var(--paper)}
 
 /* more */
@@ -696,8 +695,8 @@ page('dee-records.html', 'DEE RECORDS | TURBO TECHNOLOGIES',
 
 # ------------------------------------------------------------------ 404
 nf = '''<section class="hero"><div class="wrap" style="grid-template-columns:1fr">
-  <div><h1>This page isn't here.</h1><p class="lede">The link may be old or mistyped. Try the TURBO home page, or message us on WhatsApp and we'll help.</p>
-  <div class="ctas"><a class="btn blue" href="./">Go to TURBO home</a><a class="btn wa" href="''' + WA + '''" target="_blank" rel="noopener">''' + WA_IC + '''WhatsApp us</a></div></div>
+  <div><h1>This page isn't here.</h1><p class="lede">The link may be old or mistyped. Try the TURBO home page, or contact us and we'll help.</p>
+  <div class="ctas"><a class="btn blue" href="./">Go to TURBO home</a><a class="btn line" href="./#contact">Contact us</a></div></div>
 </div></section>
 '''
 h = head('Page not found | TURBO', 'This page could not be found on TURBO TECHNOLOGIES.', '404').replace('<meta name="theme-color"', '<meta name="robots" content="noindex">\n<meta name="theme-color"', 1).replace('<link rel="canonical" href="https://turbocore.com.ng/404">\n', '')
