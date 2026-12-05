@@ -37,14 +37,14 @@ async function load(){
  el.hidden=false;
  el.innerHTML=`<b>🤝 My referrals</b>
   <p>Share your code. ₦50 when someone signs up with it, ₦20 when they listen for the first time, and ₦50 when they submit their first song. Money goes into your wallet straight away.</p>
-  <span class="rf-code" role="button" tabindex="0" title="Tap to copy">${esc(data.referral_code||'—')}</span>
+  <span class="rf-code" role="button" tabindex="0" title="Tap to copy">${esc(String(data.referral_code||'—').replace(/^DEE/i,'RISE'))}</span>
   <div class="rf-sum">
    <div><strong>${Number(data.signed_up)||0}</strong><span>Signed up</span></div>
    <div><strong>${Number(data.rewarded_signups)||0}/${limit}</strong><span>Rewarded</span></div>
    <div><strong>${naira(data.earned_kobo)}</strong><span>Earned</span></div>
   </div>`;
  const c=el.querySelector('.rf-code');
- const copy=()=>{try{navigator.clipboard.writeText(data.referral_code||'');c.textContent='Copied ✓';setTimeout(()=>c.textContent=data.referral_code||'—',1500);}catch(_){}};
+ const copy=()=>{try{navigator.clipboard.writeText(String(data.referral_code||'').replace(/^DEE/i,'RISE'));c.textContent='Copied ✓';setTimeout(()=>c.textContent=String(data.referral_code||'—').replace(/^DEE/i,'RISE'),1500);}catch(_){}};
  c.onclick=copy;
  c.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();copy();}};
 }

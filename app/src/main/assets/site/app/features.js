@@ -738,7 +738,7 @@
     return '<button class="cardrow press streak" data-go="earn"><span class="qi gold" style="width:46px;height:46px;border-radius:14px">' + FLAME + '</span><span class="grow"><b>' + (s.n ? s.n + '-day listening streak' : 'Start a listening streak') + '</b><span class="muted small">' + (today ? 'You\'re on track today. Come back tomorrow.' : s.n ? 'Listen today to keep it going.' : 'Earn on one song a day to build it.') + '</span></span>' + IC.chev + '</button>';
   });
   A.view('inviteCard', function () {
-    var code = (S().account || {}).referral_code;
+    var code = String((S().account || {}).referral_code || '').replace(/^DEE/i, 'RISE');
     if (!code) return '';
     return '<section class="card invite"><div class="between"><h2>Invite friends, earn ₦50 each</h2><span class="tag pay">' + esc(code) + '</span></div><p class="muted" style="margin:0">Plus ₦100 when they make their first paid order.</p><button class="btn gold press" data-a="share">Share your invite</button></section>';
   });

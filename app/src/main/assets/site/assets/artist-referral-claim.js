@@ -14,7 +14,7 @@
   try{
    const {data}=await dbc().auth.getUser();
    const raw=(data&&data.user&&data.user.user_metadata&&data.user.user_metadata.referral_code)||'';
-   const code=String(raw).trim().toUpperCase();
+   const code=String(raw).trim().toUpperCase().replace(/^RISE/,'DEE');
    if(!code||code.includes('-'))return; // invite codes (with a dash) are handled by artist-invite.js
    const done='dee-ref-claimed-'+code;
    if(localStorage.getItem(done))return;

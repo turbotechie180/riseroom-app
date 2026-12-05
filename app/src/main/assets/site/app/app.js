@@ -181,7 +181,7 @@
         setGo(true, 'Creating your account…');
         var dv = deviceId();
         if (dv) { var taken = await soft(SB.rpc('dee_device_taken', { p_device_id: dv })); if (taken === true) throw new Error('This phone already has a Riseroom account. Sign in with that account instead. Riseroom allows one account per person.'); }
-        var ref = ($('aRef').value || '').trim().toUpperCase();
+        var ref = ($('aRef').value || '').trim().toUpperCase().replace(/^RISE/, 'DEE');
         var up = await SB.auth.signUp({ email: email, password: pass, options: { emailRedirectTo: IS_APP ? 'https://riseroom.com.ng/artist-portal.html' : location.origin + '/app/index.html', data: {
           account_type: 'dee_artist', display_name: name, phone: ($('aPhone').value || '').trim(), country: 'Nigeria',
           genre: ($('aGenre').value || '').trim(), referral_code: ref.indexOf('-') >= 0 ? '' : ref, promo_code: '' } } });
@@ -703,6 +703,7 @@
     if (Date.now() - streamsAt < 60000) return; streamsAt = Date.now();
     soft(SB.rpc('dee_my_song_streams')).then(function (d) { if (d && d.total_streams != null) { streams = d; if (S.route === 'summary') paint(); } });
   }
+  function refShow(c) { return String(c || '').replace(/^DEE/i, 'RISE'); }
   function vSummary() {
     var tab = function (id, l) { return '<button type="button" data-stab="' + id + '" aria-selected="' + (sumTab === id) + '">' + l + '</button>'; };
     var body = '';
@@ -768,7 +769,7 @@
       '<section class="card" style="align-items:center;text-align:center;padding:24px 16px"><button class="av avbig press" id="avEdit" data-me aria-label="Change your avatar" style="width:84px;height:84px;font-size:28px">' + esc(initials(a.display_name)) + '</button><button class="linkbtn" id="avEdit2">Change avatar</button><h2 style="font-size:22px">' + esc(a.display_name || 'Riseroom member') + '</h2><span class="muted">' + esc(u.email || '') + '</span>' + (a.genre ? '<span class="tag review">' + esc(a.genre) + '</span>' : '') + '<button class="btn dark press" id="pfEdit" style="min-height:44px;width:auto;padding:0 18px;margin-top:4px">' + IC.edit + ' Edit profile</button>' + '</section>' +
       '<section class="menu">' +
         '<div style="display:flex;justify-content:space-between;padding:15px 16px;border-bottom:1px solid #16294a"><span class="muted">Phone</span><b>' + esc(a.phone || '–') + '</b></div>' +
-        '<div style="display:flex;justify-content:space-between;padding:15px 16px;border-bottom:1px solid #16294a"><span class="muted">Referral code</span><b>' + esc(a.referral_code || '–') + '</b></div>' +
+        '<div style="display:flex;justify-content:space-between;padding:15px 16px;border-bottom:1px solid #16294a"><span class="muted">Referral code</span><b>' + esc(refShow(a.referral_code) || '–') + '</b></div>' +
         '<div style="display:flex;justify-content:space-between;padding:15px 16px"><span class="muted">Member since</span><b>' + esc(a.created_at ? new Date(a.created_at).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' }) : '–') + '</b></div>' +
       '</section>' +
       (a.referral_code ? '<button class="btn line press" data-a="share">Invite friends with your code</button>' : '') +
@@ -1500,7 +1501,7 @@
 
   function shareApp() {
     var a = S.account || {};
-    var text = 'Join me on Riseroom: discover new music and earn by listening. Use my code ' + (a.referral_code || '') + ' when you sign up.';
+    var text = 'Join me on Riseroom: discover new music and earn by listening. Use my code ' + refShow(a.referral_code) + ' when you sign up.';
     if (NATIVE && NATIVE.share) NATIVE.share('Riseroom', text, 'https://riseroom.com.ng/artist-portal.html?join=1');
     else if (navigator.share) navigator.share({ title: 'Riseroom', text: text, url: 'https://riseroom.com.ng' }).catch(function () {});
   }
