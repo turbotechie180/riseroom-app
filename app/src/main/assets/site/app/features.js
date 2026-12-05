@@ -352,6 +352,10 @@
   var DSLUG = { single: 'distribution-single', ep: 'distribution-ep', album: 'distribution-album' }, DDEF = { single: 500000, ep: 1200000, album: 2000000 };
   var DMAX = { single: 1, ep: 6, album: 15 }, DNAME = { single: 'Single', ep: 'EP', album: 'Album' };
   var PLAT = ['Spotify', 'Apple Music', 'Boomplay', 'Audiomack', 'YouTube Music', 'Deezer', 'TikTok', 'Amazon Music'];
+  var PCOL = { 'Spotify': '#1db954', 'Apple Music': 'linear-gradient(135deg,#fb5c74,#fa233b)', 'Boomplay': 'linear-gradient(135deg,#3fc1ff,#0a6cff)', 'Audiomack': 'linear-gradient(135deg,#ffb300,#ff7a00)', 'YouTube Music': '#ff1f1f', 'Deezer': 'linear-gradient(135deg,#b56bff,#7a2cff)', 'TikTok': 'linear-gradient(135deg,#25f4ee,#111 45%,#111 55%,#fe2c55)', 'Amazon Music': 'linear-gradient(135deg,#46e1e8,#1aa3b8)' };
+  var NOTE = '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>';
+  var DICON = { single: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/>', ep: '<rect x="3" y="7" width="13" height="13" rx="2"/><path d="M7 4h12a2 2 0 0 1 2 2v12"/>', album: '<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="1"/>' };
+  var DFLOW = ['requested', 'approved', 'in_progress', 'live'];
   var DSTEP = { requested: 'Requested', contacted: 'Contacted', approved: 'Approved', in_progress: 'Preparing', live: 'Live', declined: 'Declined' };
   var dist = { type: 'single', pk: null, mine: null };
   async function loadDist() {
@@ -365,22 +369,35 @@
     // Show the page at once with the usual prices; real prices and your releases fill in quietly.
     if (dist.pk == null && !dist.loading) { dist.loading = 1; loadDist().then(function () { dist.loading = 0; }, function () { dist.loading = 0; }); }
     var t = dist.type;
+    var sec = function (n, t) { return '<p class="dsec"><b>' + n + '</b>' + t + '</p>'; };
     return A.head('Distribution', true) +
-      '<section class="hero"><p class="lbl">Get on every major store</p><h2 style="font-size:23px">Spotify, Apple Music, Boomplay, Audiomack and more</h2><p style="margin:0;color:#dbe4f3">DEE RECORDS prepares and sends your release. You keep your rights.</p></section>' +
-      '<div class="seg" style="grid-template-columns:repeat(3,1fr)">' + ['single', 'ep', 'album'].map(function (k) { return '<button type="button" data-dt="' + k + '" aria-selected="' + (t === k) + '">' + DNAME[k] + '<br><small style="font-weight:600;opacity:.8">' + naira(dPrice(k)) + '</small></button>'; }).join('') + '</div>' +
-      '<form id="dForm" class="card" novalidate style="gap:14px">' +
-        field('dTitle', 'Release title', input('dTitle', 'Title', 'maxlength="160"')) + field('dFeat', 'Featured artists (optional)', input('dFeat', 'feat. …')) +
-        field('dGenre', 'Genre', input('dGenre', 'Afrobeats…')) + field('dLang', 'Language', input('dLang', 'English, Yoruba, Pidgin…')) +
-        field('dDate', 'Release date (optional)', input('dDate', '', 'type="date"')) + check('dExp', 'This release has explicit lyrics') +
-        filePick('dAudio', 'Song files (up to ' + DMAX[t] + ')', '.mp3,.wav,.flac,.m4a,audio/*', DMAX[t] > 1) + filePick('dArt', 'Cover art (3000×3000 best)', 'image/*') +
-        '<div class="field"><label>Stores</label><div class="pills" style="flex-wrap:wrap">' + PLAT.map(function (p) { return '<label class="pill" style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" value="' + p + '" checked class="dPlat">' + p + '</label>'; }).join('') + '</div></div>' +
-        field('dWa', 'WhatsApp number', input('dWa', '0803 123 4567', 'type="tel" inputmode="tel"')) + field('dNotes', 'Notes (optional)', area('dNotes', '')) +
+      '<section class="hero prhero dhero"><p class="lbl">Release your music everywhere</p><h2 style="font-size:25px;line-height:1.15">One upload. Every major store.</h2>' +
+        '<div class="prfloat">' + PLAT.slice(0, 6).map(function (p, i) { return '<span class="prf" title="' + p + '" style="background:' + PCOL[p] + ';animation-delay:' + (i * 0.35) + 's">' + pIcon(NOTE, 18) + '</span>'; }).join('') + '<span class="prf more">+' + (PLAT.length - 6) + '</span></div>' +
+        '<div class="dstats"><span><b>' + PLAT.length + '</b>stores</span><span><b>100%</b>your rights</span><span><b>₦0</b>yearly fee</span></div>' +
+        '<p style="margin:0;color:#dbe4f3;font-size:14px">DEE RECORDS checks, prepares and sends your release for you.</p></section>' +
+      '<div class="prsteps four"><div><b>1</b>Upload</div><div><b>2</b>Pay</div><div><b>3</b>We prepare</div><div><b>4</b>Live</div></div>' +
+      sec(1, 'Choose your release') +
+      '<div class="dpk">' + ['single', 'ep', 'album'].map(function (k) { return '<button type="button" class="dpkt press" data-dt="' + k + '" aria-pressed="' + (t === k) + '"><span class="dpki">' + pIcon(DICON[k], 22) + '</span><b>' + DNAME[k] + '</b><span class="dpkp">' + naira(dPrice(k)) + '</span><small>' + (DMAX[k] === 1 ? '1 song' : 'Up to ' + DMAX[k] + ' songs') + '</small></button>'; }).join('') + '</div>' +
+      '<form id="dForm" novalidate style="display:grid;gap:14px">' +
+        sec(2, 'Release details') +
+        '<div class="card" style="gap:14px">' + field('dTitle', 'Release title', input('dTitle', 'Title', 'maxlength="160"')) + field('dFeat', 'Featured artists (optional)', input('dFeat', 'feat. …')) +
+        '<div class="two">' + field('dGenre', 'Genre', input('dGenre', 'Afrobeats')) + field('dLang', 'Language', input('dLang', 'English')) + '</div>' +
+        field('dDate', 'Release date (optional)', input('dDate', '', 'type="date"')) + check('dExp', 'This release has explicit lyrics') + '</div>' +
+        sec(3, 'Your files') +
+        '<div class="card" style="gap:14px">' + filePick('dAudio', 'Song files (up to ' + DMAX[t] + ')', '.mp3,.wav,.flac,.m4a,audio/*', DMAX[t] > 1) + filePick('dArt', 'Cover art (3000×3000 best)', 'image/*') + '</div>' +
+        sec(4, 'Stores') +
+        '<div class="dplat">' + PLAT.map(function (p) { return '<label class="dpl press"><input type="checkbox" value="' + p + '" checked class="dPlat"><span class="dpli" style="background:' + PCOL[p] + '">' + pIcon(NOTE, 15) + '</span><span class="ellip">' + p + '</span><i class="dck">' + IC.tick + '</i></label>'; }).join('') + '</div>' +
+        sec(5, 'How we reach you') +
+        '<div class="card" style="gap:14px">' + field('dWa', 'WhatsApp number', input('dWa', '0803 123 4567', 'type="tel" inputmode="tel"')) + field('dNotes', 'Notes (optional)', area('dNotes', '')) + '</div>' +
+        '<div class="prsum"><div class="grow"><span class="muted small">' + DNAME[t] + ' distribution</span><b>' + naira(dPrice(t)) + '</b><span class="muted small">+ ₦50 service fee · paid with TURBO Pay</span></div><span class="prtot">' + naira(dPrice(t) + 5000) + '</span></div>' +
         bar('dBar') + '<p class="msg bad" id="dMsg" hidden></p><button type="submit" class="btn gold press" id="dGo">Send and pay ' + naira(dPrice(t) + 5000) + '</button></form>' +
-      (dist.mine && dist.mine.length ? '<h2 style="font-size:18px">Your releases</h2>' + dist.mine.map(function (r) {
+      (dist.mine && dist.mine.length ? '<h2 style="font-size:18px;margin-top:6px">Your releases</h2>' + dist.mine.map(function (r) {
         var unpaid = !r.paid && ['declined', 'live'].indexOf(r.status) < 0;
-        return '<div class="card" style="gap:8px"><div class="between"><b class="ellip">' + esc(r.release_title) + '</b><span class="tag ' + (r.status === 'live' ? 'live' : r.status === 'declined' ? 'bad' : 'review') + '">' + esc(DSTEP[r.status] || r.status) + '</span></div>' +
-          (r.admin_note ? '<span class="muted small">' + esc(r.admin_note) + '</span>' : '') + (r.store_link && /^https:\/\//.test(r.store_link) ? '<a href="' + esc(r.store_link) + '" target="_blank" rel="noopener">Listen on the stores</a>' : '') +
-          (r.paid ? '<span class="ok small">Paid</span>' : unpaid ? '<button class="btn dark press" data-dpay="' + esc(r.package_slug || DSLUG[r.release_type] || DSLUG.single) + '" data-dtt="' + esc(r.release_title) + '">Pay ' + naira(dPrice(r.release_type || 'single') + 5000) + ' with TURBO Pay</button>' : '') + '</div>';
+        var at = r.status === 'contacted' ? 0 : DFLOW.indexOf(r.status);
+        var flow = r.status === 'declined' ? '' : '<div class="dflow">' + DFLOW.map(function (k, i) { return '<span class="' + (i <= at ? 'on' : '') + '"><i></i>' + DSTEP[k] + '</span>'; }).join('') + '</div>';
+        return '<div class="card" style="gap:10px"><div class="between"><b class="ellip">' + esc(r.release_title) + '</b><span class="tag ' + (r.status === 'live' ? 'live' : r.status === 'declined' ? 'bad' : 'review') + '">' + esc(DSTEP[r.status] || r.status) + '</span></div>' + flow +
+          (r.admin_note ? '<span class="muted small">' + esc(r.admin_note) + '</span>' : '') + (r.store_link && /^https:\/\//.test(r.store_link) ? '<a class="btn dark press" href="' + esc(r.store_link) + '" target="_blank" rel="noopener">Listen on the stores</a>' : '') +
+          (r.paid ? '<span class="ok small">Paid</span>' : unpaid ? '<button class="btn gold press" data-dpay="' + esc(r.package_slug || DSLUG[r.release_type] || DSLUG.single) + '" data-dtt="' + esc(r.release_title) + '">Pay ' + naira(dPrice(r.release_type || 'single') + 5000) + ' with TURBO Pay</button>' : '') + '</div>';
       }).join('') : '');
   }, function () {
     document.querySelectorAll('[data-dt]').forEach(function (b) { b.onclick = function () { dist.type = b.dataset.dt; A.paint(true); }; });
