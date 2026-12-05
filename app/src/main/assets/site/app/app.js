@@ -31,11 +31,11 @@
   function safeMsg(m) {
     var t = String((m && m.message) || m || '');
     if (/column|relation|function|permission denied|violates|duplicate key|syntax|PGRST|schema|constraint|could not find|postgres|sql|jwt|rpc|stack/i.test(t)) return 'Something went wrong on our side. Please try again.';
-    return t || 'Something went wrong. Please try again.';
+    return brandText(t) || 'Something went wrong. Please try again.';
   }
   function when(t) { try { return new Date(t).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Lagos' }); } catch (_) { return ''; } }
   function lagosDay() { try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Lagos' }).format(new Date()); } catch (_) { return new Date().toISOString().slice(0, 10); } }
-  function brandText(t) { return t == null ? t : String(t).replace(/\bRise[\s\-_]*room\b/gi, 'Riseroom').replace(/DEE RECORDS support/gi, 'Riseroom support').replace(/\bN(?=\d)/g, '₦'); }
+  function brandText(t) { return t == null ? t : String(t).replace(/\bRise[\s\-_]*room\b/gi, 'Riseroom').replace(/DEE RECORDS support/gi, 'Riseroom support').replace(/(the )?DEE RECORDS team/gi, function (m, t) { return (t ? (t[0] === 'T' ? 'The ' : 'the ') : '') + 'Riseroom team'; }).replace(/\bN(?=\d)/g, '₦'); }
   function brandNote(n) { if (!n || typeof n !== 'object') return n; var o = Object.assign({}, n); ['title', 'body', 'message'].forEach(function (k) { if (o[k]) o[k] = brandText(o[k]); }); return o; }
   function initials(t) { return String(t || '?').replace(/[^A-Za-z ]/g, '').split(' ').filter(Boolean).slice(0, 2).map(function (w) { return w[0]; }).join('').toUpperCase() || 'R'; }
   function greeting() { var h = Number(new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hour12: false, timeZone: 'Africa/Lagos' }).format(new Date())); return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'; }
