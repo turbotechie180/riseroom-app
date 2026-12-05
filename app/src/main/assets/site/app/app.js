@@ -105,14 +105,15 @@
   // iPhone keyboard: the dark backdrop always covers the whole screen; only the panel moves up above the keyboard
   function fitSheet() {
     var vv = window.visualViewport, sh = $('sheet'); if (!sh) return;
+    document.documentElement.classList.toggle('sheet-open', !sh.hidden);   // page scroll is locked only while a sheet is open
     sh.style.top = ''; sh.style.height = ''; sh.style.bottom = '';
     var pn = sh.querySelector('.sheet-panel'); if (!pn) return;
     if (!vv || sh.hidden) { pn.style.marginBottom = ''; pn.style.maxHeight = ''; return; }
     var kb = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
     pn.style.marginBottom = kb > 60 ? kb + 'px' : '';
     pn.style.maxHeight = kb > 60 ? Math.max(240, vv.height - 16) + 'px' : '';
-    document.documentElement.classList.toggle('sheet-open', !sh.hidden);
   }
+  try { new MutationObserver(function () { fitSheet(); }).observe($('sheet'), { attributes: true, attributeFilter: ['hidden'] }); } catch (_) {}
   if (window.visualViewport) { visualViewport.addEventListener('resize', fitSheet); visualViewport.addEventListener('scroll', fitSheet); }
   document.addEventListener('focusout', function () { setTimeout(fitSheet, 350); });
   document.addEventListener('focusin', function (e) {
@@ -458,8 +459,9 @@
   function keepScroll() { if (S.route) SCROLLS[S.route] = window.scrollY; }
   function backTo(y) {
     if (!y) { window.scrollTo(0, 0); return; }
-    var tries = 0;
-    (function again() { window.scrollTo(0, y); if (Math.abs(window.scrollY - y) > 4 && ++tries < 12) setTimeout(again, 120); })();
+    var tries = 0, stop = false, quit = function () { stop = true; };
+    ['touchstart', 'wheel', 'keydown'].forEach(function (ev) { window.addEventListener(ev, quit, { once: true, passive: true }); });
+    (function again() { if (stop) return; window.scrollTo(0, y); if (Math.abs(window.scrollY - y) > 4 && ++tries < 12) setTimeout(again, 120); })();
   }
   function go(route, reset) {
     keepScroll();

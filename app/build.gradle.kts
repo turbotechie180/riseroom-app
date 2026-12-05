@@ -17,8 +17,8 @@ android {
         applicationId = "ng.com.riseroom.app"
         minSdk = 24          // Android 7.0 and newer
         targetSdk = 36       // Google Play requires API 36 for new apps
-        versionCode = 49      // Raise by 1 for every upload to Play
-        versionName = "2.9.8"
+        versionCode = 50      // Raise by 1 for every upload to Play
+        versionName = "2.9.9"
     }
 
     // Release signing for Google Play. Values come from GitHub secrets (see README)
