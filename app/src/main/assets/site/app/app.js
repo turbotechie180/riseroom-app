@@ -17,7 +17,7 @@
 
   var S = { user: null, account: null, route: 'home', stack: [], unread: 0,
     bal: null, earn: null, acc: null, tasks: null, subs: null, stats: null, notes: null, songs: null, loadedAt: 0 };
-  var MIN_WD = 50000, FEE = 5000;   // ₦500 minimum; the server setting below wins when it is sent
+  var MIN_WD = 50000, WD_MAX = 50000, FEE = 0;   // ₦500 per withdrawal, no fee; server settings win when sent
 
   // ================= Small helpers =================
   function $(id) { return document.getElementById(id); }
@@ -282,12 +282,12 @@
   }
 
   function welcomeBack() {
-    try { if (localStorage.getItem('rr-welcome-2026')) return; } catch (_) { return; }
+    try { if (localStorage.getItem('rr-welcome-2026b')) return; } catch (_) { return; }
     if (!$('sheet').hidden || new URLSearchParams(location.search).get('tx_ref')) return;
-    try { localStorage.setItem('rr-welcome-2026', '1'); } catch (_) {}
+    try { localStorage.setItem('rr-welcome-2026b', '1'); } catch (_) {}
     openSheet('<div class="done" style="gap:14px"><span class="appicon big">' + LOGO + '</span><h2>Welcome to the new Riseroom</h2>' +
-      '<p style="margin:0;line-height:1.6;color:#dbe4f3">We\'re sorry for the problems Riseroom had in the past, and that balances were cleared. We\'ve rebuilt Riseroom from the ground up, faster and more reliable.</p>' +
-      '<div class="gift"><b>₦500 is coming to your wallet</b><span>As a thank-you for staying with us, every existing member gets ₦500 when the new Riseroom app launches.</span></div>' +
+      '<p style="margin:0;line-height:1.6;color:#dbe4f3">Riseroom has been rebuilt from the ground up: faster, lighter on data and more reliable. Thank you for being part of it.</p>' +
+      '<div class="gift"><b>₦1,000 bonus for you</b><span>Every existing Riseroom member receives ₦1,000 in their wallet as our thank-you.</span></div>' +
       '<p class="muted small" style="margin:0">Riseroom by TURBO · Runs on TURBO OS</p><button class="btn gold" data-close>Let\'s go</button></div>');
   }
 
@@ -567,7 +567,7 @@
       '<section class="hero"><div class="between"><p class="lbl">Total balance</p><span class="badge" style="color:var(--gold2)">TURBO Pay</span></div>' + amtHtml(balance()) + owedHtml() +
       (b && b.earn_kobo != null ? '<div class="split"><div><span>Earnings</span><b>' + naira(b.earn_kobo) + '</b><small class="ok">You can withdraw this</small></div><div><span>Added money</span><b>' + naira(b.added_kobo) + '</b><small>For gifts, promotions and services</small></div></div>' : '') +
       '<div class="two"><button class="btn gold press" data-a="withdraw">Withdraw</button><button class="btn dark press" data-a="add">Add money</button></div>' +
-      '<div class="between">' + wdBadge() + '<span class="muted small">₦50 fee · from ' + naira(MIN_WD) + '</span></div></section>' +
+      '<div class="between">' + wdBadge() + '<span class="muted small">No fee · ' + naira(WD_MAX) + ' per withdrawal</span></div></section>' +
       '<button class="cardrow press" data-a="bank"><span class="qi" style="width:44px;height:44px;border-radius:12px">' + IC.bank + '</span><span class="grow">' +
         (acc ? '<b class="ellip">' + esc(acc.bank_name || 'Bank') + ' · ' + esc(acc.account_name || '') + '</b><span class="muted small">•••• ' + esc(String(acc.account_number || '').slice(-4)) + '</span>' : '<b>Add your bank account</b><span class="muted small">Needed to withdraw your earnings</span>') +
       '</span><b style="color:var(--gold);font-size:14px">' + (acc ? 'Change' : 'Add') + '</b></button>' +
@@ -1163,7 +1163,7 @@
   async function withdrawSheet() {
     if (!S.earn) await loadAll(true);
     var k0 = canWithdraw(), owed = Number(S.bal && S.bal.owed_kobo || 0);
-    var max = Math.min(100000, Number(S.bal && S.bal.withdraw_max_kobo || 100000)), k = Math.min(k0, max);
+    var max = Math.min(WD_MAX, Number(S.bal && S.bal.withdraw_max_kobo || WD_MAX)), k = Math.min(k0, max);
     var reason = '';
     if (S.earn && S.earn.withdrawals_on === false) reason = 'Withdrawals are paused right now. Check back soon.';
     else if (owed > 0) reason = 'You can withdraw once the ' + naira(owed) + ' in song fees is paid off.';
@@ -1174,7 +1174,7 @@
     openSheet('<h2>Withdraw</h2><p class="muted" style="margin:0">Up to ' + naira(k) + ' today</p>' +
       '<input class="amtinput" id="wAmt" type="number" inputmode="numeric" min="' + MIN_WD / 100 + '" max="' + k / 100 + '" step="1" value="' + k / 100 + '" aria-label="Amount in naira">' +
       '<div class="cardrow" style="padding:12px"><span class="qi" style="width:40px;height:40px;border-radius:12px">' + IC.bank + '</span><span class="grow"><b class="ellip">' + esc(S.acc.account_name) + '</b><span class="muted small">' + esc(S.acc.bank_name) + ' · •••• ' + esc(String(S.acc.account_number).slice(-4)) + '</span></span><button class="btn ghost" style="width:auto;min-height:40px" id="wChg">Change</button></div>' +
-      '<div><div class="kv"><span class="muted">Amount</span><b id="wA">' + naira(k) + '</b></div><div class="kv"><span class="muted">Withdrawal fee</span><b>−' + naira(FEE) + '</b></div><div class="kv big"><span>You receive</span><span id="wR" class="ok">' + naira(Math.max(k - FEE, 0)) + '</span></div></div>' +
+      '<div><div class="kv"><span class="muted">Amount</span><b id="wA">' + naira(k) + '</b></div><div class="kv"><span class="muted">Withdrawal fee</span><b>' + (FEE > 0 ? '−' + naira(FEE) : 'Free') + '</b></div><div class="kv big"><span>You receive</span><span id="wR" class="ok">' + naira(Math.max(k - FEE, 0)) + '</span></div></div>' +
       '<p class="muted small" style="margin:0">Held for 24 hours, then DEE RECORDS sends it to your bank. You get an email.</p><p class="msg bad" id="wMsg" hidden></p>' +
       '<button class="btn gold press" id="wGo">Confirm withdrawal</button><button class="btn ghost" data-close>Cancel</button>');
     var inp = $('wAmt'), want = function () { return Math.floor(Number(inp.value) * 100); };
