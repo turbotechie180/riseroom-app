@@ -102,17 +102,24 @@
 
   // ================= Sheet =================
   function openSheet(html) { $('sheetBody').innerHTML = html; $('sheet').hidden = false; fitSheet(); }
+  // iPhone keyboard: the dark backdrop always covers the whole screen; only the panel moves up above the keyboard
   function fitSheet() {
-    var vv = window.visualViewport, sh = $('sheet'); if (!vv || !sh) return;
-    sh.style.top = vv.offsetTop + 'px'; sh.style.height = vv.height + 'px'; sh.style.bottom = 'auto';
-    var pn = sh.querySelector('.sheet-panel'); if (pn) pn.style.maxHeight = Math.max(240, vv.height - 24) + 'px';
+    var vv = window.visualViewport, sh = $('sheet'); if (!sh) return;
+    sh.style.top = ''; sh.style.height = ''; sh.style.bottom = '';
+    var pn = sh.querySelector('.sheet-panel'); if (!pn) return;
+    if (!vv || sh.hidden) { pn.style.marginBottom = ''; pn.style.maxHeight = ''; return; }
+    var kb = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
+    pn.style.marginBottom = kb > 60 ? kb + 'px' : '';
+    pn.style.maxHeight = kb > 60 ? Math.max(240, vv.height - 16) + 'px' : '';
+    document.documentElement.classList.toggle('sheet-open', !sh.hidden);
   }
   if (window.visualViewport) { visualViewport.addEventListener('resize', fitSheet); visualViewport.addEventListener('scroll', fitSheet); }
+  document.addEventListener('focusout', function () { setTimeout(fitSheet, 350); });
   document.addEventListener('focusin', function (e) {
     var t = e.target; if (!t || !t.closest || !t.closest('#sheetBody')) return;
     setTimeout(function () { fitSheet(); try { t.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (_) {} }, 300);
   });
-  function closeSheet() { $('sheet').hidden = true; $('sheetBody').innerHTML = ''; }
+  function closeSheet() { $('sheet').hidden = true; $('sheetBody').innerHTML = ''; fitSheet(); }
   $('sheet').addEventListener('click', function (e) { if (e.target.closest('[data-close]')) closeSheet(); });
 
   // ================= Boot and sign-in =================
@@ -242,6 +249,26 @@
       var want = location.pathname + location.search + (h ? '#' + h : '');
       if (location.pathname + location.search + location.hash !== want) history.replaceState(history.state, '', want);
     } catch (_) {}
+    saveLast();
+  }
+  // TURBO OS remembers where you stopped: screen and scroll position, even after closing the app
+  var restoreY = null, lastSaveT = 0, lastReady = false;
+  function saveLast() {
+    try { if (S.user && lastReady) localStorage.setItem('rr-last-' + S.user.id, JSON.stringify({ h: location.hash || '', y: Math.round(window.scrollY || 0), t: Date.now() })); } catch (_) {}
+  }
+  window.addEventListener('scroll', function () { var n = Date.now(); if (n - lastSaveT > 700) { lastSaveT = n; saveLast(); } }, { passive: true });
+  document.addEventListener('visibilitychange', function () { if (document.hidden) saveLast(); });
+  window.addEventListener('pagehide', saveLast);
+  function lastRoute() {
+    try {
+      if (!S.user) return '';
+      var L = JSON.parse(localStorage.getItem('rr-last-' + S.user.id) || 'null');
+      if (!L || Date.now() - L.t > 7 * 864e5) return '';
+      if (L.h) history.replaceState(history.state, '', location.pathname + location.search + L.h);
+      var r = hashRoute() || (L.h ? '' : 'home');
+      if (r) restoreY = Number(L.y) || 0;
+      return r;
+    } catch (_) { return ''; }
   }
   function hashRoute() {
     var h = decodeURIComponent((location.hash || '').slice(1));
@@ -256,6 +283,7 @@
     var q = new URLSearchParams(location.search), t = tabUsed ? '' : (q.get('tab') || '');
     tabUsed = true;
     if (q.has('tab')) { q.delete('tab'); try { history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') ); } catch (_) {} }
+    if (!t) { var lr = lastRoute(); if (lr) return lr; }
     var map = { wallet: 'wallet', listen: 'earn', earn: 'earn', submit: 'submit', tasks: 'tasks', notifications: 'alerts', alerts: 'alerts', promote: 'promote', plans: 'passes', support: 'support', payments: 'payments', releases: 'music', music: 'music' };
     return map[t] || 'home';
   }
@@ -442,7 +470,9 @@
     S.route = route;
     paint(true);
     // Tabs come back where you left them; a newly opened screen starts at the top
-    if (TABS[route] && from !== route) backTo(SCROLLS[route] || 0); else window.scrollTo(0, 0);
+    if (restoreY != null) { var ry = restoreY; restoreY = null; backTo(ry); setTimeout(function () { lastReady = true; }, 2500); }
+    else if (!lastReady) setTimeout(function () { lastReady = true; }, 1500);
+    else if (TABS[route] && from !== route) backTo(SCROLLS[route] || 0); else window.scrollTo(0, 0);
     syncHash();
     if (route !== 'earn') ready();
   }

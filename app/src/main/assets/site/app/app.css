@@ -737,3 +737,8 @@ body.typing .screen { padding-bottom:16px !important; }
 .txv .linkbtn { padding:2px 4px; font-size:13px; }
 .lii.off { background:rgba(255,120,120,.12); color:#ff9a9a; }
 .txr.tot .txl, .txr.tot .txv { color:#fff; font-weight:800; }
+/* sheet: backdrop always full screen, page behind does not scroll */
+.sheet { top:0; left:0; right:0; bottom:0; height:auto; min-height:100%; }
+.sheet-bg { position:fixed; inset:-200px 0; }
+html.sheet-open, html.sheet-open body { overflow:hidden; overscroll-behavior:none; }
+.sheet-panel { transition:margin-bottom .18s ease, max-height .18s ease; }
