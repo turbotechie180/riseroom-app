@@ -237,7 +237,7 @@
         field('prHow', 'Instructions (optional)', area('prHow', 'No links or phone numbers here')) +
         check('prAgree', 'I own this song or have permission to promote it.') +
         '<p class="msg bad" id="prMsg" hidden></p>' +
-        (pr.spend != null && pr.spend >= Math.round(sub) * 100 ? '<button type="button" class="btn dark press" id="prWal">Pay ' + nm(Math.round(sub)) + ' from Added money<span class="muted small" style="margin-left:6px">(you have ' + naira(pr.spend) + ')</span></button>' : '') +
+        (pr.spend != null && pr.spend >= Math.round(sub) * 100 ? '<button type="button" class="btn dark press paywal" id="prWal"><span>Pay ' + nm(Math.round(sub)) + ' from Added money</span><small>You have ' + naira(pr.spend) + '</small></button>' : '') +
         '<button type="submit" class="btn gold press" id="prGo">Pay ' + nm(Math.round(sub) + 50) + ' with TURBO Pay</button>' +
         '<p class="muted small" style="margin:0;text-align:center">Earnings can\'t pay for services. Use Added money or TURBO Pay.</p></form>'
         : '<div class="soon"><span class="badge">Coming soon</span><h2>Promotion campaigns</h2><p class="muted" style="margin:0">Check back shortly.</p></div>') +
@@ -583,7 +583,7 @@
         '<div class="field"><label>Amount</label><div class="agrid four">' + GC_AMTS.map(function (a) { return '<button type="button" class="atile press" data-ga="' + a + '" aria-pressed="' + (gc.amt === a) + '"><b>' + naira(a) + '</b></button>'; }).join('') + '</div></div>' +
         '<div class="field"><label>Design</label><div class="dgrid">' + Object.keys(GCD).map(function (k) { return '<button type="button" class="dtile press" data-gd="' + k + '" aria-pressed="' + (gc.design === k) + '"><span class="dthumb" style="background:' + GCD[k][1] + '"><i style="color:' + GCD[k][2] + '">₦</i></span><span>' + GCD[k][0] + '</span></button>'; }).join('') + '</div></div>' +
         '<p class="msg bad" id="gcMsg" hidden></p>' +
-        (gc.spend != null && gc.spend >= gc.amt ? '<button class="btn dark press" id="gcWal">Pay ' + naira(gc.amt) + ' from Added money <span class="small" style="opacity:.75;margin-left:4px">(you have ' + naira(gc.spend) + ')</span></button>' : '') +
+        (gc.spend != null && gc.spend >= gc.amt ? '<button class="btn dark press paywal" id="gcWal"><span>Pay ' + naira(gc.amt) + ' from Added money</span><small>You have ' + naira(gc.spend) + '</small></button>' : '') +
         '<button class="btn gold press" id="gcTp">Pay ' + naira(gc.amt + 5000) + ' with TURBO Pay</button>' +
         '<p class="muted small" style="margin:0;text-align:center">Earnings can\'t pay for gift cards. Use Added money or TURBO Pay.</p>' +
         '<p class="muted small" style="margin:0">They add the code in Riseroom and spend it on super likes, promotions and more.</p>';
@@ -664,7 +664,7 @@
       (w ? '<p class="msg info">' + naira(w.amount_kobo) + ' ' + esc(String(w.network || '').toUpperCase()) + ' ' + esc(w.kind || 'airtime') + ' to ' + esc(w.phone || '') + ' is being sent. You can ask for another one when it\'s done.</p>' :
       '<div class="card" style="gap:14px">' + field('blPhone', 'Phone number', input('blPhone', '0803 123 4567', 'type="tel" inputmode="tel" value="' + esc(bl.phone) + '"')) +
         '<div class="field"><label>Network' + (guessNet(bl.phone) ? ' <span class="muted small">· ' + esc((NETS.filter(function (n) { return n[0] === guessNet(bl.phone); })[0] || [0, ''])[1]) + ' detected from your number</span>' : '') + '</label><div class="ngrid">' + NETS.map(function (n) { var c = NETC[n[0]]; return '<button type="button" class="ntile press" data-bn="' + n[0] + '" aria-pressed="' + (bl.net === n[0]) + '"><span class="nlogo" style="background:' + c[0] + ';color:' + c[1] + '">' + c[2] + '</span><b>' + n[1] + '</b></button>'; }).join('') + '</div></div>' +
-        '<div class="field"><label>Amount <span class="muted small">· up to ₦200 a day</span></label><div class="agrid four">' + amts.map(function (a) { return '<button type="button" class="atile press" data-bm="' + a + '" aria-pressed="' + (bl.amt === a) + '"' + (a > max ? ' disabled' : '') + '><b>' + naira(a) + '</b><span>' + (bl.kind === 'data' ? 'data' : 'airtime') + '</span></button>'; }).join('') + '</div></div>' +
+        '<div class="field"><label>Amount <span class="muted small">· up to ' + naira(Math.min(20000, Number(s.topup_max_kobo || 20000))) + ' each time</span></label><div class="agrid four">' + amts.map(function (a) { return '<button type="button" class="atile press" data-bm="' + a + '" aria-pressed="' + (bl.amt === a) + '"' + (a > max ? ' disabled' : '') + '><b>' + naira(a) + '</b><span>' + (bl.kind === 'data' ? 'data' : 'airtime') + '</span></button>'; }).join('') + '</div></div>' +
         (Number(s.ready_kobo || 0) < min ? '<div class="blneed">You need at least ' + naira(min) + ' in earnings for airtime. You have ' + naira(s.ready_kobo || 0) + '. <a href="#earn" data-go="earn">Listen &amp; Earn</a> to add more.</div><button class="btn gold press" id="blGo" disabled>Send ' + naira(bl.amt) + ' airtime</button>' :
         '<p class="msg bad" id="blMsg" hidden></p><button class="btn gold press" id="blGo">Send ' + naira(bl.amt) + ' airtime</button>') +
         '<p class="muted small" style="margin:0">Sent automatically by TURBO Pay, usually within a minute. If it can\'t be sent, the money comes back to your wallet by itself.</p></div>');
@@ -753,10 +753,11 @@
   var LV = { data: null, at: 0, busy: false };
   var LVL = { newbie: { e: '🎧', c: '#9fb1cc' }, scout: { e: '🔎', c: '#59d1ff' }, tastemaker: { e: '🎯', c: '#e2c06b' }, legend: { e: '👑', c: '#f3dc9a' } };
   A.lvBadge = function (key, small) { var L = LVL[key]; if (!L) return ''; var n = key.charAt(0).toUpperCase() + key.slice(1); return '<span class="lvb lv-' + key + (small ? ' sm' : '') + '" title="' + n + ' listener">' + L.e + ' ' + n + '</span>'; };
+  window.rrLevel = function () { loadLevel(); return LV.data; };
   function loadLevel(force) {
     if (LV.busy || (!force && LV.data && Date.now() - LV.at < 60000)) return;
     LV.busy = true;
-    A.soft(SB.rpc('dee_my_level')).then(function (d) { LV.busy = false; LV.at = Date.now(); if (d) { LV.data = d; A.paint(true); } });
+    A.soft(SB.rpc('dee_my_level')).then(function (d) { LV.busy = false; LV.at = Date.now(); if (d) { var ch = JSON.stringify(d) !== JSON.stringify(LV.data); LV.data = d; if (ch) A.paint(true); } });
   }
   A.view('streakCard', function () {
     loadLevel();
@@ -767,7 +768,7 @@
     }
     var L = d.level || {}, st = d.streak || {}, tot = Number(d.total || 0);
     var pct = L.next_min ? Math.max(4, Math.min(100, Math.round((tot - L.min) / (L.next_min - L.min) * 100))) : 100;
-    var sub = L.next_min ? (L.next_min - tot) + ' songs to ' + esc(L.next_name) : 'Top level reached';
+    var sub = L.next_min ? (L.next_min - tot) + ' to ' + esc(L.next_name) : 'Top level';
     // compact row: tap for the full card
     return '<button class="lvmini press" data-a="lvsheet"><span class="lvemo sm">' + ((LVL[L.key] || {}).e || '🎧') + '</span>' +
       '<span class="grow"><span class="lvline"><b>' + esc(L.name || 'Newbie') + '</b><span class="muted small">' + sub + '</span></span><span class="lvbar"><i style="width:' + pct + '%"></i></span></span>' +
@@ -941,7 +942,7 @@
 
   window.RRPay = checkout;
   window.RRFeatures = {
-    afterSignIn: function () { confirmReturn(); setTimeout(function () { loadRewards(true); loadSod(); }, 2500); },
+    afterSignIn: function () { LV.data = null; LV.at = 0; confirmReturn(); setTimeout(function () { loadRewards(true); loadSod(); }, 2500); },
     earned: function () {
       try {
         var s = streak(), t = lagos();

@@ -320,7 +320,6 @@
       pushSetup();
       liveAlerts();
       if (window.RRFeatures && window.RRFeatures.afterSignIn) window.RRFeatures.afterSignIn();
-      setTimeout(welcomeBack, 900);
     } catch (e) {
       entering = false;
       root.innerHTML = '<div class="auth"><div class="wrap"><div class="logo">' + LOGO + '<h1>Couldn\'t open</h1><p>' + esc(safeMsg(e)) + '</p></div><button class="btn gold" id="retry">Try again</button><button class="btn ghost" id="so">Sign out</button></div></div>';
@@ -347,19 +346,6 @@
         enter(user);
       } catch (e) { var m = $('mfaMsg'); m.hidden = false; m.textContent = /invalid/i.test(String(e.message)) ? 'That code didn\'t work. Try the newest code.' : safeMsg(e); b.disabled = false; }
     };
-  }
-
-  // Website only (never in the Android app), and only until Monday 7 Dec 2026, 00:00 Lagos time.
-  var WELCOME_UNTIL = Date.parse('2026-12-07T00:00:00+01:00');
-  function welcomeBack() {
-    if (IS_APP || Date.now() >= WELCOME_UNTIL) return;
-    try { if (localStorage.getItem('rr-welcome-2026b')) return; } catch (_) { return; }
-    if (!$('sheet').hidden || new URLSearchParams(location.search).get('tx_ref')) return;
-    try { localStorage.setItem('rr-welcome-2026b', '1'); } catch (_) {}
-    openSheet('<div class="done" style="gap:14px"><span class="appicon big">' + LOGO + '</span><h2>Welcome to the new Riseroom</h2>' +
-      '<p style="margin:0;line-height:1.6;color:#dbe4f3">Riseroom has been rebuilt from the ground up: faster, lighter on data and more reliable. Thank you for being part of it.</p>' +
-      '<div class="gift"><b>₦500 credit for you</b><span>Every existing Riseroom member gets ₦500 credit in Added money, as our thank-you. Spend it on super likes, gifts, promotions and services. Credit can\'t be withdrawn.</span></div>' +
-      '<p class="muted small" style="margin:0">Riseroom by TURBO · Runs on TURBO OS</p><button class="btn gold" data-close>Let\'s go</button></div>');
   }
 
   async function signOut() {
@@ -400,6 +386,24 @@
   function lagosDay() { try { return new Intl.DateTimeFormat('en-US', { weekday: 'long', timeZone: 'Africa/Lagos' }).format(new Date()); } catch (_) { return ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][new Date().getDay()]; } }
   function wdDays() { var b = S.bal || {}; var d = b.withdraw_days && b.withdraw_days !== 'any day' ? String(b.withdraw_days) : 'Tuesday and Friday'; return d; }
   function wdToday() { var b = S.bal || {}; if (b.withdraw_next === 'today') return true; return wdDays().toLowerCase().indexOf(lagosDay().toLowerCase()) >= 0; }
+  var EARLY = { left: null, at: 0 };
+  function loadEarly(force) {
+    if (!force && Date.now() - EARLY.at < 60000) return; EARLY.at = Date.now();
+    soft(SB.rpc('dee_my_early_left')).then(function (d) { if (d && d.left != null) { var ch = EARLY.left !== Number(d.left); EARLY.left = Number(d.left); if (ch && S.route === 'wallet') paint(true); } });
+  }
+  var BOLT = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>';
+  function breakCard() {
+    if (!S.bal || (S.earn && S.earn.withdrawals_on === false)) return '';
+    loadEarly();
+    var left = EARLY.left == null ? 3 : EARLY.left, free = wdToday();
+    var pips = '<span class="brkpips" aria-hidden="true">' + [0, 1, 2].map(function (i) { return '<i' + (i < left ? ' class="on"' : '') + '></i>'; }).join('') + '</span>';
+    var sub = left === 0 ? 'You\'ve used all 3 this month. Withdraw free on ' + esc(wdDays()) + '.'
+      : free ? 'Today is free. On other days you can break early, 3 times a month.'
+      : 'Can\'t wait for ' + esc(wdDays()) + '? Withdraw today: you get half, half is the early fee.';
+    var inner = '<span class="brkic">' + BOLT + '</span><span class="grow"><b>Break early · 50/50</b><span class="muted small">' + sub + '</span></span>' +
+      '<span class="brkleft"><b>' + left + ' of 3</b><span>left this month</span>' + pips + '</span>';
+    return free || left === 0 ? '<div class="brk">' + inner + '</div>' : '<button class="brk press" data-a="withdraw">' + inner + '</button>';
+  }
   function wdBadge() {
     var b = S.bal; if (!b) return '';
     if ((S.earn && S.earn.withdrawals_on === false)) return '<span class="badge warn">Withdrawals paused</span>';
@@ -609,7 +613,7 @@
     return head() + debtCard() +
       '<section class="hero"><div class="between"><p class="lbl">Wallet balance</p>' + wdBadge() + '</div>' + amtHtml(balance()) + owedHtml() +
       '<div class="two"><button class="btn gold press" data-a="withdraw">Withdraw</button><button class="btn dark press" data-a="add">Add money</button></div></section>' +
-      (VIEWS.streakCard ? VIEWS.streakCard() : '') + (IS_APP ? '' : appCard()) + tgCard() +
+      (VIEWS.streakCard ? VIEWS.streakCard() : '') + (IS_APP ? '' : appCard(true)) + tgCard() +
       (IS_APP ? '<section class="quick">' + q('earn', 'Listen &amp; Earn', IC.earn) + q('promote', 'Promote', IC.send) + q('tasks', 'Tasks', IC.task) + q('distribute', 'Distribute', IC.upload) +
         q('gifts', 'Gift cards', IC.gift) + q('bills', 'Airtime', IC.phone) + q('music', 'My music', IC.music) + q('ai', 'TURBO AI', IC.spark) + '</section>'
        : '<section class="quick">' + q('earn', 'Listen &amp; Earn', IC.earn) + q('tasks', 'Tasks', IC.task) + q('promote', 'Promote', IC.send) + q('distribute', 'Distribute', IC.upload) +
@@ -636,8 +640,14 @@
     if (t.hasAttribute('data-tghide')) { e.preventDefault(); var c = t.closest('.tgcard'); if (c) c.remove(); }
     else setTimeout(function () { var c = document.querySelector('.tgcard'); if (c) c.remove(); }, 400);
   });
-  function appCard() {
-    return '<section class="card appcard"><div class="row"><span class="appicon">' + LOGO + '</span><span class="grow"><span class="tag pay" style="margin-bottom:4px">Coming soon</span><b style="font-size:17px">The Riseroom app is coming</b><span class="muted small">Get the Android app on Google Play: music keeps playing in the background, it uses less data and works like a real app.</span></span></div></section>';
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest && e.target.closest('[data-apphide]'); if (!t) return;
+    e.preventDefault(); try { localStorage.setItem('rr-app-hide', '1'); } catch (_) {}
+    var c = t.closest('.appcard'); if (c) c.remove();
+  });
+  function appCard(closable) {
+    if (closable) { try { if (localStorage.getItem('rr-app-hide')) return ''; } catch (_) {} }
+    return '<section class="card appcard">' + (closable ? '<button class="tgx" type="button" data-apphide aria-label="Hide">×</button>' : '') + '<div class="row"><span class="appicon">' + LOGO + '</span><span class="grow"><span class="tag pay" style="margin-bottom:4px">Coming soon</span><b style="font-size:17px">The Riseroom app is coming</b><span class="muted small">Get the Android app on Google Play: music keeps playing in the background, it uses less data and works like a real app.</span></span></div></section>';
   }
   function vGetApp(name) {
     return head(name, true) +
@@ -665,7 +675,7 @@
       '<section class="hero"><div class="between"><p class="lbl">Total balance</p><span class="badge" style="color:var(--gold2)">TURBO Pay</span></div>' + amtHtml(balance()) + owedHtml() +
       (b && b.earn_kobo != null ? '<div class="split"><div><span>Earnings</span><b>' + naira(b.earn_kobo) + '</b><small class="ok">You can withdraw this</small></div><div><span>Added money</span><b>' + naira(b.added_kobo) + '</b><small>For gifts, promotions and services</small></div></div>' : '') +
       '<div class="two"><button class="btn gold press" data-a="withdraw">Withdraw</button><button class="btn dark press" data-a="add">Add money</button></div>' +
-      '<div class="between">' + wdBadge() + '<span class="muted small">' + naira(WD_MAX) + ' · ₦50 charge · early: ' + EARLY_PCT + '%, 3 a month</span></div></section>' +
+      '<div class="between">' + wdBadge() + '<span class="muted small">' + naira(WD_MAX) + ' · ₦50 charge</span></div></section>' + breakCard() +
       '<button class="cardrow press" data-a="bank"><span class="qi" style="width:44px;height:44px;border-radius:12px">' + IC.bank + '</span><span class="grow">' +
         (acc ? '<b class="ellip">' + esc(acc.bank_name || 'Bank') + ' · ' + esc(acc.account_name || '') + '</b><span class="muted small">•••• ' + esc(String(acc.account_number || '').slice(-4)) + '</span>' : '<b>Add your bank account</b><span class="muted small">Needed to withdraw your earnings</span>') +
       '</span><b style="color:var(--gold);font-size:14px">' + (acc ? 'Change' : 'Add') + '</b></button>' +
@@ -782,10 +792,13 @@
       var wk = Date.now() - 7 * 864e5, wkK = earned.filter(function (x) { return x.at > wk; }).reduce(function (a, x) { return a + (x.kobo || 0); }, 0);
       var allK = earned.reduce(function (a, x) { return a + (x.kobo || 0); }, 0);
       loadArts(earned.concat(played).slice(0, 40).map(function (x) { return x.id; }));
-      body = '<section class="sumstats"><div><b>' + getCount() + '/' + DAY_MAX + '</b><span>Songs earned today</span></div><div><b>' + naira(wkK) + '</b><span>Earned this week</span></div><div><b>' + naira(allK) + '</b><span>Earned in total</span></div><div><b>' + played.length + '</b><span>Songs played</span></div></section>' +
+      var lv = window.rrLevel ? window.rrLevel() : null;
+      if (lv && lv.week_kobo != null) wkK = Number(lv.week_kobo); if (lv && lv.earned_kobo != null) allK = Number(lv.earned_kobo);
+      var plays = lv && lv.total != null ? Number(lv.total) : played.length;
+      body = '<section class="sumstats"><div><b>' + getCount() + '/' + DAY_MAX + '</b><span>Songs earned today</span></div><div><b>' + naira(wkK) + '</b><span>Earned this week</span></div><div><b>' + naira(allK) + '</b><span>Earned in total</span></div><div><b>' + plays.toLocaleString('en-NG') + '</b><span>Songs played</span></div></section>' +
         '<h2 class="sumh">Songs you earned from</h2>' + (earned.length ? '<section class="sumlist">' + earned.slice(0, 30).map(function (x) { return row(x, '<b class="ok">+' + naira(x.kobo || 1000) + '</b>'); }).join('') + '</section>' : '<p class="empty">Listen to a song for 60 seconds to earn. It shows up here.</p>') +
         '<h2 class="sumh">Recently played</h2>' + (played.length ? '<section class="sumlist">' + played.slice(0, 20).map(function (x) { return row(x, wasEarned(x.id) ? '<span class="tag live">Earned</span>' : IC.chev); }).join('') + '</section>' : '<p class="empty">Songs you play show up here.</p>') +
-        '<p class="muted small" style="margin:0;text-align:center">History on this phone. Your wallet has every payment.</p>';
+        '<p class="muted small" style="margin:0;text-align:center">The lists show history on this phone. Your wallet has every payment.</p>';
     } else {
       loadStreams();
       var subs = S.subs || [], live = subs.filter(function (x) { return statusOf(x.status).k === 'live' && !x.listen_removed; });
@@ -849,7 +862,7 @@
     var m = function (icon, label, attr, tone) { return '<button ' + attr + '><span class="mi ' + (tone || '') + '">' + icon + '</span><span class="grow"><b>' + label + '</b></span>' + IC.chev + '</button>'; };
     return head(IS_APP ? 'Riseroom' : 'More', !IS_APP ? false : true) +
       (IS_APP ? '<p class="menuhead">Earn</p><section class="menu">' + m(IC.earn, 'Listen &amp; Earn', 'data-go="earn"', 'gold') + m(IC.task, 'Tasks', 'data-go="tasks"') + m(IC.wallet, 'Wallet', 'data-go="wallet"') + '</section>'
-              : appCard() + '<p class="menuhead">Earn</p><section class="menu">' + m(IC.earn, 'Listen &amp; Earn', 'data-go="earn"', 'gold') + m(IC.task, 'Tasks', 'data-go="tasks"') + m(IC.wallet, 'Wallet', 'data-go="wallet"') + '</section>') +
+              : appCard(true) + '<p class="menuhead">Earn</p><section class="menu">' + m(IC.earn, 'Listen &amp; Earn', 'data-go="earn"', 'gold') + m(IC.task, 'Tasks', 'data-go="tasks"') + m(IC.wallet, 'Wallet', 'data-go="wallet"') + '</section>') +
       '<p class="menuhead">Artists</p><section class="menu">' + m(IC.music, 'My music', 'data-go="music"') + m(IC.plus, 'Submit a song', 'data-go="submit"', 'gold') + m(IC.send, 'Promote a song', 'data-go="promote"', 'gold') + m(IC.gift, 'Gift cards', 'data-go="gifts"', 'gold') + m(IC.phone, 'Airtime', 'data-go="bills"') + m(IC.star, 'Playlist pitching', 'data-go="pitch"') + m(IC.upload, 'Distribution', 'data-go="distribute"') + m(IC.doc, 'Artist passes', 'data-go="passes"') + m(IC.grid, 'Services', 'data-go="services"') + '</section>' +
       '<p class="menuhead">Community</p><section class="menu">' + m(IC.users, 'Community <span class="tag pay" style="margin-left:6px">Coming soon</span>', 'data-soon="Community"') + m(IC.bell, 'Notifications', 'data-go="alerts"') + '</section>' +
       '<p class="menuhead">TURBO</p><section class="menu">' + m(IC.spark, 'TURBO AI <span class="tag pay" style="margin-left:6px">Coming soon</span>', 'data-go="ai"', 'gold') + m(IC.shield, 'TURBO Pay', 'data-go="wallet"') + m(IC.doc, 'Payments &amp; receipts', 'data-go="payments"') + '</section>' +
@@ -873,7 +886,12 @@
   var DAY_MAX = 5, P = { song: null, audio: new Audio(), counted: false, msg: '', full: false, list: [], idx: -1, art: {}, limitsAt: 0, vis: 0, lastT: 0 };
   P.audio.preload = 'auto';
   function dayKey() { return 'dee-le-count-' + lagosDay(); }
-  function getCount() { try { return Math.min(DAY_MAX, Number(localStorage.getItem(dayKey()) || 0)); } catch (_) { return 0; } }
+  function getCount() {
+    var n = 0; try { n = Number(localStorage.getItem(dayKey()) || 0); } catch (_) {}
+    // the server knows listens from every phone and the website
+    var lv = window.rrLevel ? window.rrLevel() : null; if (lv && lv.today != null) n = Math.max(n, Number(lv.today) || 0);
+    return Math.min(DAY_MAX, n);
+  }
   function setCount(n) { try { localStorage.setItem(dayKey(), String(Math.min(DAY_MAX, n))); } catch (_) {} }
   function wasEarned(id) { try { return localStorage.getItem('dee-le-earned-' + id) === lagosDay() || localStorage.getItem('dee-le-earned-' + id) === '1'; } catch (_) { return false; } }
   function markEarned(id) { try { localStorage.setItem('dee-le-earned-' + id, lagosDay()); } catch (_) {} }
@@ -1505,14 +1523,15 @@
     if (reason) return openSheet('<div class="between"><h2>Withdraw</h2><span class="badge" style="color:var(--gold2)">TURBO Pay</span></div><p class="msg info">' + reason + '</p>' + (k0 < MIN_WD ? '<div class="prog"><i style="width:' + Math.max(4, Math.min(100, Math.round(k0 / MIN_WD * 100))) + '%"></i></div>' : '') + '<button class="btn line" data-close>OK</button>');
     if (!S.acc) return bankSheet(true);
     if (!(await pinStatus())) return pinSheet(false, withdrawSheet);
-    var early = !wdToday(), fee = (early ? Math.round(k * EARLY_PCT / 100) : 0) + FEE;
+    if (!wdToday() && (EARLY.left == null || Date.now() - EARLY.at > 60000)) { var ed = await soft(SB.rpc('dee_my_early_left')); if (ed && ed.left != null) { EARLY.left = Number(ed.left); EARLY.at = Date.now(); } }
+    var early = !wdToday(), fee = (early ? Math.round(k * EARLY_PCT / 100) : 0) + FEE, used3 = early && EARLY.left === 0;
     openSheet('<div class="between"><h2>' + (early ? 'Withdraw early' : 'Withdraw') + '</h2><span class="badge" style="color:var(--gold2)">TURBO Pay</span></div>' +
-      (early ? '<div class="wdearly"><b>Today is not a free withdrawal day</b><span>Withdrawals are free on ' + esc(wdDays()) + '. You can still withdraw now (up to 3 times a month): we keep ' + EARLY_PCT + '% plus the ₦50 charge (' + naira(fee) + ') and you get ' + naira(k - fee) + '.</span></div>' : '<p class="muted" style="margin:0">' + naira(k) + ' · free day: only the ₦50 charge</p>') +
+      (used3 ? '<div class="wdearly"><b>You\'ve used your 3 early withdrawals this month</b><span>Withdraw free on ' + esc(wdDays()) + '. Your money stays safe in your wallet.</span></div>' : early ? '<div class="wdearly"><b>Break early · 50/50' + (EARLY.left != null ? ' · ' + EARLY.left + ' of 3 left this month' : '') + '</b><span>Today is not a free withdrawal day (free on ' + esc(wdDays()) + '). You can break early up to 3 times a month: you get half, half is the early fee, plus the ₦50 charge. You get ' + naira(k - fee) + '.</span></div>' : '<p class="muted" style="margin:0">' + naira(k) + ' · free day: only the ₦50 charge</p>') +
       '<input class="amtinput" id="wAmt" type="number" inputmode="numeric" min="' + MIN_WD / 100 + '" max="' + k / 100 + '" step="1" value="' + k / 100 + '" aria-label="Amount in naira" readonly>' +
       '<div class="cardrow" style="padding:12px"><span class="qi" style="width:40px;height:40px;border-radius:12px">' + IC.bank + '</span><span class="grow"><b class="ellip">' + esc(S.acc.account_name) + '</b><span class="muted small">' + esc(S.acc.bank_name) + ' · •••• ' + esc(String(S.acc.account_number).slice(-4)) + '</span></span><button class="btn ghost" style="width:auto;min-height:40px" id="wChg">Change</button></div>' +
       '<div><div class="kv"><span class="muted">Amount</span><b id="wA">' + naira(k) + '</b></div><div class="kv"><span class="muted">' + (early ? 'Early fee (' + EARLY_PCT + '%) + ₦50 charge' : 'Withdrawal charge') + '</span><b>' + (fee > 0 ? '−' + naira(fee) : 'Free') + '</b></div><div class="kv big"><span>You receive</span><span id="wR" class="ok">' + naira(Math.max(k - fee, 0)) + '</span></div></div>' +
       '<p class="muted small" style="margin:0"><b style="color:var(--gold2)">TURBO Pay</b> sends it to your bank instantly. If a check is needed, it arrives within 24 hours.</p><p class="msg bad" id="wMsg" hidden></p>' +
-      '<button class="btn gold press" id="wGo">' + (early ? 'Continue · get ' + naira(k - fee) : 'Continue · get ' + naira(k - fee)) + '</button><button class="btn ghost" data-close>Cancel</button>');
+      '<button class="btn gold press" id="wGo"' + (used3 ? ' disabled' : '') + '>' + (early ? 'Break early · get ' + naira(k - fee) : 'Continue · get ' + naira(k - fee)) + '</button><button class="btn ghost" data-close>Cancel</button>');
     var inp = $('wAmt'), want = function () { return Math.floor(Number(inp.value) * 100); };
     inp.oninput = function () { var v = want(); $('wA').textContent = naira(v > 0 ? v : 0); $('wR').textContent = naira(Math.max(v - fee, 0)); };
     $('wChg').onclick = function () { bankSheet(true); };

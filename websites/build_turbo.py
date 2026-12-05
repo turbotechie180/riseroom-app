@@ -398,6 +398,16 @@ footer .fwa b{color:#7fe0a8}
   .prow{grid-template-columns:48px 1fr}
   .pacts{grid-column:1/-1;justify-content:flex-start}
 }
+/* iPad and open foldables: two columns where they fit */
+@media (min-width:740px) and (max-width:900px){
+  .hero .wrap{grid-template-columns:1.05fr .95fr;gap:24px}
+  .stack{height:440px}
+  .stack .phone{width:clamp(168px,22vw,198px)}
+  .steps,.steps.three{grid-template-columns:repeat(2,1fr);gap:28px 0}
+  .steps.three{grid-template-columns:repeat(3,1fr);gap:0}
+  .steps li + li{padding:0 0 0 20px;border-top:0;border-left:1px solid var(--line)}
+  .steps:not(.three) li:nth-child(3){padding-left:0;border-left:0}
+}
 @media (max-width:620px){
   body{font-size:16px}
   section.s{padding:64px 0}
