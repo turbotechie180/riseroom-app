@@ -106,7 +106,15 @@
   $('sheet').addEventListener('click', function (e) { if (e.target.closest('[data-close]')) closeSheet(); });
 
   // ================= Boot and sign-in =================
-  function bootScreen(text) { root.innerHTML = '<div class="boot"><div class="bootlogo">' + LOGO + '</div><span>' + esc(text || 'Opening Riseroom…') + '</span><div class="bootbar"><i></i></div></div>'; }
+  function bootHtml(text) {
+    return '<div class="boot"><div class="bootglow" aria-hidden="true"></div><div class="bootlogo">' + LOGO + '</div><b class="bootname">Riseroom</b><span class="boottext">' + esc(text || 'Opening Riseroom…') + '</span><div class="bootbar"><i></i></div>' +
+      '<div class="bootos"><span class="tm">' + TMARK + 'TURBO OS</span><span>Riseroom by TURBO</span></div></div>';
+  }
+  function bootScreen(text) {
+    var b = root.querySelector('.boot');
+    if (b) { var t = b.querySelector('.boottext'); if (t) t.textContent = text || 'Opening Riseroom…'; return; }   // keep the same screen, just change the line
+    root.innerHTML = bootHtml(text);
+  }
 
   async function start() {
     if (!SB) { root.innerHTML = '<div class="boot"><span>Riseroom couldn\'t start. Check your connection and reopen the app.</span></div>'; ready(); return; }
@@ -945,11 +953,25 @@
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-tx]'); if (b && TX[b.dataset.tx]) { e.preventDefault(); txSheet(TX[b.dataset.tx]); } });
   function mmss(t) { var x = Math.floor(t || 0); return Math.floor(x / 60) + ':' + String(x % 60).padStart(2, '0'); }
 
+  // Songs from the same album (same album name and artist) show as one album tile
+  function albumOf(s) { var a = (P.albums && P.albums[String(s.song_id)]) || s.album_title || ''; return String(a).trim(); }
+  function groupAlbums(list) {
+    var groups = {}, out = [];
+    list.forEach(function (s) {
+      var a = albumOf(s), key = a ? (a.toLowerCase() + '|' + String(s.artist_name || s.display_name || '').toLowerCase()) : '';
+      if (!key) { out.push({ song: s }); return; }
+      if (!groups[key]) { groups[key] = { album: a, artist: s.artist_name || s.display_name || '', tracks: [], key: key }; out.push(groups[key]); }
+      groups[key].tracks.push(s);
+    });
+    return out.map(function (g) { return g.tracks && g.tracks.length === 1 ? { song: g.tracks[0] } : g; });
+  }
+  P.groups = {};
   async function loadSongs(fresh) {
     if (P.loading) return; P.loading = true;
     if (!fresh && S.songs && Date.now() - (P.songsAt || 0) < 300000) { P.loading = false; return; }
     try {
       var rows = await rpc('dee_community_releases', { p_limit: 200 });
+      try { var al = await SB.rpc('dee_song_albums'); if (!al.error && Array.isArray(al.data)) { P.albums = {}; al.data.forEach(function (x) { if (x && x.album_title) P.albums[String(x.song_id)] = x.album_title; }); } } catch (_) {}
       var seen = {};
       S.songs = (rows || []).filter(function (r) { if (!r || !r.song_id || seen[r.song_id] || r.is_mine) return false; seen[r.song_id] = 1; return true; });
       // Songs not yet earned today first
@@ -1062,7 +1084,10 @@
       '<div class="prog"><i style="width:' + Math.round(count / DAY_MAX * 100) + '%"></i></div>' +
       (cur ? '<button class="nowbar press" data-song="' + esc(cur.song_id) + '"><span class="art" style="' + songArt(cur) + '">' + (playing ? '<span class="eqb"><i></i><i></i><i></i></span>' : '') + '</span><span class="grow"><span class="muted small">' + (playing ? 'Now playing' : 'Paused') + '</span><b class="ellip">' + esc(cur.song_title || cur.title || 'Song') + '</b></span><span class="nowring"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15" class="ringbg"/><circle id="ring2" cx="18" cy="18" r="15" class="ringfg" style="stroke-dasharray:94;stroke-dashoffset:' + Math.round(94 * (1 - Math.min(1, ((P.counted ? 60 : P.vis) || 0) / 60))) + '"/></svg></span>' + IC.chev + '</button>' : '') +
       (VIEWS.sodcard ? VIEWS.sodcard() : '') +
-      '<section class="rgrid">' + (S.songs == null ? '<div class="rcard sk"></div><div class="rcard sk"></div><div class="rcard sk"></div><div class="rcard sk"></div>' : songs.length ? songs.slice(0, 40).map(function (s) {
+      '<section class="rgrid">' + (S.songs == null ? '<div class="rcard sk"></div><div class="rcard sk"></div><div class="rcard sk"></div><div class="rcard sk"></div>' : songs.length ? groupAlbums(songs.slice(0, 60)).slice(0, 40).map(function (g) {
+        if (g.tracks) { P.groups[g.key] = g; var lead = g.tracks[0], left = g.tracks.filter(function (x) { return !wasEarned(x.song_id); }).length, anyOn = g.tracks.some(function (x) { return cur && cur.song_id === x.song_id; });
+          return '<button class="rcard press ralbum' + (anyOn ? ' on' : '') + '" data-album="' + esc(g.key) + '"><span class="rart" style="' + songArt(lead) + '">' + (P.art[lead.song_id] ? '' : '<b>' + esc(initials(g.album)) + '</b>') + '<span class="rtag' + (left ? '' : ' done') + '">' + (left ? '+₦10 each' : 'Earned') + '</span><span class="rcount">' + g.tracks.length + ' songs</span>' + (anyOn && playing ? '<span class="eqb"><i></i><i></i><i></i></span>' : '') + '</span><b class="ellip">' + esc(g.album) + '</b><span class="muted small ellip">Album · ' + esc(g.artist || 'Riseroom artist') + '</span></button>'; }
+        var s = g.song;
         var on = cur && cur.song_id === s.song_id, earned = wasEarned(s.song_id);
         return '<button class="rcard press' + (on ? ' on' : '') + '" data-song="' + esc(s.song_id) + '"><span class="rart" style="' + songArt(s) + '">' + (P.art[s.song_id] ? '' : '<b>' + esc(initials(s.song_title || s.title)) + '</b>') +
           '<span class="rtag' + (earned ? ' done' : '') + '">' + (earned ? 'Earned' : '+₦10') + '</span>' + (window.__rrSOD && window.__rrSOD === String(s.song_id) ? '<span class="rsod">★ Song of the day</span>' : '') + (on && playing ? '<span class="eqb"><i></i><i></i><i></i></span>' : '') + '</span>' +
@@ -1617,6 +1642,16 @@
   // Keep numbers fresh
   setInterval(function () { if (S.user && !document.hidden) { soft(SB.rpc('dee_artist_touch_activity')); loadAll(true); } }, 5 * 60 * 1000);
 
+  // Album tile: list its songs in a sheet
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-album]'); if (!b) return;
+    var g = P.groups[b.dataset.album]; if (!g) return;
+    e.preventDefault();
+    var done = g.tracks.filter(function (x) { return wasEarned(x.song_id); }).length;
+    openSheet('<div class="pf albumsheet"><div class="alhead"><span class="alart" style="' + songArt(g.tracks[0]) + '"></span><div class="grow"><span class="lbl">Album</span><h2 style="margin:2px 0 0">' + esc(g.album) + '</h2><span class="muted small">' + esc(g.artist || 'Riseroom artist') + ' · ' + g.tracks.length + ' songs · ' + done + ' earned today</span></div></div>' +
+      g.tracks.map(function (x, i) { var ok = wasEarned(x.song_id); return '<button class="cardrow press altrack" data-song="' + esc(x.song_id) + '"><span class="alnum">' + (i + 1) + '</span><span class="grow"><b class="ellip">' + esc(x.song_title || x.title || 'Song') + '</b><span class="muted small">' + (ok ? 'Earned today' : 'Listen 60s · +₦10') + '</span></span>' + (ok ? '<span class="tag live">✓</span>' : IC.chev) + '</button>'; }).join('') +
+      '<button class="btn ghost" data-close>Close</button></div>');
+  });
   window.RRApp = { syncHash: syncHash, TX: TX, txSheet: txSheet, txAmount: txAmount,
     SB: SB, S: S, IC: IC, LOGO: LOGO, TMARK: TMARK, NATIVE: NATIVE,
     $: $, esc: esc, naira: naira, amtHtml: amtHtml, safeMsg: safeMsg, when: when, initials: initials, artFor: artFor, short: short,
