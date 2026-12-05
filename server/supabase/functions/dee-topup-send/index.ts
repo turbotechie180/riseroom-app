@@ -68,9 +68,14 @@ Deno.serve(async (req) => {
   const { data: rows, error } = await q;
   if (error) return json({ error: error.message }, 500);
 
+  // the static IP plan is shared with instant withdrawals: automatic airtime stops earlier, so withdrawals keep room
+  let airLimit = 300;
+  try { const { data: pl } = await db.from("dee_spend_settings").select("proxy_airtime_limit").eq("id", true).maybeSingle(); if (pl && pl.proxy_airtime_limit != null) airLimit = Number(pl.proxy_airtime_limit); } catch (_) {}
   const results: any[] = [];
   for (const t of rows || []) {
     const amt = Number(t.amount_kobo || 0);
+    const { data: usedNow } = await db.rpc("dee_flw_month_used");
+    if (Number(usedNow || 0) >= airLimit) { results.push({ id: t.id, held: "static IP monthly share used" }); await db.from("dee_topups").update({ error: `Auto: this month's automatic airtime limit is used (${airLimit} static IP requests). Send by hand.`, updated_at: new Date().toISOString() }).eq("id", t.id).is("provider_ref", null); continue; }
     if (sentCount >= countCap) { results.push({ id: t.id, held: "daily count reached" }); await db.from("dee_topups").update({ error: `Auto: daily limit of ${countCap} automatic top-ups reached. Send by hand.`, updated_at: new Date().toISOString() }).eq("id", t.id).is("provider_ref", null); continue; }
     if (spent + amt > cap) { results.push({ id: t.id, held: "daily cap reached" }); await db.from("dee_topups").update({ error: "Automatic daily cap reached. Send by hand or raise the cap.", updated_at: new Date().toISOString() }).eq("id", t.id).is("provider_ref", null); continue; }
 
@@ -98,6 +103,7 @@ Deno.serve(async (req) => {
     }
 
     try {
+      await db.rpc("dee__flw_call", { p_kind: "airtime" });
       const r = await flwFetch(`${FLW}/bills`, {
         method: "POST",
         headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },

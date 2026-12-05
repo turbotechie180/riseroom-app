@@ -2,9 +2,11 @@
 // Called by the database right after a withdrawal request, and by staff "retry".
 // For each PENDING withdrawal it:
 //   1. checks the safety rules (instant payouts on, account age, daily budget, not already claimed)
-//   2. finds the bank code and checks the account name with Flutterwave
+//   2. finds the bank code (saved bank list) and checks the account name (once per account, then remembered)
 //   3. sends the transfer; on success marks the withdrawal PAID (payment_reference FLW-...)
 // Anything that can't be paid stays PENDING with "Auto payout: <reason>" in admin_note, for staff.
+// Every request through the static IP is counted (dee_flw_calls). Near the monthly limit, payouts go to the
+// manual queue instead, so the Fixie plan never runs out mid-payout.
 // Secrets: FLW_SECRET_KEY, TOPUP_WORKER_SECRET (same as airtime), FIXIE_URL.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -31,17 +33,24 @@ Deno.serve(async (req) => {
   if (!key) return json({ error: "No Flutterwave secret key" }, 500);
   const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
   const body = await req.json().catch(() => ({}));
-  // ---- Confirm with Flutterwave that sent transfers really arrived (runs every few minutes) ----
-  // Flutterwave first answers "queued"; the bank result comes later. A failed transfer goes back to
-  // the admin wallet (pending, with the reason) and the member's money returns to "withdrawing".
+  // every Flutterwave request goes through the static IP, so count it
+  const call = async (kind: string, path: string, init: RequestInit = {}) => { await db.rpc("dee__flw_call", { p_kind: kind }); return flw(path, key, init); };
+  const { data: lim } = await db.from("dee_spend_settings").select("proxy_month_limit").eq("id", true).maybeSingle();
+  const monthLimit = Number(lim?.proxy_month_limit ?? 480);
+  const monthUsed = async () => { const { data } = await db.rpc("dee_flw_month_used"); return Number(data || 0); };
+  // ---- Backup check that sent transfers really arrived (hourly) ----
+  // The flw-webhook function normally confirms them the moment the bank answers. This only checks
+  // transfers still unconfirmed after 45 minutes. A failed transfer goes back to the admin wallet
+  // (pending, with the reason) and the member's money returns to "withdrawing".
   if (body.verify) {
-    const since = new Date(Date.now() - 3 * 864e5).toISOString();
+    const since = new Date(Date.now() - 3 * 864e5).toISOString(), quiet = new Date(Date.now() - 45 * 60e3).toISOString();
+    if ((await monthUsed()) >= monthLimit) return json({ ok: true, skipped: "monthly static IP limit reached" });
     const { data: sent } = await db.from("dee_earning_withdrawals").select("id, auth_user_id, amount_kobo, payment_reference, admin_note")
-      .eq("status", "paid").like("payment_reference", "FLW-%").like("admin_note", "Sent instantly%").gte("reviewed_at", since).limit(30);
+      .eq("status", "paid").like("payment_reference", "FLW-%").like("admin_note", "Sent instantly%").gte("reviewed_at", since).lte("reviewed_at", quiet).limit(10);
     const out: any[] = [];
     for (const w of sent || []) {
       const tid = String(w.payment_reference).slice(4);
-      const r = await flw(`/transfers/${tid}`, key); const j = await r.json().catch(() => ({}));
+      const r = await call("verify", `/transfers/${tid}`); const j = await r.json().catch(() => ({}));
       const st2 = String(j?.data?.status || "").toUpperCase(), why = String(j?.data?.complete_message || j?.message || "");
       if (st2 === "SUCCESSFUL") {
         await db.from("dee_earning_withdrawals").update({ admin_note: `Confirmed by the bank · ${String(w.admin_note).replace(/^Sent instantly /, "sent ")}`.slice(0, 300) }).eq("id", w.id);
@@ -75,7 +84,17 @@ Deno.serve(async (req) => {
   const { data: rows, error } = await q;
   if (error) return json({ error: error.message }, 500);
 
+  // Flutterwave's bank list, saved in dee_flw_banks and refreshed once a week
   let banks: any[] | null = null;
+  const getBanks = async () => {
+    const { data: saved } = await db.from("dee_flw_banks").select("code, name, updated_at").limit(3000);
+    const newest = Math.max(0, ...(saved || []).map((b: any) => Date.parse(b.updated_at) || 0));
+    if (saved && saved.length && Date.now() - newest < 7 * 864e5) return saved;
+    const r = await call("banks", "/banks/NG"); const j = await r.json().catch(() => ({}));
+    const list = Array.isArray(j?.data) ? j.data.map((b: any) => ({ code: String(b.code), name: String(b.name) })) : [];
+    if (list.length) { const now = new Date().toISOString(); await db.from("dee_flw_banks").upsert(list.map((b: any) => ({ ...b, updated_at: now })), { onConflict: "code" }); return list; }
+    return saved && saved.length ? saved : [];
+  };
   const results: any[] = [];
   for (const w of rows || []) {
     const note = async (why: string) => { await db.from("dee_earning_withdrawals").update({ admin_note: `Auto payout: ${why}`.slice(0, 300), payment_reference: null }).eq("id", w.id).eq("status", "pending"); results.push({ id: w.id, manual: why }); };
@@ -84,6 +103,9 @@ Deno.serve(async (req) => {
     const { data: isTest } = await db.rpc("dee__is_test_account", { p_user: w.auth_user_id });
     const force = !!body.force || isTest === true;
     if (!isTest && spent + amt > cap) { await note("daily instant budget reached; pay by hand or retry tomorrow"); continue; }
+    // the static IP plan: each payout needs up to 3 requests (bank list, account check, transfer)
+    const used = await monthUsed();
+    if (used + 3 > monthLimit) { await note(`static IP monthly limit reached (${used} of ${monthLimit} requests). Pay by hand from the Flutterwave dashboard`); continue; }
 
     // account age
     const { data: acc } = await db.from("dee_artist_accounts").select("created_at, account_status").eq("auth_user_id", w.auth_user_id).maybeSingle();
@@ -107,7 +129,7 @@ Deno.serve(async (req) => {
     if (!claimed || !claimed.length) continue;
 
     try {
-      if (!banks) { const r = await flw("/banks/NG", key); const j = await r.json().catch(() => ({})); banks = Array.isArray(j?.data) ? j.data : []; if (!banks.length) { await note(`could not load banks (${String(j?.message || r.status)}) ${proxyClient ? "" : "[no proxy: " + (proxyError || "FIXIE_URL missing") + "]"}`); continue; } }
+      if (!banks) { banks = await getBanks(); if (!banks.length) { banks = null; await note(`could not load banks ${proxyClient ? "" : "[no proxy: " + (proxyError || "FIXIE_URL missing") + "]"}`); continue; } }
       const want = norm(ALIAS[norm(w.bank_name)] || w.bank_name);
       const first = want.split(" ")[0] || want;
       const bank = banks.find((b: any) => norm(b.name) === want)
@@ -115,15 +137,22 @@ Deno.serve(async (req) => {
         || banks.find((b: any) => norm(b.name).split(" ")[0] === first);
       if (!bank) { await note(`bank "${w.bank_name}" not found in Flutterwave's list`); continue; }
 
-      const rr = await flw("/accounts/resolve", key, { method: "POST", body: JSON.stringify({ account_number: w.account_number, account_bank: bank.code }) });
-      const rj = await rr.json().catch(() => ({}));
-      const realName = rj?.data?.account_name || "";
-      if (!realName) { await note(`account check failed: ${String(rj?.message || rr.status)}`); continue; }
+      // account name: checked once with Flutterwave, then remembered for 180 days
+      let realName = "";
+      const { data: known } = await db.from("dee_verified_bank_accounts").select("account_name, verified_at").eq("account_number", w.account_number).eq("bank_code", String(bank.code)).maybeSingle();
+      if (known && Date.now() - Date.parse(known.verified_at) < 180 * 864e5) realName = known.account_name;
+      else {
+        const rr = await call("resolve", "/accounts/resolve", { method: "POST", body: JSON.stringify({ account_number: w.account_number, account_bank: bank.code }) });
+        const rj = await rr.json().catch(() => ({}));
+        realName = rj?.data?.account_name || "";
+        if (!realName) { await note(`account check failed: ${String(rj?.message || rr.status)}`); continue; }
+        await db.from("dee_verified_bank_accounts").upsert({ account_number: w.account_number, bank_code: String(bank.code), account_name: realName, verified_at: new Date().toISOString() }, { onConflict: "account_number,bank_code" });
+      }
       if (!nameMatches(w.account_name, realName)) { await note(`name check failed: bank says "${realName}"`); continue; }
 
       const naira = Math.round(amt / 100) - 50;   // ₦50 withdrawal charge, same as the admin wallet
       if (naira <= 0) { await note("amount too small after the ₦50 charge"); continue; }
-      const tr = await flw("/transfers", key, { method: "POST", body: JSON.stringify({
+      const tr = await call("transfer", "/transfers", { method: "POST", body: JSON.stringify({
         account_bank: bank.code, account_number: w.account_number, amount: naira, currency: "NGN", debit_currency: "NGN",
         narration: "TURBO Pay Riseroom withdrawal", reference: ref }) });
       const tj = await tr.json().catch(() => ({}));

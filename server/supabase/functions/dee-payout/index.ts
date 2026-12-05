@@ -21,15 +21,22 @@ const flw = (path: string, key: string, init: RequestInit = {}) =>
 const norm = (s: string) => String(s || "").toLowerCase().replace(/[^a-z0-9 ]/g, " ").replace(/\b(bank|plc|limited|ltd|nigeria|mfb|microfinance|of|the)\b/g, " ").replace(/\s+/g, " ").trim();
 const ALIAS: Record<string, string> = { "gtbank": "guaranty trust", "gtb": "guaranty trust", "uba": "united africa", "fcmb": "first city monument", "fbn": "first" };
 
+// Flutterwave's bank list: kept in memory, saved in dee_flw_banks, fetched through the static IP at most once a week
 let BANKS: any[] | null = null, banksAt = 0;
-async function loadBanks(key: string) {
+async function loadBanks(key: string, db: any) {
   if (BANKS && Date.now() - banksAt < 6 * 3600e3) return BANKS;
+  const sorted = (l: any[]) => l.map((b: any) => ({ code: String(b.code), name: String(b.name) })).sort((a: any, b: any) => a.name.localeCompare(b.name));
+  const { data: saved } = await db.from("dee_flw_banks").select("code, name, updated_at").limit(3000);
+  const newest = Math.max(0, ...(saved || []).map((b: any) => Date.parse(b.updated_at) || 0));
+  if (saved && saved.length && Date.now() - newest < 7 * 864e5) { BANKS = sorted(saved); banksAt = Date.now(); return BANKS; }
+  await db.rpc("dee__flw_call", { p_kind: "banks" });
   const r = await flw("/banks/NG", key); const j = await r.json().catch(() => ({}));
-  const list = Array.isArray(j?.data) ? j.data : [];
+  const list = Array.isArray(j?.data) ? sorted(j.data) : [];
   if (list.length) {
-    BANKS = list.map((b: any) => ({ code: String(b.code), name: String(b.name) })).sort((a: any, b: any) => a.name.localeCompare(b.name));
-    banksAt = Date.now();
-  }
+    BANKS = list; banksAt = Date.now();
+    const now = new Date().toISOString();
+    await db.from("dee_flw_banks").upsert(list.map((b: any) => ({ ...b, updated_at: now })), { onConflict: "code" });
+  } else if (saved && saved.length) { BANKS = sorted(saved); banksAt = Date.now(); }
   return BANKS || [];
 }
 function findBank(list: any[], code: string, name: string) {
@@ -58,18 +65,26 @@ Deno.serve(async (req) => {
   // ---------- Anyone signed in: bank list and account name check ----------
   if (action === "banks") {
     if (!key) return json({ ok: false, error: "Bank list is not available right now." });
-    const banks = await loadBanks(key);
+    const banks = await loadBanks(key, admin);
     return json({ ok: banks.length > 0, banks, error: banks.length ? undefined : "Could not load banks." });
   }
   if (action === "resolve") {
     const num = String(body.account_number || "").replace(/\D/g, "");
     if (num.length !== 10) return json({ ok: false, error: "Enter a 10-digit account number." });
     if (!key) return json({ ok: false, error: "Account check is not available right now." });
-    const bank = findBank(await loadBanks(key), String(body.bank_code || ""), String(body.bank_name || ""));
+    const bank = findBank(await loadBanks(key, admin), String(body.bank_code || ""), String(body.bank_name || ""));
     if (!bank) return json({ ok: false, error: "Choose your bank from the list." });
+    // checked before? use the saved name and spare the static IP
+    const { data: known } = await admin.from("dee_verified_bank_accounts").select("account_name, verified_at").eq("account_number", num).eq("bank_code", bank.code).maybeSingle();
+    if (known && Date.now() - Date.parse(known.verified_at) < 180 * 864e5) return json({ ok: true, account_name: known.account_name, bank_code: bank.code, bank_name: bank.name });
+    const { data: lim } = await admin.from("dee_spend_settings").select("proxy_month_limit").eq("id", true).maybeSingle();
+    const { data: used } = await admin.rpc("dee_flw_month_used");
+    if (Number(used || 0) >= Number(lim?.proxy_month_limit ?? 480) + 15) return json({ ok: false, error: "Bank checks are busy right now. Please try again tomorrow, or message Riseroom on WhatsApp." });
+    await admin.rpc("dee__flw_call", { p_kind: "resolve" });
     const r = await flw("/accounts/resolve", key, { method: "POST", body: JSON.stringify({ account_number: num, account_bank: bank.code }) });
     const j = await r.json().catch(() => ({}));
     const name = j?.data?.account_name || "";
+    if (name) await admin.from("dee_verified_bank_accounts").upsert({ account_number: num, bank_code: bank.code, account_name: name, verified_at: new Date().toISOString() }, { onConflict: "account_number,bank_code" });
     return name ? json({ ok: true, account_name: name, bank_code: bank.code, bank_name: bank.name }) : json({ ok: false, error: "We couldn't confirm that account. Check the number and bank." });
   }
 
