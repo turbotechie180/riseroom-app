@@ -609,7 +609,7 @@
     return head() + debtCard() +
       '<section class="hero"><div class="between"><p class="lbl">Wallet balance</p>' + wdBadge() + '</div>' + amtHtml(balance()) + owedHtml() +
       '<div class="two"><button class="btn gold press" data-a="withdraw">Withdraw</button><button class="btn dark press" data-a="add">Add money</button></div></section>' +
-      (IS_APP ? (VIEWS.streakCard ? VIEWS.streakCard() : '') : appCard()) + tgCard() +
+      (VIEWS.streakCard ? VIEWS.streakCard() : '') + (IS_APP ? '' : appCard()) + tgCard() +
       (IS_APP ? '<section class="quick">' + q('earn', 'Listen &amp; Earn', IC.earn) + q('promote', 'Promote', IC.send) + q('tasks', 'Tasks', IC.task) + q('distribute', 'Distribute', IC.upload) +
         q('gifts', 'Gift cards', IC.gift) + q('bills', 'Airtime', IC.phone) + q('music', 'My music', IC.music) + q('ai', 'TURBO AI', IC.spark) + '</section>'
        : '<section class="quick">' + q('earn', 'Listen &amp; Earn', IC.earn) + q('tasks', 'Tasks', IC.task) + q('promote', 'Promote', IC.send) + q('distribute', 'Distribute', IC.upload) +
@@ -861,6 +861,8 @@
         '<a href="https://turbocore.com.ng/" target="_blank" rel="noopener"><span class="mi">' + TMARK + '</span><span class="grow"><b>Made by TURBO</b><span class="muted small">TURBO OS, TURBO Pay, TURBO AI and the TURBO Store</span></span>' + IC.chev + '</a>' +
         '<a href="https://x.com/riseroom8" target="_blank" rel="noopener"><span class="mi" style="color:#fff"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M17.8 3h3.1l-6.8 7.8L22 21h-6.2l-4.9-6.4L5.3 21H2.2l7.3-8.3L2 3h6.4l4.4 5.8zm-1.1 16.2h1.7L7.4 4.7H5.6z"/></svg></span><span class="grow"><b>Follow us on X</b><span class="muted small">@riseroom8</span></span>' + IC.chev + '</a>' +
         '<a href="https://www.instagram.com/officialriseroom/" target="_blank" rel="noopener"><span class="mi">' + IC.insta + '</span><span class="grow"><b>Follow us on Instagram</b><span class="muted small">@officialriseroom</span></span>' + IC.chev + '</a>' +
+        '<a href="#chart" data-go="chart"><span class="mi" style="font-size:19px">🏆</span><span class="grow"><b>Weekly Top 10</b><span class="muted small">The most played songs this week</span></span>' + IC.chev + '</a>' +
+        '<a href="#" data-a="myweek"><span class="mi" style="font-size:19px">📸</span><span class="grow"><b>Share my week</b><span class="muted small">Your songs, level and streak as an image</span></span>' + IC.chev + '</a>' +
         '<a href="#" onclick="window.rrPinSheet&&window.rrPinSheet();return false"><span class="mi">' + IC.lock + '</span><span class="grow"><b>TURBO Pay PIN</b><span class="muted small">Your 4-digit withdrawal PIN</span></span>' + IC.chev + '</a>' +
         '<a href="/privacy"><span class="mi">' + IC.lock + '</span><span class="grow"><b>Privacy</b></span>' + IC.chev + '</a>' +
         '<button data-a="signout"><span class="mi">' + IC.out + '</span><span class="grow"><b style="color:var(--bad)">Sign out</b></span></button></section>' +
@@ -1186,6 +1188,7 @@
       '<div class="between"><span class="chip" style="font-weight:700">' + count + ' of ' + DAY_MAX + ' songs today</span><span class="muted small">Open a song, listen 60s, earn ₦10</span></div>' +
       '<div class="prog"><i style="width:' + Math.round(count / DAY_MAX * 100) + '%"></i></div>' +
       (cur ? '<button class="nowbar press" data-song="' + esc(cur.song_id) + '"><span class="art" style="' + songArt(cur) + '">' + (playing ? '<span class="eqb"><i></i><i></i><i></i></span>' : '') + '</span><span class="grow"><span class="muted small">' + (playing ? 'Now playing' : 'Paused') + '</span><b class="ellip">' + esc(cur.song_title || cur.title || 'Song') + '</b></span><span class="nowring"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15" class="ringbg"/><circle id="ring2" cx="18" cy="18" r="15" class="ringfg" style="stroke-dasharray:94;stroke-dashoffset:' + Math.round(94 * (1 - Math.min(1, ((P.counted ? 60 : P.vis) || 0) / 60))) + '"/></svg></span>' + IC.chev + '</button>' : '') +
+      '<button class="cardrow press top10" data-go="chart"><span class="qi gold" style="width:42px;height:42px;border-radius:13px;font-size:20px">🏆</span><span class="grow"><b>This week\'s Top 10</b><span class="muted small">The most played songs on Riseroom since Monday</span></span>' + IC.chev + '</button>' +
       (VIEWS.sodcard ? VIEWS.sodcard() : '') +
       '<section class="rgrid">' + (S.songs == null ? '<div class="rcard sk"></div><div class="rcard sk"></div><div class="rcard sk"></div><div class="rcard sk"></div>' : songs.length ? groupAlbums(songs.slice(0, 60)).slice(0, 40).map(function (g) {
         if (g.tracks) { P.groups[g.key] = g; var lead = g.tracks[0], left = g.tracks.filter(function (x) { return !wasEarned(x.song_id); }).length, anyOn = g.tracks.some(function (x) { return cur && cur.song_id === x.song_id; });
