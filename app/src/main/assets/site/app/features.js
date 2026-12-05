@@ -656,13 +656,14 @@
     var amts = [10000, 15000, 20000].filter(function (a) { return a >= min; });
     if (amts.indexOf(bl.amt) < 0) bl.amt = amts[0] || min;
     return A.head('Airtime', true) +
-      '<section class="hero"><p class="lbl">From your wallet earnings</p>' + A.amtHtml(s.ready_kobo != null ? Number(s.ready_kobo) : null) + '<p style="margin:0;color:#dbe4f3;font-size:14px">Ready to use. Up to ' + naira(s.topup_daily_kobo || 30000) + ' a day' + (s.topup_left_kobo != null ? ' (' + naira(s.topup_left_kobo) + ' left today)' : '') + '. Added money can\'t be used for airtime or data.</p>' +
+      '<section class="hero"><p class="lbl">From your wallet earnings</p>' + A.amtHtml(s.ready_kobo != null ? Number(s.ready_kobo) : null) + '<p style="margin:0;color:#dbe4f3;font-size:14px">Ready to use. Up to ' + naira(s.topup_daily_kobo || 30000) + ' a day' + (s.topup_left_kobo != null ? ' (' + naira(s.topup_left_kobo) + ' left today)' : '') + '. Added money can\'t be used for airtime.</p>' +
         (s.topup_daily_kobo ? '<div class="prog" style="height:6px;margin-top:4px;background:rgba(255,255,255,.12)"><i style="width:' + Math.max(0, Math.min(100, Math.round(Number(s.topup_left_kobo != null ? s.topup_left_kobo : s.topup_daily_kobo) / Number(s.topup_daily_kobo) * 100))) + '%"></i></div>' : '') + '</section>' +
       (w ? '<p class="msg info">' + naira(w.amount_kobo) + ' ' + esc(String(w.network || '').toUpperCase()) + ' ' + esc(w.kind || 'airtime') + ' to ' + esc(w.phone || '') + ' is being sent. You can ask for another one when it\'s done.</p>' :
       '<div class="card" style="gap:14px">' + field('blPhone', 'Phone number', input('blPhone', '0803 123 4567', 'type="tel" inputmode="tel" value="' + esc(bl.phone) + '"')) +
         '<div class="field"><label>Network' + (guessNet(bl.phone) ? ' <span class="muted small">· ' + esc((NETS.filter(function (n) { return n[0] === guessNet(bl.phone); })[0] || [0, ''])[1]) + ' detected from your number</span>' : '') + '</label><div class="ngrid">' + NETS.map(function (n) { var c = NETC[n[0]]; return '<button type="button" class="ntile press" data-bn="' + n[0] + '" aria-pressed="' + (bl.net === n[0]) + '"><span class="nlogo" style="background:' + c[0] + ';color:' + c[1] + '">' + c[2] + '</span><b>' + n[1] + '</b></button>'; }).join('') + '</div></div>' +
         '<div class="field"><label>Amount <span class="muted small">· 2 top-ups a day</span></label><div class="agrid">' + amts.map(function (a) { return '<button type="button" class="atile press" data-bm="' + a + '" aria-pressed="' + (bl.amt === a) + '"' + (a > max ? ' disabled' : '') + '><b>' + naira(a) + '</b><span>' + (bl.kind === 'data' ? 'data' : 'airtime') + '</span></button>'; }).join('') + '</div></div>' +
-        '<p class="msg bad" id="blMsg" hidden></p><button class="btn gold press" id="blGo">Send ' + naira(bl.amt) + ' ' + (bl.kind === 'data' ? 'data' : 'airtime') + '</button>' +
+        (Number(s.ready_kobo || 0) < min ? '<div class="blneed">You need at least ' + naira(min) + ' in earnings for airtime. You have ' + naira(s.ready_kobo || 0) + '. <a href="#earn" data-go="earn">Listen &amp; Earn</a> to add more.</div><button class="btn gold press" id="blGo" disabled>Send ' + naira(bl.amt) + ' airtime</button>' :
+        '<p class="msg bad" id="blMsg" hidden></p><button class="btn gold press" id="blGo">Send ' + naira(bl.amt) + ' airtime</button>') +
         '<p class="muted small" style="margin:0">Sent by the Riseroom team. If it isn\'t sent within the hour, the money comes back to your wallet by itself.</p></div>');
   }, function () {
     document.querySelectorAll('[data-bk]').forEach(function (b) { b.onclick = function () { keepPhone(); bl.kind = b.dataset.bk; A.paint(true); }; });
@@ -674,7 +675,7 @@
       var p = bl.phone.replace(/\D/g, '').replace(/^234/, '0'), s = bl.s || {};
       if (!/^0[789][01]\d{8}$/.test(p)) return msg('blMsg', 'Enter a valid 11-digit Nigerian number, like 0803 123 4567.');
       if (!bl.net) return msg('blMsg', 'Choose the network.');
-      if (bl.amt > Number(s.ready_kobo || 0)) return msg('blMsg', 'You have ' + naira(s.ready_kobo) + ' in earnings ready to use. Added money can\'t be used for airtime or data.');
+      if (bl.amt > Number(s.ready_kobo || 0)) return msg('blMsg', 'You have ' + naira(s.ready_kobo) + ' in earnings ready to use. Added money can\'t be used for airtime.');
       busyBtn('blGo', true, 'Sending your request…');
       try {
         await A.rpc('dee_topup_request', { p_kind: bl.kind, p_network: bl.net, p_phone: p, p_amount_kobo: bl.amt });

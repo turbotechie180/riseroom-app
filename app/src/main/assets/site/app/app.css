@@ -675,3 +675,4 @@ body.typing .screen { padding-bottom:16px !important; }
 .strbig { font-family:var(--display); font-size:46px; line-height:1; color:var(--gold2, #f3d98d); letter-spacing:-.02em; }
 .strrank { color:var(--gold); font-weight:800; }
 .agrid.two { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.blneed { padding:14px 16px; border-radius:16px; background:rgba(226,192,107,.08); border:1px solid rgba(226,192,107,.35); font-size:14px; line-height:1.5; text-align:center; color:#e8eefb; } .blneed a { color:var(--gold); font-weight:700; } #blGo:disabled { opacity:.45; }
