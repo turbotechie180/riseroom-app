@@ -610,7 +610,7 @@
       (IS_APP ? '<div class="chip ok">' + IC.signal + '<span>Data saver on' + (mb >= 0.1 ? ' · ' + mb.toLocaleString('en-NG') + ' MB saved this week' : '') + '</span></div>' : '') +
       '<section class="hero"><div class="between"><p class="lbl">Wallet balance</p>' + wdBadge() + '</div>' + amtHtml(balance()) + owedHtml() +
       '<div class="two"><button class="btn gold press" data-a="withdraw">Withdraw</button><button class="btn dark press" data-a="add">Add money</button></div></section>' +
-      (IS_APP ? (VIEWS.streakCard ? VIEWS.streakCard() : '') : appCard()) +
+      (IS_APP ? (VIEWS.streakCard ? VIEWS.streakCard() : '') : appCard()) + tgCard() +
       (IS_APP ? '<section class="quick">' + q('earn', 'Listen &amp; Earn', IC.earn) + q('promote', 'Promote', IC.send) + q('tasks', 'Tasks', IC.task) + q('distribute', 'Distribute', IC.upload) +
         q('gifts', 'Gift cards', IC.gift) + q('bills', 'Airtime', IC.phone) + q('music', 'My music', IC.music) + q('ai', 'TURBO AI', IC.spark) + '</section>'
        : '<section class="quick">' + q('earn', 'Listen &amp; Earn', IC.earn) + q('tasks', 'Tasks', IC.task) + q('promote', 'Promote', IC.send) + q('distribute', 'Distribute', IC.upload) +
@@ -623,6 +623,20 @@
       (VIEWS.inviteCard ? VIEWS.inviteCard() : '');
   }
   var PLAY_URL = 'https://play.google.com/store/apps/details?id=ng.com.riseroom.app';
+  // ---- Telegram channel ----
+  var TG_URL = 'https://t.me/riseroom';
+  var TG_IC = '<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.9 4.3 18.7 19.4c-.2 1-.9 1.3-1.8.8l-4.9-3.6-2.4 2.3c-.3.3-.5.5-1 .5l.4-5 9.1-8.2c.4-.4-.1-.6-.6-.2L6.3 13 1.4 11.5c-1-.3-1-1 .2-1.5L20.6 2.7c.9-.3 1.6.2 1.3 1.6z"/></svg>';
+  function tgCard() {
+    try { if (localStorage.getItem('rr-tg-hide')) return ''; } catch (_) {}
+    return '<section class="tgcard"><span class="tgi">' + TG_IC + '</span><span class="grow"><b>Join Riseroom on Telegram</b><span>Free withdrawal day alerts, new tasks and news, first.</span></span>' +
+      '<a class="tgbtn press" href="' + TG_URL + '" target="_blank" rel="noopener" data-tgjoin>Join</a><button class="tgx" type="button" data-tghide aria-label="Hide">×</button></section>';
+  }
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest && e.target.closest('[data-tgjoin],[data-tghide]'); if (!t) return;
+    try { localStorage.setItem('rr-tg-hide', '1'); } catch (_) {}
+    if (t.hasAttribute('data-tghide')) { e.preventDefault(); var c = t.closest('.tgcard'); if (c) c.remove(); }
+    else setTimeout(function () { var c = document.querySelector('.tgcard'); if (c) c.remove(); }, 400);
+  });
   function appCard() {
     return '<section class="card appcard"><div class="row"><span class="appicon">' + LOGO + '</span><span class="grow"><span class="tag pay" style="margin-bottom:4px">Coming soon</span><b style="font-size:17px">The Riseroom app is coming</b><span class="muted small">Get the Android app on Google Play: music keeps playing in the background, it uses less data and works like a real app.</span></span></div></section>';
   }
@@ -843,6 +857,7 @@
       '<p class="menuhead">Account</p><section class="menu">' + m(IC.user, 'Profile', 'data-go="profile"') + m(IC.help, 'Support', 'data-go="support"') +
         '<button data-go="summary"><span class="mi">' + IC.chart + '</span><span class="grow"><b>My summary</b><span class="muted small">Songs you earned from, your songs\' listens</span></span>' + IC.chev + '</button>' +
         '<button data-go="rules"><span class="mi">' + IC.doc + '</span><span class="grow"><b>Artist rules</b></span>' + IC.chev + '</button>' +
+        '<a href="' + TG_URL + '" target="_blank" rel="noopener"><span class="mi" style="color:#2aabee">' + TG_IC + '</span><span class="grow"><b>Join our Telegram channel</b><span class="muted small">t.me/riseroom · news and alerts</span></span>' + IC.chev + '</a>' +
         '<a href="https://www.instagram.com/officialriseroom/" target="_blank" rel="noopener"><span class="mi">' + IC.insta + '</span><span class="grow"><b>Follow us on Instagram</b><span class="muted small">@officialriseroom</span></span>' + IC.chev + '</a>' +
         '<a href="#" onclick="window.rrPinSheet&&window.rrPinSheet();return false"><span class="mi">' + IC.lock + '</span><span class="grow"><b>TURBO Pay PIN</b><span class="muted small">Your 4-digit withdrawal PIN</span></span>' + IC.chev + '</a>' +
         '<a href="/privacy"><span class="mi">' + IC.lock + '</span><span class="grow"><b>Privacy</b></span>' + IC.chev + '</a>' +
