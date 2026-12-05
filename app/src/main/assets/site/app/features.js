@@ -666,7 +666,7 @@
         '<div class="field"><label>Amount <span class="muted small">· up to ₦200 a day</span></label><div class="agrid four">' + amts.map(function (a) { return '<button type="button" class="atile press" data-bm="' + a + '" aria-pressed="' + (bl.amt === a) + '"' + (a > max ? ' disabled' : '') + '><b>' + naira(a) + '</b><span>' + (bl.kind === 'data' ? 'data' : 'airtime') + '</span></button>'; }).join('') + '</div></div>' +
         (Number(s.ready_kobo || 0) < min ? '<div class="blneed">You need at least ' + naira(min) + ' in earnings for airtime. You have ' + naira(s.ready_kobo || 0) + '. <a href="#earn" data-go="earn">Listen &amp; Earn</a> to add more.</div><button class="btn gold press" id="blGo" disabled>Send ' + naira(bl.amt) + ' airtime</button>' :
         '<p class="msg bad" id="blMsg" hidden></p><button class="btn gold press" id="blGo">Send ' + naira(bl.amt) + ' airtime</button>') +
-        '<p class="muted small" style="margin:0">Sent by the Riseroom team. If it isn\'t sent within the hour, the money comes back to your wallet by itself.</p></div>');
+        '<p class="muted small" style="margin:0">Sent automatically by TURBO Pay, usually within a minute. If it can\'t be sent, the money comes back to your wallet by itself.</p></div>');
   }, function () {
     document.querySelectorAll('[data-bk]').forEach(function (b) { b.onclick = function () { keepPhone(); bl.kind = b.dataset.bk; A.paint(true); }; });
     document.querySelectorAll('[data-bn]').forEach(function (b) { b.onclick = function () { keepPhone(); bl.net = b.dataset.bn; A.paint(true); }; });

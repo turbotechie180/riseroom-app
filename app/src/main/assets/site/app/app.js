@@ -403,7 +403,7 @@
   function wdBadge() {
     var b = S.bal; if (!b) return '';
     if ((S.earn && S.earn.withdrawals_on === false)) return '<span class="badge warn">Withdrawals paused</span>';
-    return wdToday() ? '<span class="badge ok">Withdrawals open today</span>' : '<span class="badge">Next free withdrawal: ' + esc(b.withdraw_next && b.withdraw_next !== 'today' ? b.withdraw_next : wdDays()) + '</span>';
+    return wdToday() ? '<span class="badge ok">Free withdrawal today</span>' : '<span class="badge">Next free withdrawal: ' + esc(b.withdraw_next && b.withdraw_next !== 'today' ? b.withdraw_next : wdDays()) + '</span>';
   }
   // Negative balance: unpaid song fees (₦50 every 2 days). Clear it with TURBO Pay.
   function debtKobo() { var o = Number(S.bal && S.bal.owed_kobo || 0), b = balance(); return Math.max(o, b != null && b < 0 ? -b : 0); }
