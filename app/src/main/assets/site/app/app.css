@@ -473,3 +473,6 @@ html { -webkit-text-size-adjust:100%; text-size-adjust:100%; touch-action:manipu
 /* Typing: no floating bottom bar */
 body.typing .nav, body.typing .navbar, body.typing nav.tabs-bottom { display:none !important; }
 body.typing .screen { padding-bottom:16px !important; }
+/* TURBO Pay close button: icon centred */
+.tp-x { display:inline-flex !important; align-items:center !important; justify-content:center !important; text-align:center !important; padding:0 !important; flex:none !important; }
+.tp-x svg { margin:0 !important; display:block; }
