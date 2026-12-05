@@ -776,7 +776,29 @@
     }
   }
   // Cover art is downloaded once, saved on the phone, and shown from there afterwards.
-  var ART_CACHE = 'rr-art-v2', artBusy = {};
+  var ART_CACHE = 'rr-art-v2', artBusy = {}, THUMB = {};
+  try { THUMB = JSON.parse(localStorage.getItem('rr-thumbs') || '{}') || {}; } catch (_) { THUMB = {}; }
+  function keepThumb(id, blob) {
+    if (THUMB[id] || !window.createImageBitmap) return;
+    createImageBitmap(blob).then(function (bm) {
+      var c = document.createElement('canvas'); c.width = c.height = 72; var m = Math.min(bm.width, bm.height);
+      c.getContext('2d').drawImage(bm, (bm.width - m) / 2, (bm.height - m) / 2, m, m, 0, 0, 72, 72);
+      THUMB[id] = c.toDataURL('image/jpeg', 0.6);
+      var keys = Object.keys(THUMB); if (keys.length > 160) keys.slice(0, keys.length - 160).forEach(function (k) { delete THUMB[k]; });
+      try { localStorage.setItem('rr-thumbs', JSON.stringify(THUMB)); } catch (_) {}
+    }).catch(function () {});
+  }
+  // Load every saved cover into memory right away, so screens draw with real artwork
+  (async function warmArts() {
+    try {
+      var c = await caches.open(ART_CACHE), keys = await c.keys(), any = false;
+      await Promise.all(keys.map(async function (rq) {
+        var id = decodeURIComponent(rq.url.split('/__art/')[1] || ''); if (!id || P.art[id]) return;
+        var r = await c.match(rq); if (!r) return; var b = await r.blob(); P.art[id] = URL.createObjectURL(b); any = true; keepThumb(id, b);
+      }));
+      if (any && S.user) repaintArt();
+    } catch (_) {}
+  })();
   async function artFromCache(id) {
     try { var c = await caches.open(ART_CACHE); var r = await c.match('/__art/' + encodeURIComponent(id)); if (r) return URL.createObjectURL(await r.blob()); } catch (_) {}
     return null;
@@ -795,7 +817,7 @@
   async function artSave(id, url) {
     try {
       var res = await fetch(url); if (!res.ok) return url;
-      var b = await shrink(await res.blob());
+      var b = await shrink(await res.blob()); keepThumb(id, b);
       try { var c = await caches.open(ART_CACHE); await c.put('/__art/' + encodeURIComponent(id), new Response(b, { headers: { 'Content-Type': b.type || 'image/jpeg' } })); } catch (_) {}
       return URL.createObjectURL(b);
     } catch (_) { return url; }
@@ -831,8 +853,9 @@
   }
   var artTimer = null;
   function repaintArt() { clearTimeout(artTimer); artTimer = setTimeout(function () { if (P.song && artSent !== String(P.song.song_id)) mediaState(); if (S.route === 'earn') paintEarn(); else if (S.route === 'discover' || S.route === 'song') paint(); }, 120); }
+  function artUrl(id) { return P.art[id] || THUMB[id] || ''; }
   function songArt(s, cls) {
-    var u = P.art[s.song_id];
+    var u = artUrl(s.song_id);
     return u ? 'background-image:url(\'' + esc(u) + '\')' : 'background:' + artFor(s.song_id);
   }
 
@@ -867,7 +890,7 @@
     var cur = P.song, mine = !!(cur && String(cur.song_id) === String(s.song_id)), playing = mine && !P.audio.paused;
     var t = mine ? (P.audio.currentTime || 0) : 0, lim = mine && P.full ? (P.audio.duration || 60) : 60;
     var vis = mine ? (P.counted ? 60 : P.vis || 0) : 0, earned = wasEarned(s.song_id);
-    return '<section class="player">' + (P.art[s.song_id] ? '<div class="pbg" style="background-image:url(\'' + esc(P.art[s.song_id]) + '\')"></div>' : '') +
+    return '<section class="player">' + (artUrl(s.song_id) ? '<div class="pbg" style="background-image:url(\'' + esc(artUrl(s.song_id)) + '\')"></div>' : '') +
       '<div class="cover" style="' + songArt(s) + '">' + (playing ? '<span class="badge"><span class="eqb" style="display:inline-flex;margin-right:6px;vertical-align:-2px"><i></i><i></i><i></i></span>Playing</span>' : '<span class="badge">' + (earned ? 'Earned today' : 'Earn ₦10 at 60s') + '</span>') + '</div>' +
       '<div class="ptitle"><b class="ellip" style="max-width:290px">' + esc(s.song_title || s.title || 'Song') + '</b><span>' + esc(s.artist_name || s.display_name || 'Riseroom artist') + (s.genre ? ' · ' + esc(s.genre) : '') + '</span></div>' +
       '<div class="pbar"><div class="prog" style="height:6px"><i' + (mine ? ' id="pbar"' : '') + ' style="width:' + Math.min(100, Math.round(t / Math.max(1, lim) * 100)) + '%"></i></div><div class="times"><span' + (mine ? ' id="pt"' : '') + '>' + mmss(t) + '</span><span' + (mine ? ' id="pleft"' : '') + '>' + (earned || (mine && P.counted) ? 'Earned' : Math.max(0, Math.ceil(60 - vis)) + 's to earn') + '</span></div></div>' +
@@ -910,15 +933,40 @@
   var playTok = 0;
   // Get a song's play link ahead of time, so a tap starts it at once (iPhone only allows sound started by a tap).
   var PRE = {}, SILENT = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
-  async function prepSong(id) {
+  // Songs: each 60-second clip is downloaded once and kept on the phone (last 40 songs), so it plays instantly next time.
+  var CLIP_CACHE = 'rr-clip-v1', CLIP_MAX = 40;
+  async function clipLocal(id) {
+    try { var c = await caches.open(CLIP_CACHE), r = await c.match('/__clip/' + encodeURIComponent(id)); if (r) return URL.createObjectURL(await r.blob()); } catch (_) {}
+    return '';
+  }
+  async function clipSave(id, url) {
+    // Download the clip once; play it from the phone. If the download isn't allowed, stream as before.
+    try {
+      var res = await fetch(url); if (!res.ok) return '';
+      var b = await res.blob(); if (!b.size || b.size > 6e6) return '';
+      var c = await caches.open(CLIP_CACHE);
+      await c.put('/__clip/' + encodeURIComponent(id), new Response(b, { headers: { 'Content-Type': b.type || 'audio/mpeg' } }));
+      var order = []; try { order = JSON.parse(localStorage.getItem('rr-clips') || '[]'); } catch (_) {}
+      order = order.filter(function (x) { return x !== id; }); order.push(id);
+      while (order.length > CLIP_MAX) { var old = order.shift(); c.delete('/__clip/' + encodeURIComponent(old)); }
+      try { localStorage.setItem('rr-clips', JSON.stringify(order)); } catch (_) {}
+      return URL.createObjectURL(b);
+    } catch (_) { return ''; }
+  }
+  async function prepSong(id, linkOnly) {
     id = String(id); var p = PRE[id];
-    if (p && (p.url || p.busy) && Date.now() - p.at < 240000) return;
+    if (p && (p.url || p.busy) && (p.local || Date.now() - p.at < 240000)) return;
     PRE[id] = { busy: true, at: Date.now() };
+    var local = await clipLocal(id);
+    if (local) { PRE[id] = { url: local, full: false, local: true, at: Date.now() }; return; }
     try {
       var ss = await SB.auth.getSession(); var token = ss.data.session && ss.data.session.access_token; if (!token) { delete PRE[id]; return; }
       var res = await fetch(URL0 + '/functions/v1/song-preview?song=' + encodeURIComponent(id), { headers: { Authorization: 'Bearer ' + token, apikey: KEY0 } });
       var out = await res.json().catch(function () { return {}; });
-      if (res.ok && out.url) PRE[id] = { url: out.url, full: !!out.full, at: Date.now() }; else delete PRE[id];
+      if (res.ok && out.url) {
+        PRE[id] = { url: out.url, full: !!out.full, at: Date.now() };
+        if (!out.full && !linkOnly) { var b = await clipSave(id, out.url); if (b && PRE[id] && PRE[id].url === out.url) PRE[id] = { url: b, full: false, local: true, at: Date.now() }; }
+      } else delete PRE[id];
     } catch (_) { delete PRE[id]; }
   }
   function unlockAudio() {
@@ -931,7 +979,7 @@
     try { P.audio.pause(); } catch (_) {}
     P.song = s; P.idx = i; P.counted = false; P.msg = 'Loading…'; P.full = false; P.vis = 0; P.lastT = 0;
     var pre = PRE[String(s.song_id)];
-    if (pre && pre.url && Date.now() - pre.at < 240000) {
+    if (pre && pre.url && (pre.local || Date.now() - pre.at < 240000)) {
       // Ready: start right now, inside the tap
       delete PRE[String(s.song_id)];
       P.full = pre.full; P.audio.src = pre.url; P.msg = '';
@@ -944,6 +992,8 @@
     unlockAudio();
     paintPlayer(); mediaState();
     try {
+      var lc = await clipLocal(s.song_id);
+      if (lc) { if (tok !== playTok) return; P.audio.src = lc; P.msg = ''; await P.audio.play(); mediaState(); paintPlayer(); prepNext(i); return; }
       var ss = await SB.auth.getSession(); var token = ss.data.session && ss.data.session.access_token;
       if (!token) throw new Error('Sign in again to listen.');
       var res = await fetch(URL0 + '/functions/v1/song-preview?song=' + encodeURIComponent(s.song_id), { headers: { Authorization: 'Bearer ' + token, apikey: KEY0 } });
@@ -951,7 +1001,9 @@
       if (!res.ok || !out.url) throw new Error(out.error || 'Could not play this song.');
       if (tok !== playTok) return;
       P.full = !!out.full;
-      P.audio.src = out.url;
+      var saved = out.full ? '' : await clipSave(String(s.song_id), out.url);
+      if (tok !== playTok) return;
+      P.audio.src = saved || out.url;
       P.msg = '';
       for (var k = 0; k < 4; k++) { try { await P.audio.play(); break; } catch (e) { if (tok !== playTok) return; if (k === 3) throw e; await new Promise(function (r) { setTimeout(r, 400); }); } }
       if ('mediaSession' in navigator) { try { navigator.mediaSession.metadata = new MediaMetadata({ title: s.song_title || 'Riseroom', artist: s.artist_name || 'Riseroom artist', album: 'Riseroom · Listen & Earn', artwork: P.art[s.song_id] ? [{ src: P.art[s.song_id], sizes: '512x512' }] : [] }); } catch (_) {} }
@@ -960,7 +1012,7 @@
       prepNext(i);
     } catch (e) { if (tok === playTok) { P.msg = /not allowed|NotAllowed|interact|gesture/i.test(String(e && (e.name + e.message))) ? 'Tap play to start.' : safeMsg(e); paintPlayer(); } }
   }
-  function prepNext(i) { var n = (S.songs || []).length; if (n > 1) { var nx = S.songs[(i + 1) % n]; if (nx) setTimeout(function () { prepSong(nx.song_id); }, 1500); } }
+  function prepNext(i) { var n = (S.songs || []).length; if (n > 1) { var nx = S.songs[(i + 1) % n]; if (nx) setTimeout(function () { prepSong(nx.song_id, true); }, 1500); } }
   async function countListen() {
     if (P.counted || !P.song) return;
     P.counted = true;
@@ -1364,7 +1416,7 @@
     rpc: rpc, soft: soft, loadAll: loadAll, saveCache: saveCache, ready: ready, balance: balance, statusOf: statusOf,
     view: function (name, fn, after) { VIEWS[name] = fn; if (after) AFTER[name] = after; },
     player: { prep: prepSong, block: songBlock, paint: paintPlayer, pick: function (id) { if (!S.songs) return; pickSong(id); }, toggle: togglePlay, current: function () { return P.song; }, playing: function () { return !!(P.song && !P.audio.paused); },
-      songs: function () { return S.songs; }, load: loadSongs, art: function (id) { return P.art[id] || ''; }, loadArts: loadArts, earned: wasEarned },
+      songs: function () { return S.songs; }, load: loadSongs, art: function (id) { return artUrl(id); }, loadArts: loadArts, earned: wasEarned },
     state: function () { return S; }
   };
   start();
