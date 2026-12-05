@@ -58,6 +58,7 @@
     search: I('<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>'),
     edit: I('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>'),
     alert: I('<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/>'),
+    insta: I('<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/>'),
     gift: I('<rect x="3" y="8" width="18" height="13" rx="2"/><path d="M3 12h18M12 8v13M12 8c-1.5-3-5-3.5-5-1s3 1 5 1c2 0 5 1.5 5-1s-3.5-2-5 1"/>'),
     phone: I('<rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/>'),
     heart: I('<path d="M12 21s-7-4.4-9.3-9A5.2 5.2 0 0 1 12 6.3 5.2 5.2 0 0 1 21.3 12c-2.3 4.6-9.3 9-9.3 9z"/>'),
@@ -673,6 +674,7 @@
       '<p class="menuhead">TURBO</p><section class="menu">' + m(IC.spark, 'TURBO AI <span class="tag pay" style="margin-left:6px">Coming soon</span>', 'data-go="ai"', 'gold') + m(IC.shield, 'TURBO Pay', 'data-go="wallet"') + m(IC.doc, 'Payments &amp; receipts', 'data-go="payments"') + '</section>' +
       '<p class="menuhead">Account</p><section class="menu">' + m(IC.user, 'Profile', 'data-go="profile"') + m(IC.help, 'Support', 'data-go="support"') +
         '<button data-go="rules"><span class="mi">' + IC.doc + '</span><span class="grow"><b>Artist rules</b></span>' + IC.chev + '</button>' +
+        '<a href="https://www.instagram.com/officialriseroom/" target="_blank" rel="noopener"><span class="mi">' + IC.insta + '</span><span class="grow"><b>Follow us on Instagram</b><span class="muted small">@officialriseroom</span></span>' + IC.chev + '</a>' +
         '<a href="/privacy"><span class="mi">' + IC.lock + '</span><span class="grow"><b>Privacy</b></span>' + IC.chev + '</a>' +
         (IS_APP ? '' : '<a href="/artist-portal-classic.html"><span class="mi">' + IC.grid + '</span><span class="grow"><b>Classic site</b><span class="muted small">The old Riseroom portal</span></span>' + IC.chev + '</a>') +
         '<button data-a="signout"><span class="mi">' + IC.out + '</span><span class="grow"><b style="color:var(--bad)">Sign out</b></span></button></section>' +
