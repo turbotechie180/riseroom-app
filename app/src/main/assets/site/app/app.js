@@ -59,6 +59,7 @@
     edit: I('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>'),
     alert: I('<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/>'),
     insta: I('<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/>'),
+    chart: I('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'),
     gift: I('<rect x="3" y="8" width="18" height="13" rx="2"/><path d="M3 12h18M12 8v13M12 8c-1.5-3-5-3.5-5-1s3 1 5 1c2 0 5 1.5 5-1s-3.5-2-5 1"/>'),
     phone: I('<rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/>'),
     heart: I('<path d="M12 21s-7-4.4-9.3-9A5.2 5.2 0 0 1 12 6.3 5.2 5.2 0 0 1 21.3 12c-2.3 4.6-9.3 9-9.3 9z"/>'),
@@ -215,7 +216,7 @@
   }
   var tabUsed = false;
   // The address remembers the screen you're on (#earn, #song/<id>), so a reload brings you back to it.
-  var ROUTES = ['home','wallet','earn','music','submit','tasks','alerts','ai','profile','more','discover','song','promote','passes','pitch','distribute','services','support','payments','gifts','bills','rules'];
+  var ROUTES = ['summary','home','wallet','earn','music','submit','tasks','alerts','ai','profile','more','discover','song','promote','passes','pitch','distribute','services','support','payments','gifts','bills','rules'];
   function syncHash() {
     try {
       var r = S.route || 'home', h = r === 'home' ? '' : (r === 'song' && window.rrSongId && window.rrSongId() ? 'song/' + encodeURIComponent(window.rrSongId()) : r);
@@ -330,7 +331,7 @@
     var res = await Promise.all([
       soft(SB.rpc('dee_balance_summary')), soft(SB.rpc('dee_my_earnings')), soft(SB.rpc('dee_my_payout_account')),
       soft(SB.rpc('dee_tasks_for_me')),
-      soft(SB.from('dee_artist_portal_submissions').select('id,song_title,genre,status,created_at,album_title').eq('auth_user_id', uid).order('created_at', { ascending: false }).limit(40)),
+      soft(SB.from('dee_artist_portal_submissions').select('id,song_title,genre,status,created_at,album_title,paid_listens,listen_removed').eq('auth_user_id', uid).order('created_at', { ascending: false }).limit(40)),
       soft(SB.rpc('dee_my_artist_stats')),
       soft(SB.from('dee_artist_notifications').select('id,title,message,read_at,created_at').eq('auth_user_id', uid).order('created_at', { ascending: false }).limit(40))
     ]);
@@ -504,7 +505,7 @@
     if (r === 'earn') return paintEarn(force);
     if (VIEWS[r]) html = VIEWS[r]();
     else html = r === 'wallet' ? vWallet() : r === 'music' ? vMusic() : r === 'submit' ? vSubmit() : r === 'tasks' ? vTasks() :
-      r === 'alerts' ? vAlerts() : r === 'more' ? vMore() : r === 'ai' ? vAI() : r === 'profile' ? vProfile() : r === 'soon' ? vSoon() : vHome();
+      r === 'alerts' ? vAlerts() : r === 'more' ? vMore() : r === 'ai' ? vAI() : r === 'profile' ? vProfile() : r === 'summary' ? vSummary() : r === 'soon' ? vSoon() : vHome();
     html = shell(html);
     if (html === lastHtml && paintedRoute === r) return;   // nothing changed: no flicker, no image reloads
     lastHtml = html;
@@ -564,7 +565,7 @@
        : '<section class="quick">' + q('earn', 'Listen &amp; Earn', IC.earn) + q('tasks', 'Tasks', IC.task) + q('promote', 'Promote', IC.send) + q('distribute', 'Distribute', IC.upload) +
         q('gifts', 'Gift cards', IC.gift) + q('bills', 'Airtime', IC.phone) + q('passes', 'Passes', IC.doc) + q('support', 'Support', IC.help) + '</section>') +
       (tasks.length && IS_APP ? '<section class="card"><div class="between"><h2>Today\'s tasks</h2><span class="muted">' + done + ' of ' + tasks.length + ' done</span></div><div class="prog"><i style="width:' + Math.round(done / tasks.length * 100) + '%"></i></div>' +
-        (open.length ? open.map(function (t) { return '<button class="li" data-task="' + esc(t.id) + '"><span class="lii info">' + IC.task + '</span><span class="grow"><b class="ellip">' + esc(t.title || 'Task') + '</b><span class="muted small ellip">' + taskState(t).label + '</span></span>' + (Number(t.reward_kobo) > 0 ? '<b style="color:var(--gold)">+' + naira(t.reward_kobo) + '</b>' : '') + '</button>'; }).join('')
+        (open.length ? open.map(function (t) { return '<button class="li" data-task="' + esc(t.id) + '"><span class="lii info">' + IC.task + '</span><span class="grow"><b class="ellip">' + esc(cleanTitle(t.title)) + '</b><span class="muted small ellip">' + taskState(t).label + '</span></span>' + (Number(t.reward_kobo) > 0 ? '<b style="color:var(--gold)">+' + naira(t.reward_kobo) + '</b>' : '') + '</button>'; }).join('')
           : '<p class="muted" style="margin:4px 0 0">All done for today. Come back tomorrow for new tasks.</p>') + '</section>' : '') +
       (latest ? '<button class="cardrow press" data-go="music"><span class="art" style="background:' + artFor(latest.id) + '">' + esc(initials(latest.song_title)) + '</span><span class="grow"><span class="muted small">Your latest release</span><b class="ellip">' + esc(latest.song_title || 'Untitled') + '</b><span class="tag ' + statusOf(latest.status).k + '" style="margin-top:4px">' + statusOf(latest.status).label + '</span></span>' + IC.chev + '</button>'
         : '<button class="cardrow press" data-go="submit"><span class="art" style="background:' + ART[1] + '">' + IC.plus + '</span><span class="grow"><b>Release your first song</b><span class="muted small">Reviewed and sent to stores by DEE RECORDS</span></span>' + IC.chev + '</button>') +
@@ -580,7 +581,14 @@
       appCard() + '<p class="muted small" style="text-align:center;margin:0">Your account, wallet and songs are the same on the app and the website.</p>';
   }
   var QCOL = { earn: 'c1', promote: 'c2', tasks: 'c3', distribute: 'c4', gifts: 'c5', bills: 'c6', music: 'c7', ai: 'c8', pitch: 'c3', passes: 'c4', services: 'c7', payments: 'c6', support: 'c8' };
-  function q(go, label, icon) { return '<button class="q" data-go="' + go + '"><span class="qi ' + (QCOL[go] || '') + '">' + icon + '</span>' + label + '</button>'; }
+  function qBadge(go) {
+    try {
+      if (go === 'earn') { var left = DAY_MAX - getCount(); return left > 0 ? '<span class="qbadge">' + left + '</span>' : '<span class="qbadge done">✓</span>'; }
+      if (go === 'tasks' && S.tasks) { var n = S.tasks.filter(function (t) { var k = taskState(t).k; return k === 'open' || k === 'rejected'; }).length; return n ? '<span class="qbadge">' + n + '</span>' : ''; }
+    } catch (_) {}
+    return '';
+  }
+  function q(go, label, icon) { return '<button class="q" data-go="' + go + '"><span class="qi ' + (QCOL[go] || '') + '">' + icon + qBadge(go) + '</span>' + label + '</button>'; }
 
   var walletTab = 'activity';
   var KIND = { listener: 'Listen earnings', owner: 'Song earnings', referral: 'Referral', migrated: 'Opening balance', admin_credit: 'Credit from Riseroom', task_reward: 'Task reward', gift: 'Gift from a fan', deposit: 'Added with TURBO Pay', song_fee: 'Song fee' };
@@ -691,6 +699,33 @@
   }
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-ttab]'); if (b) { taskTab = b.dataset.ttab; paint(true); } });
 
+  var sumTab = 'listener';
+  function vSummary() {
+    var tab = function (id, l) { return '<button type="button" data-stab="' + id + '" aria-selected="' + (sumTab === id) + '">' + l + '</button>'; };
+    var body = '';
+    var row = function (x, right) { return '<button class="cardrow press" data-song="' + esc(x.id) + '"><span class="art" style="' + songArt({ song_id: x.id }) + '"></span><span class="grow"><b class="ellip">' + esc(x.title) + '</b><span class="muted small ellip">' + esc((x.artist ? x.artist + ' · ' : '') + when(new Date(x.at).toISOString())) + '</span></span>' + right + '</button>'; };
+    if (sumTab === 'listener') {
+      var earned = logGet('rr-earned-log'), played = logGet('rr-played');
+      var wk = Date.now() - 7 * 864e5, wkK = earned.filter(function (x) { return x.at > wk; }).reduce(function (a, x) { return a + (x.kobo || 0); }, 0);
+      var allK = earned.reduce(function (a, x) { return a + (x.kobo || 0); }, 0);
+      loadArts(earned.concat(played).slice(0, 40).map(function (x) { return x.id; }));
+      body = '<section class="sumstats"><div><b>' + getCount() + '/' + DAY_MAX + '</b><span>Songs earned today</span></div><div><b>' + naira(wkK) + '</b><span>Earned this week</span></div><div><b>' + naira(allK) + '</b><span>Earned in total</span></div><div><b>' + played.length + '</b><span>Songs played</span></div></section>' +
+        '<h2 class="sumh">Songs you earned from</h2>' + (earned.length ? '<section class="sumlist">' + earned.slice(0, 30).map(function (x) { return row(x, '<b class="ok">+' + naira(x.kobo || 1000) + '</b>'); }).join('') + '</section>' : '<p class="empty">Listen to a song for 60 seconds to earn. It shows up here.</p>') +
+        '<h2 class="sumh">Recently played</h2>' + (played.length ? '<section class="sumlist">' + played.slice(0, 20).map(function (x) { return row(x, wasEarned(x.id) ? '<span class="tag live">Earned</span>' : IC.chev); }).join('') + '</section>' : '<p class="empty">Songs you play show up here.</p>') +
+        '<p class="muted small" style="margin:0;text-align:center">History on this phone. Your wallet has every payment.</p>';
+    } else {
+      var subs = S.subs || [], live = subs.filter(function (x) { return statusOf(x.status).k === 'live' && !x.listen_removed; });
+      var total = subs.reduce(function (a, x) { return a + Number(x.paid_listens || 0); }, 0), top = Math.max(1, Math.max.apply(null, subs.map(function (x) { return Number(x.paid_listens || 0); }).concat([0])));
+      body = '<section class="sumstats"><div><b>' + subs.length + '</b><span>Releases</span></div><div><b>' + live.length + '</b><span>In Listen &amp; Earn</span></div><div><b>' + total.toLocaleString('en-NG') + '</b><span>Paid listens</span></div><div><b>' + short((S.stats || {}).unique_listeners) + '</b><span>Listeners</span></div></section>' +
+        '<h2 class="sumh">Your songs</h2>' + (subs.length ? '<section class="sumlist">' + subs.map(function (x) {
+          var so = statusOf(x.listen_removed ? 'taken_down' : x.status), n = Number(x.paid_listens || 0);
+          return '<div class="cardrow" style="flex-wrap:wrap"><span class="art" style="background:' + artFor(x.id) + '">' + esc(initials(x.song_title)) + '</span><span class="grow"><b class="ellip">' + esc(x.song_title || 'Untitled') + '</b><span class="muted small">' + n.toLocaleString('en-NG') + ' paid listen' + (n === 1 ? '' : 's') + '</span></span><span class="tag ' + so.k + '">' + so.label + '</span><div class="prog" style="flex-basis:100%;height:6px"><i style="width:' + Math.round(n / top * 100) + '%"></i></div></div>';
+        }).join('') + '</section>' : '<p class="empty">No releases yet. Tap Submit to send your first song.</p>');
+    }
+    return head('My summary', true) + '<div class="seg">' + tab('listener', 'Music lover') + tab('artist', 'Artist') + '</div>' + body;
+  }
+  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-stab]'); if (b) { sumTab = b.dataset.stab; paint(true); } });
+
   function vAlerts() {
     var n = S.notes;
     return head('Notifications', true) + '<section class="card" style="padding:4px 16px">' + (n == null ? skel(3) : n.length ? n.map(function (x) {
@@ -736,6 +771,7 @@
       '<p class="menuhead">Community</p><section class="menu">' + m(IC.users, 'Community <span class="tag pay" style="margin-left:6px">Coming soon</span>', 'data-soon="Community"') + m(IC.bell, 'Notifications', 'data-go="alerts"') + '</section>' +
       '<p class="menuhead">TURBO</p><section class="menu">' + m(IC.spark, 'TURBO AI <span class="tag pay" style="margin-left:6px">Coming soon</span>', 'data-go="ai"', 'gold') + m(IC.shield, 'TURBO Pay', 'data-go="wallet"') + m(IC.doc, 'Payments &amp; receipts', 'data-go="payments"') + '</section>' +
       '<p class="menuhead">Account</p><section class="menu">' + m(IC.user, 'Profile', 'data-go="profile"') + m(IC.help, 'Support', 'data-go="support"') +
+        '<button data-go="summary"><span class="mi">' + IC.chart + '</span><span class="grow"><b>My summary</b><span class="muted small">Songs you earned from, your songs\' listens</span></span>' + IC.chev + '</button>' +
         '<button data-go="rules"><span class="mi">' + IC.doc + '</span><span class="grow"><b>Artist rules</b></span>' + IC.chev + '</button>' +
         '<a href="https://www.instagram.com/officialriseroom/" target="_blank" rel="noopener"><span class="mi">' + IC.insta + '</span><span class="grow"><b>Follow us on Instagram</b><span class="muted small">@officialriseroom</span></span>' + IC.chev + '</a>' +
         '<a href="/privacy"><span class="mi">' + IC.lock + '</span><span class="grow"><b>Privacy</b></span>' + IC.chev + '</a>' +
@@ -752,6 +788,9 @@
   function setCount(n) { try { localStorage.setItem(dayKey(), String(Math.min(DAY_MAX, n))); } catch (_) {} }
   function wasEarned(id) { try { return localStorage.getItem('dee-le-earned-' + id) === lagosDay() || localStorage.getItem('dee-le-earned-' + id) === '1'; } catch (_) { return false; } }
   function markEarned(id) { try { localStorage.setItem('dee-le-earned-' + id, lagosDay()); } catch (_) {} }
+  // On-device history for the summary screen
+  function logGet(k) { try { return JSON.parse(localStorage.getItem(k) || '[]') || []; } catch (_) { return []; } }
+  function logAdd(k, e, max) { var a = logGet(k).filter(function (x) { return !(e.dedupe && String(x.id) === String(e.id)); }); delete e.dedupe; a.unshift(e); try { localStorage.setItem(k, JSON.stringify(a.slice(0, max || 80))); } catch (_) {} }
   function confetti() {
     var box = document.createElement('div'); box.className = 'confetti'; box.setAttribute('aria-hidden', 'true');
     var cols = ['#e2c06b', '#f0d991', '#59d1ff', '#7fb0ff', '#9fe0b9', '#ff9fb0'];
@@ -1112,6 +1151,7 @@
     var s = S.songs[i]; if (!s) return;
     var tok = ++playTok;
     try { P.audio.pause(); } catch (_) {}
+    logAdd('rr-played', { id: s.song_id, title: s.song_title || s.title || 'Song', artist: s.artist_name || s.display_name || '', at: Date.now(), dedupe: 1 }, 60);
     P.song = s; P.idx = i; P.counted = false; P.msg = 'Loading…'; P.full = false; P.vis = 0; P.lastT = 0;
     var pre = PRE[String(s.song_id)];
     if (pre && pre.url && (pre.local || Date.now() - pre.at < 240000)) {
@@ -1154,7 +1194,8 @@
     var id = P.song.song_id, r = null;
     try { r = await rpc('dee_record_listen', { p_song_id: id }); } catch (_) { P.msg = 'Could not check your earning right now.'; paintPlayer(); return; }
     var why = r && r.reason;
-    if (r && r.counted) { markEarned(id); setCount(getCount() + 1); earnAlert(Number(r.amount_kobo) || 1000, (P.song && (P.song.song_title || P.song.title)) || ''); P.msg = r.amount_kobo ? 'You earned ' + naira(r.amount_kobo) + '!' : 'You earned for this listen!'; S.loadedAt = 0; setTimeout(function () { loadAll(true); }, 1800); try { navigator.vibrate && navigator.vibrate([30, 40, 60]); } catch (_) {} if (window.RRFeatures && window.RRFeatures.earned) window.RRFeatures.earned(); }
+    if (r && r.counted) { markEarned(id); setCount(getCount() + 1); earnAlert(Number(r.amount_kobo) || 1000, (P.song && (P.song.song_title || P.song.title)) || '');
+      logAdd('rr-earned-log', { id: id, title: (P.song && (P.song.song_title || P.song.title)) || 'Song', artist: (P.song && (P.song.artist_name || P.song.display_name)) || '', at: Date.now(), kobo: Number(r.amount_kobo) || 1000 }, 200); P.msg = r.amount_kobo ? 'You earned ' + naira(r.amount_kobo) + '!' : 'You earned for this listen!'; S.loadedAt = 0; setTimeout(function () { loadAll(true); }, 1800); try { navigator.vibrate && navigator.vibrate([30, 40, 60]); } catch (_) {} if (window.RRFeatures && window.RRFeatures.earned) window.RRFeatures.earned(); }
     else if (why === 'already_listened_today') { markEarned(id); P.msg = 'You already earned from this song today.'; }
     else if (why === 'own_song') P.msg = 'Listening to your own song isn\'t paid.';
     else if (why === 'daily_budget_reached') P.msg = 'Today\'s earning limit is reached. Try again tomorrow.';

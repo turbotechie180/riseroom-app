@@ -726,12 +726,16 @@
   var board = { data: null, at: 0 };
   A.view('leaderboard', function () {
     if (Date.now() - board.at > 120000) { board.at = Date.now(); A.soft(SB.rpc('dee_listen_leaderboard_today', { p_limit: 50 })).then(function (d) { board.data = d; if (S().route === 'earn') A.paint(true); }); }
-    var rows = board.data && board.data.listeners ? board.data.listeners.slice(0, 5) : [];
-    if (!rows.length) return '';
-    var medal = ['1', '2', '3', '4', '5'];
-    return '<section class="card"><div class="between"><h2>Today\'s top listeners</h2><span class="muted small">Resets at midnight</span></div>' + rows.map(function (r, i) {
-      return '<div class="li' + (r.is_me ? ' me' : '') + '"><span class="lii ' + (i < 3 ? 'out' : 'info') + '" style="font-weight:800">' + medal[i] + '</span><div class="grow"><b class="ellip">' + esc(r.name || 'Listener') + (r.is_me ? ' <span class="tag live">You</span>' : '') + '</b></div><b>' + Number(r.listens || 0) + '<span class="muted small"> listens</span></b></div>';
-    }).join('') + '</section>';
+    var all = board.data && board.data.listeners ? board.data.listeners : [];
+    if (!all.length) return '';
+    var top = all.slice(0, 3), meI = all.findIndex(function (r) { return r.is_me; });
+    var ini = function (n) { return esc(A.initials(n || 'Listener')); };
+    var spot = function (r, i) { if (!r) return '<div class="pod p' + (i + 1) + ' empty"></div>'; return '<div class="pod p' + (i + 1) + (r.is_me ? ' me' : '') + '"><span class="pav">' + ini(r.name) + '<i>' + (i + 1) + '</i></span><b class="ellip">' + esc(r.name || 'Listener') + '</b><span>' + Number(r.listens || 0) + ' songs</span></div>'; };
+    var line = all.slice(3, 5).map(function (r, k) { return '<span' + (r.is_me ? ' class="meb"' : '') + '><em>' + (k + 4) + '</em>' + esc(r.name || 'Listener') + '</span>'; }).join('');
+    return '<section class="card board"><div class="between"><h2 style="font-size:17px">Today\'s top listeners</h2><span class="muted small">Resets at midnight</span></div>' +
+      '<div class="podium">' + spot(top[1], 1) + spot(top[0], 0) + spot(top[2], 2) + '</div>' +
+      (line ? '<div class="bline">' + line + '</div>' : '') +
+      (meI >= 3 ? '<p class="bme">You\'re #' + (meI + 1) + ' today. Keep listening to climb.</p>' : meI < 0 ? '<p class="bme">Earn on a song today to join the board.</p>' : '') + '</section>';
   });
 
   window.RRPay = checkout;
