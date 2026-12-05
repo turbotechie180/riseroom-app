@@ -1,15 +1,104 @@
 -- Riseroom · 5 December 2026 · instant withdrawals
---   • ₦500 per withdrawal, ₦50 charge on each (member gets ₦450). No extra fee on Tuesday and Friday.
+--   • ₦500 per withdrawal. The ₦50 charge comes off when it is paid (member gets ₦450), as in the admin wallet.
 --   • Early withdrawal (other days): at most 3 a month, 50% fee + ₦50 charge (member gets ₦200).
---   • Paid instantly to the bank by dee-payout-send (Flutterwave Transfers, through Fixie).
+--   • Members confirm every withdrawal with a 4-digit PIN.
+--   • Paid instantly to the bank by dee-payout-send (Flutterwave Transfers, through Fixie), new accounts too.
+--   • Flagged members (select dee_admin_flag_payout('email', 'reason')) wait for staff review.
 --   • If an instant payment can't go (Flutterwave balance low, name check fails, new account, daily
 --     budget reached...), it stays PENDING with the reason in the admin note. Retry from the admin side:
 --        select dee_admin_payout_retry('<withdrawal id>');   or   select dee_admin_payout_retry_all();
 -- Run AFTER deploying the dee-payout-send edge function.
 
+-- ---------- Withdrawal PIN ----------
+create extension if not exists pgcrypto with schema extensions;
+
+create table if not exists public.dee_withdraw_pins (
+  auth_user_id uuid primary key,
+  pin_hash text not null,
+  failed integer not null default 0,
+  locked_until timestamptz,
+  updated_at timestamptz not null default now()
+);
+alter table public.dee_withdraw_pins enable row level security;   -- only the functions below can read it
+
+create or replace function public.dee_withdraw_pin_status()
+returns jsonb language sql stable security definer set search_path to 'public' as $$
+  select jsonb_build_object('has_pin', exists (select 1 from public.dee_withdraw_pins where auth_user_id = auth.uid()))
+$$;
+grant execute on function public.dee_withdraw_pin_status() to authenticated;
+
+-- Create or change the PIN (changing needs the old PIN)
+create or replace function public.dee_withdraw_pin_set(p_pin text, p_old text default null)
+returns jsonb language plpgsql security definer set search_path to 'public', 'extensions' as $$
+declare v_me uuid := auth.uid(); r public.dee_withdraw_pins%rowtype;
+begin
+  if v_me is null then raise exception 'Sign in first.' using errcode = '42501'; end if;
+  if coalesce(p_pin, '') !~ '^[0-9]{4}$' then raise exception 'Your PIN must be 4 digits.' using errcode = '22023'; end if;
+  if p_pin in ('0000','1111','2222','3333','4444','5555','6666','7777','8888','9999','1234','4321') then
+    raise exception 'Choose a PIN that is harder to guess.' using errcode = '22023';
+  end if;
+  select * into r from public.dee_withdraw_pins where auth_user_id = v_me for update;
+  if found then
+    if r.locked_until is not null and r.locked_until > now() then raise exception 'Too many wrong PINs. Try again in 30 minutes.' using errcode = '22023'; end if;
+    if p_old is null or crypt(p_old, r.pin_hash) <> r.pin_hash then
+      update public.dee_withdraw_pins set failed = failed + 1,
+             locked_until = case when failed + 1 >= 5 then now() + interval '30 minutes' else null end
+       where auth_user_id = v_me;
+      return jsonb_build_object('ok', false, 'message', 'Your current PIN is wrong.');
+    end if;
+    update public.dee_withdraw_pins set pin_hash = crypt(p_pin, gen_salt('bf')), failed = 0, locked_until = null, updated_at = now() where auth_user_id = v_me;
+  else
+    insert into public.dee_withdraw_pins (auth_user_id, pin_hash) values (v_me, crypt(p_pin, gen_salt('bf')));
+  end if;
+  return jsonb_build_object('ok', true);
+end $$;
+grant execute on function public.dee_withdraw_pin_set(text, text) to authenticated;
+
+-- Staff: reset a member's PIN (they set a new one next time)
+create or replace function public.dee_admin_reset_withdraw_pin(p_email text)
+returns jsonb language plpgsql security definer set search_path to 'public', 'auth' as $$
+declare v_uid uuid;
+begin
+  if not public.dee_can_manage_site() then raise exception 'Staff only.' using errcode = '42501'; end if;
+  select id into v_uid from auth.users where lower(email) = lower(trim(p_email));
+  if v_uid is null then return jsonb_build_object('ok', false, 'message', 'No account with that email.'); end if;
+  delete from public.dee_withdraw_pins where auth_user_id = v_uid;
+  return jsonb_build_object('ok', true, 'message', 'PIN reset. They will set a new one when they next withdraw.');
+end $$;
+
+-- ---------- Flags: flagged members' withdrawals wait for staff review ----------
+create table if not exists public.dee_payout_flags (
+  auth_user_id uuid primary key,
+  reason text,
+  created_at timestamptz not null default now(),
+  created_by text
+);
+alter table public.dee_payout_flags enable row level security;
+
+create or replace function public.dee_admin_flag_payout(p_email text, p_reason text)
+returns jsonb language plpgsql security definer set search_path to 'public', 'auth' as $$
+declare v_uid uuid;
+begin
+  if not public.dee_can_manage_site() then raise exception 'Staff only.' using errcode = '42501'; end if;
+  select id into v_uid from auth.users where lower(email) = lower(trim(p_email));
+  if v_uid is null then return jsonb_build_object('ok', false, 'message', 'No account with that email.'); end if;
+  insert into public.dee_payout_flags (auth_user_id, reason, created_by) values (v_uid, left(p_reason, 200), auth.jwt() ->> 'email')
+  on conflict (auth_user_id) do update set reason = excluded.reason, created_at = now(), created_by = excluded.created_by;
+  return jsonb_build_object('ok', true, 'message', 'Flagged: their withdrawals now wait for your review.');
+end $$;
+
+create or replace function public.dee_admin_unflag_payout(p_email text)
+returns jsonb language plpgsql security definer set search_path to 'public', 'auth' as $$
+begin
+  if not public.dee_can_manage_site() then raise exception 'Staff only.' using errcode = '42501'; end if;
+  delete from public.dee_payout_flags f using auth.users u where u.id = f.auth_user_id and lower(u.email) = lower(trim(p_email));
+  return jsonb_build_object('ok', true);
+end $$;
+
 alter table public.dee_spend_settings add column if not exists payout_auto boolean not null default false;
 alter table public.dee_spend_settings add column if not exists payout_auto_daily_cap_kobo bigint not null default 2000000;  -- ₦20,000 a day in instant payouts
-alter table public.dee_spend_settings add column if not exists payout_min_account_days integer not null default 7;         -- accounts younger than this go to review
+alter table public.dee_spend_settings add column if not exists payout_min_account_days integer not null default 0;         -- 0 = new accounts are paid instantly too
+update public.dee_spend_settings set payout_min_account_days = 0 where id = true;
 
 create or replace function public.dee_request_withdrawal(p_amount_kobo bigint, p_bank_name text, p_account_name text, p_account_number text)
  returns jsonb
@@ -45,6 +134,14 @@ begin
     raise exception 'Withdrawal requests are paused right now.' using errcode = '22023';
   end if;
 
+
+  -- Withdrawal PIN (checked by dee_request_withdrawal_pin, which sets dee.pin_ok for this request)
+  if coalesce(current_setting('dee.pin_ok', true), '') <> 'on' then
+    if not exists (select 1 from public.dee_withdraw_pins where auth_user_id = v_me) then
+      raise exception 'Set your withdrawal PIN first.' using errcode = '22023';
+    end if;
+    raise exception 'Enter your withdrawal PIN. If you don''t see the PIN box, refresh Riseroom.' using errcode = '22023';
+  end if;
 
   if char_length(trim(coalesce(p_bank_name, ''))) < 2 then
     raise exception 'Enter your bank name.' using errcode = '22023';
@@ -90,7 +187,6 @@ begin
     end if;
     v_fee := (v_amount * 50) / 100;
   end if;
-  v_fee := v_fee + 5000;   -- ₦50 charge on every withdrawal
 
   if v_max < v_req then
     raise exception 'You need ₦500 ready to withdraw. You have ₦% ready now.', greatest(v_max, 0) / 100 using errcode = '22023';
@@ -111,8 +207,7 @@ begin
 
   -- Early withdrawal fee comes out of the same ₦500 first (oldest earnings), the rest is paid out
   if v_fee > 0 then
-    perform public.dee__spend(v_me, case when v_early then 'early_withdrawal_fee' else 'withdrawal_fee' end, v_fee,
-                              case when v_early then 'Early withdrawal fee (50% + ₦50)' else 'Withdrawal charge (₦50)' end,
+    perform public.dee__spend(v_me, 'early_withdrawal_fee', v_fee, 'Early withdrawal fee (50%)',
                               'EWF-' || to_char(now() at time zone 'Africa/Lagos', 'YYYYMMDDHH24MISS'),
                               jsonb_build_object('withdrawal_total_kobo', v_amount), true);
     v_req := v_amount - v_fee;
@@ -159,10 +254,35 @@ begin
   end;
 
   return jsonb_build_object('success', true, 'request_id', v_id, 'amount_kobo', v_req, 'fee_kobo', v_fee, 'early', v_early, 'release_at', v_release,
-    'message', case when v_early then '₦' || (v_req / 100) || ' (after the 50% early fee and ₦50 charge) is being sent to your bank now. Most arrive within minutes.'
-                    else '₦' || (v_req / 100) || ' (after the ₦50 charge) is being sent to your bank now. Most arrive within minutes.' end);
+    'message', case when v_early then '₦' || (v_req / 100 - 50) || ' (after the 50% early fee and ₦50 charge) is being sent to your bank now. Most arrive within minutes.'
+                    else '₦' || (v_req / 100 - 50) || ' (after the ₦50 charge) is being sent to your bank now. Most arrive within minutes.' end);
 end;
 $function$;
+
+-- The app calls this: checks the PIN, then makes the withdrawal request
+create or replace function public.dee_request_withdrawal_pin(p_amount_kobo bigint, p_bank_name text, p_account_name text, p_account_number text, p_pin text)
+returns jsonb language plpgsql security definer set search_path to 'public', 'extensions' as $$
+declare v_me uuid := auth.uid(); r public.dee_withdraw_pins%rowtype;
+begin
+  if v_me is null then raise exception 'Sign in first.' using errcode = '42501'; end if;
+  select * into r from public.dee_withdraw_pins where auth_user_id = v_me for update;
+  if not found then raise exception 'Set your withdrawal PIN first.' using errcode = '22023'; end if;
+  if r.locked_until is not null and r.locked_until > now() then
+    raise exception 'Too many wrong PINs. Try again in 30 minutes.' using errcode = '22023';
+  end if;
+  if coalesce(p_pin, '') !~ '^[0-9]{4}$' or crypt(p_pin, r.pin_hash) <> r.pin_hash then
+    update public.dee_withdraw_pins set failed = failed + 1,
+           locked_until = case when failed + 1 >= 5 then now() + interval '30 minutes' else null end
+     where auth_user_id = v_me;
+    return jsonb_build_object('success', false, 'message',
+      case when r.failed + 1 >= 5 then 'Too many wrong PINs. Try again in 30 minutes.'
+           else 'Wrong PIN. ' || greatest(4 - r.failed, 0) || ' tries left.' end);
+  end if;
+  update public.dee_withdraw_pins set failed = 0, locked_until = null where auth_user_id = v_me;
+  perform set_config('dee.pin_ok', 'on', true);
+  return public.dee_request_withdrawal(p_amount_kobo, p_bank_name, p_account_name, p_account_number);
+end $$;
+grant execute on function public.dee_request_withdrawal_pin(bigint, text, text, text, text) to authenticated;
 
 -- Staff: retry one waiting withdrawal (after topping up Flutterwave)
 create or replace function public.dee_admin_payout_retry(p_id uuid)
@@ -210,4 +330,5 @@ end $$;
 
 update public.dee_spend_settings set payout_auto = true where id = true;
 
-select payout_auto, payout_auto_daily_cap_kobo / 100 as daily_budget_naira, payout_min_account_days from public.dee_spend_settings where id = true;
+select payout_auto, payout_auto_daily_cap_kobo / 100 as daily_budget_naira, payout_min_account_days,
+       (select count(*) from public.dee_withdraw_pins) as members_with_pin from public.dee_spend_settings where id = true;

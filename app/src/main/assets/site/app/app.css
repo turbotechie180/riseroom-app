@@ -719,3 +719,4 @@ body.typing .screen { padding-bottom:16px !important; }
 /* iPhone Safari: keep the icon shine inside the rounded icon (no square corners showing) */
 .qi::before, .qi::after { border-radius:inherit; }
 .qi .qbadge { z-index:3; }
+.pinin { letter-spacing:.6em; font-size:22px; text-align:center; font-weight:800; }

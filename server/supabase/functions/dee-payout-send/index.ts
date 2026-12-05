@@ -61,6 +61,14 @@ Deno.serve(async (req) => {
     if (acc?.account_status && acc.account_status !== "active") { await note("account is not active"); continue; }
     if (!body.force && ageDays < minDays) { await note(`account is ${Math.floor(ageDays)} days old (instant from ${minDays} days)`); continue; }
 
+    // flags: staff-flagged members, and a bank account used by another member, go to review (staff retry = force)
+    if (!body.force) {
+      const { data: fl } = await db.from("dee_payout_flags").select("reason").eq("auth_user_id", w.auth_user_id).maybeSingle();
+      if (fl) { await note(`flagged for review${fl.reason ? ": " + fl.reason : ""}`); continue; }
+      const { data: shared } = await db.from("dee_earning_withdrawals").select("auth_user_id").eq("account_number", w.account_number).neq("auth_user_id", w.auth_user_id).limit(1);
+      if (shared && shared.length) { await note("this bank account was used by another member; check before paying"); continue; }
+    }
+
     // claim it so it can never be sent twice
     const ref = `RRW-${w.id}`;
     const { data: claimed } = await db.from("dee_earning_withdrawals").update({ payment_reference: `SENDING-${w.id}` })
@@ -82,7 +90,8 @@ Deno.serve(async (req) => {
       if (!realName) { await note(`account check failed: ${String(rj?.message || rr.status)}`); continue; }
       if (!nameMatches(w.account_name, realName)) { await note(`name check failed: bank says "${realName}"`); continue; }
 
-      const naira = Math.round(amt / 100);
+      const naira = Math.round(amt / 100) - 50;   // ₦50 withdrawal charge, same as the admin wallet
+      if (naira <= 0) { await note("amount too small after the ₦50 charge"); continue; }
       const tr = await flw("/transfers", key, { method: "POST", body: JSON.stringify({
         account_bank: bank.code, account_number: w.account_number, amount: naira, currency: "NGN", debit_currency: "NGN",
         narration: "Riseroom withdrawal", reference: ref }) });

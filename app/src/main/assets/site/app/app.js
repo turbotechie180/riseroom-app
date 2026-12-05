@@ -800,6 +800,7 @@
         '<button data-go="summary"><span class="mi">' + IC.chart + '</span><span class="grow"><b>My summary</b><span class="muted small">Songs you earned from, your songs\' listens</span></span>' + IC.chev + '</button>' +
         '<button data-go="rules"><span class="mi">' + IC.doc + '</span><span class="grow"><b>Artist rules</b></span>' + IC.chev + '</button>' +
         '<a href="https://www.instagram.com/officialriseroom/" target="_blank" rel="noopener"><span class="mi">' + IC.insta + '</span><span class="grow"><b>Follow us on Instagram</b><span class="muted small">@officialriseroom</span></span>' + IC.chev + '</a>' +
+        '<a href="#" onclick="window.rrPinSheet&&window.rrPinSheet();return false"><span class="mi">' + IC.lock + '</span><span class="grow"><b>Withdrawal PIN</b><span class="muted small">Create or change your 4-digit PIN</span></span>' + IC.chev + '</a>' +
         '<a href="/privacy"><span class="mi">' + IC.lock + '</span><span class="grow"><b>Privacy</b></span>' + IC.chev + '</a>' +
         (IS_APP ? '' : '<a href="/artist-portal-classic.html"><span class="mi">' + IC.grid + '</span><span class="grow"><b>Classic site</b><span class="muted small">The old Riseroom portal</span></span>' + IC.chev + '</a>') +
         '<button data-a="signout"><span class="mi">' + IC.out + '</span><span class="grow"><b style="color:var(--bad)">Sign out</b></span></button></section>' +
@@ -1329,6 +1330,27 @@
   });
 
   // ================= Wallet actions =================
+  // ---- Withdrawal PIN ----
+  var PIN = { has: null };
+  async function pinStatus() { if (PIN.has == null) { var r = await soft(SB.rpc('dee_withdraw_pin_status')); PIN.has = !!(r && r.has_pin); } return PIN.has; }
+  function pinBox(id, label) { return '<div class="field"><label for="' + id + '">' + label + '</label><input class="input pinin" id="' + id + '" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="••••"></div>'; }
+  function pinSheet(change, then) {
+    openSheet('<h2>' + (change ? 'Change withdrawal PIN' : 'Create your withdrawal PIN') + '</h2><p class="muted" style="margin:0">' + (change ? 'Enter your current PIN, then a new one.' : 'You\'ll enter this 4-digit PIN every time you withdraw. Don\'t share it with anyone.') + '</p>' +
+      (change ? pinBox('pOld', 'Current PIN') : '') + pinBox('pNew', change ? 'New PIN' : 'PIN') + pinBox('pNew2', 'Type it again') +
+      '<p class="msg bad" id="pMsg" hidden></p><button class="btn gold press" id="pGo">Save PIN</button><button class="btn ghost" data-close>Cancel</button>' +
+      (change ? '<p class="muted small" style="margin:0;text-align:center">Forgot it? Message support to reset it.</p>' : ''));
+    $('pGo').onclick = async function () {
+      var a = $('pNew').value, b = $('pNew2').value, m = $('pMsg'), o = $('pOld');
+      m.hidden = true;
+      if (!/^\d{4}$/.test(a)) { m.hidden = false; m.textContent = 'Your PIN must be 4 digits.'; return; }
+      if (a !== b) { m.hidden = false; m.textContent = 'The two PINs don\'t match.'; return; }
+      var r = await SB.rpc('dee_withdraw_pin_set', { p_pin: a, p_old: o ? o.value : null });
+      if (r.error || (r.data && r.data.ok === false)) { m.hidden = false; m.textContent = safeMsg((r.data && r.data.message) || r.error); return; }
+      PIN.has = true; toast(change ? 'PIN changed' : 'PIN saved');
+      if (then) then(); else closeSheet();
+    };
+  }
+  window.rrPinSheet = function () { pinStatus().then(function (h) { pinSheet(!!h); }); };
   async function withdrawSheet() {
     if (!S.earn) await loadAll(true);
     var k0 = canWithdraw(), owed = Number(S.bal && S.bal.owed_kobo || 0);
@@ -1339,13 +1361,14 @@
     else if (k0 < MIN_WD) reason = 'You can withdraw from ' + naira(MIN_WD) + '. ' + naira(MIN_WD - k0) + ' to go.';
     if (reason) return openSheet('<h2>Withdraw</h2><p class="msg info">' + reason + '</p>' + (k0 < MIN_WD ? '<div class="prog"><i style="width:' + Math.max(4, Math.min(100, Math.round(k0 / MIN_WD * 100))) + '%"></i></div>' : '') + '<button class="btn line" data-close>OK</button>');
     if (!S.acc) return bankSheet(true);
+    if (!(await pinStatus())) return pinSheet(false, withdrawSheet);
     var early = !wdToday(), fee = (early ? Math.round(k * EARLY_PCT / 100) : 0) + FEE;
     openSheet('<h2>' + (early ? 'Withdraw early' : 'Withdraw') + '</h2>' +
       (early ? '<div class="wdearly"><b>Today is not a free withdrawal day</b><span>Withdrawals are free on ' + esc(wdDays()) + '. You can still withdraw now (up to 3 times a month): we keep ' + EARLY_PCT + '% plus the ₦50 charge (' + naira(fee) + ') and you get ' + naira(k - fee) + '.</span></div>' : '<p class="muted" style="margin:0">' + naira(k) + ' · free day: only the ₦50 charge</p>') +
       '<input class="amtinput" id="wAmt" type="number" inputmode="numeric" min="' + MIN_WD / 100 + '" max="' + k / 100 + '" step="1" value="' + k / 100 + '" aria-label="Amount in naira" readonly>' +
       '<div class="cardrow" style="padding:12px"><span class="qi" style="width:40px;height:40px;border-radius:12px">' + IC.bank + '</span><span class="grow"><b class="ellip">' + esc(S.acc.account_name) + '</b><span class="muted small">' + esc(S.acc.bank_name) + ' · •••• ' + esc(String(S.acc.account_number).slice(-4)) + '</span></span><button class="btn ghost" style="width:auto;min-height:40px" id="wChg">Change</button></div>' +
       '<div><div class="kv"><span class="muted">Amount</span><b id="wA">' + naira(k) + '</b></div><div class="kv"><span class="muted">' + (early ? 'Early fee (' + EARLY_PCT + '%) + ₦50 charge' : 'Withdrawal charge') + '</span><b>' + (fee > 0 ? '−' + naira(fee) : 'Free') + '</b></div><div class="kv big"><span>You receive</span><span id="wR" class="ok">' + naira(Math.max(k - fee, 0)) + '</span></div></div>' +
-      '<p class="muted small" style="margin:0">Sent to your bank instantly. If a check is needed, it arrives within 24 hours.</p><p class="msg bad" id="wMsg" hidden></p>' +
+      '<p class="muted small" style="margin:0">Sent to your bank instantly. If a check is needed, it arrives within 24 hours.</p>' + pinBox('wPin', 'Withdrawal PIN') + '<p class="msg bad" id="wMsg" hidden></p>' +
       '<button class="btn gold press" id="wGo">' + (early ? 'Withdraw early · get ' + naira(k - fee) : 'Confirm withdrawal') + '</button><button class="btn ghost" data-close>Cancel</button>');
     var inp = $('wAmt'), want = function () { return Math.floor(Number(inp.value) * 100); };
     inp.oninput = function () { var v = want(); $('wA').textContent = naira(v > 0 ? v : 0); $('wR').textContent = naira(Math.max(v - fee, 0)); };
@@ -1353,8 +1376,10 @@
     $('wGo').onclick = async function () {
       var v = want(), m = $('wMsg'), b = $('wGo');
       if (!(v >= MIN_WD && v <= k)) { m.hidden = false; m.textContent = 'Enter an amount from ' + naira(MIN_WD) + ' up to ' + naira(k) + '.'; return; }
+      var pin = ($('wPin') || {}).value || '';
+      if (!/^\d{4}$/.test(pin)) { m.hidden = false; m.textContent = 'Enter your 4-digit withdrawal PIN.'; return; }
       b.disabled = true; b.innerHTML = '<span class="spin"></span>Sending your request…'; m.hidden = true;
-      var r = await SB.rpc('dee_request_withdrawal', { p_bank_name: S.acc.bank_name, p_account_name: S.acc.account_name, p_account_number: S.acc.account_number, p_amount_kobo: v });
+      var r = await SB.rpc('dee_request_withdrawal_pin', { p_bank_name: S.acc.bank_name, p_account_name: S.acc.account_name, p_account_number: S.acc.account_number, p_amount_kobo: v, p_pin: pin });
       if (r.error || (r.data && r.data.success === false)) { b.disabled = false; b.textContent = 'Confirm withdrawal'; m.hidden = false; m.textContent = safeMsg((r.data && r.data.message) || r.error); return; }
       openSheet('<div class="done"><span class="ck">' + IC.tick + '</span><h2>Request sent</h2><p class="muted" style="margin:0;line-height:1.5">' + esc((r.data && r.data.message && safeMsg(r.data.message)) || naira(v - fee) + ' to your ' + S.acc.bank_name + ' account now. Most arrive within minutes.') + '</p><button class="btn gold" data-close>Done</button></div>');
       walletTab = 'withdrawals'; S.loadedAt = 0; loadAll(true);
