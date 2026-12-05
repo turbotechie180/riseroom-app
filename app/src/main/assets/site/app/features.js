@@ -571,7 +571,7 @@
   }
   function cardHtml(amount, design, code) {
     var d = GCD[design] || GCD.gold;
-    return '<div class="gcard" style="background:' + d[1] + '"><span class="gc-brand">Riseroom</span><span class="gc-amt" style="color:' + d[2] + '">' + naira(amount) + '</span><span class="gc-foot"><span class="gc-code">' + esc(code || 'RR-••••-••••') + '</span><span class="gc-kind">' + esc(d[0]) + ' gift card</span></span></div>';
+    return '<div class="gcard" style="background:' + d[1] + '"><span class="gc-top"><span class="gc-brand"><span class="gc-logo">' + (A.LOGO || '') + '</span>Riseroom</span><span class="gc-turbo">' + (A.TMARK || '') + '<span>TURBO Pay</span></span></span><span class="gc-amt" style="color:' + d[2] + '">' + naira(amount) + '</span><span class="gc-foot"><span class="gc-code">' + esc(code || 'RR-••••-••••') + '</span><span class="gc-kind">' + esc(d[0]) + ' gift card</span></span></div>';
   }
   A.view('gifts', function () {
     if (gc.mine == null) { gc.mine = false; loadGifts(); }
