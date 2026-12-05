@@ -481,3 +481,11 @@ body.typing .screen { padding-bottom:16px !important; }
 .debt svg { color:#ff8a8a; flex-shrink:0; width:24px; height:24px; }
 .debt b { color:#ffb3b3; font-size:16px; }
 .debt p { margin:4px 0 0; color:#e8cfd2; font-size:14px; line-height:1.5; }
+/* Take down a song */
+.cardwrap { display:flex; flex-direction:column; gap:6px; }
+.takedown { align-self:flex-end; background:none; border:1px solid rgba(255,107,107,.35); color:#ff9b9b; border-radius:10px; font:700 13px inherit; padding:6px 12px; cursor:pointer; }
+.tdlist { margin:0; padding-left:20px; display:grid; gap:6px; color:#d3ddf0; font-size:15px; }
+.agree { display:flex; align-items:center; gap:10px; padding:12px 14px; border-radius:14px; border:1px solid var(--line, rgba(140,185,255,.16)); font-weight:600; cursor:pointer; }
+.agree input { width:20px; height:20px; accent-color:#e2c06b; }
+.btn.danger { background:#d94b4b; color:#fff; box-shadow:none; }
+.btn.danger:disabled { opacity:.45; }

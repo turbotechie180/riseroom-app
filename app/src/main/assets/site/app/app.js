@@ -337,13 +337,39 @@
     var d = debtKobo(); if (!(d > 0)) return '';
     return '<section class="debt"><div class="row" style="gap:12px;align-items:flex-start">' + IC.alert + '<div class="grow"><b>Your balance is −' + naira(d) + '</b>' +
       '<p>Song fees (₦50 every 2 days) weren\'t covered. Pay with TURBO Pay to clear it and keep your songs in Listen &amp; Earn. Your next earnings will also pay it first.</p></div></div>' +
-      '<button class="btn gold press" data-a="paydebt">Pay ' + naira(Math.max(d, 50000)) + ' with TURBO Pay</button></section>';
+      '<button class="btn gold press" data-a="paydebt">Pay ' + naira(Math.max(d, 50000)) + ' with TURBO Pay</button>' +
+      '<button class="linkbtn" data-go="music" style="align-self:center">Can\'t pay? Take a song down</button></section>';
   }
+  // Take a song out of Listen & Earn at once: its ₦50 fee stops from now on.
+  function takedownSheet(id, title) {
+    openSheet('<h2>Take down “' + esc(title) + '”?</h2>' +
+      '<ul class="tdlist"><li>It leaves Listen &amp; Earn and Discover <b>right away</b>.</li><li>The <b>₦50 every 2 days</b> fee stops for this song.</li><li>Fees you already owe stay until they\'re paid.</li><li>To bring it back later, submit it again.</li></ul>' +
+      '<label class="agree"><input type="checkbox" id="tdOk"> <span>I agree to take this song down</span></label>' +
+      '<p class="msg bad" id="tdMsg" hidden></p><button class="btn danger press" id="tdGo" disabled>Take it down now</button><button class="btn ghost" data-close>Keep my song</button>');
+    var ok = $('tdOk'), go = $('tdGo');
+    ok.onchange = function () { go.disabled = !ok.checked; };
+    go.onclick = async function () {
+      go.disabled = true; go.innerHTML = '<span class="spin"></span>Taking it down…';
+      try {
+        await rpc('dee_song_takedown', { p_song_id: String(id) });
+        (S.subs || []).forEach(function (x) { if (String(x.id) === String(id)) x.status = 'taken_down'; });
+        if (S.songs) S.songs = S.songs.filter(function (x) { return String(x.song_id) !== String(id); });
+        saveCache(); closeSheet(); toast('“' + title + '” was taken down. Its fee has stopped.'); paint(true);
+        S.loadedAt = 0; loadAll(true);
+      } catch (e) {
+        go.disabled = false; go.textContent = 'Take it down now';
+        var m = $('tdMsg'); m.hidden = false;
+        m.textContent = /dee_song_takedown|function|does not exist|schema cache/i.test(String(e && e.message)) ? 'Taking songs down isn\'t switched on yet. Message Support and we\'ll do it for you.' : safeMsg(e);
+      }
+    };
+  }
+  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-takedown]'); if (b) { e.preventDefault(); takedownSheet(b.dataset.takedown, b.dataset.title); } });
   function owedHtml() { var o = Number(S.bal && S.bal.owed_kobo || 0); return o > 0 ? '<p class="owed">You owe ' + naira(o) + ' in song fees. Your next money pays this first.</p>' : ''; }
   function statusOf(s) {
     var st = String(s || '').toLowerCase();
     if (/awaiting_payment|unpaid/.test(st)) return { k: 'pay', label: 'Pay to send' };
     if (/live|approved|published|released|distributed|complete/.test(st)) return { k: 'live', label: 'Live' };
+    if (/taken_down|takedown|removed/.test(st)) return { k: 'bad', label: 'Taken down' };
     if (/reject|declin|cancel/.test(st)) return { k: 'bad', label: 'Not approved' };
     return { k: 'review', label: 'In review' };
   }
@@ -568,7 +594,8 @@
       '<div class="pills">' + f('all', 'All') + f('live', 'Live') + f('other', 'In progress') + '</div>' +
       '<section style="display:flex;flex-direction:column;gap:10px">' + (subs == null ? skel(3) : rows.length ? rows.map(function (s) {
         var so = statusOf(s.status);
-        return '<div class="cardrow"><span class="art" style="background:' + artFor(s.id) + '">' + esc(initials(s.song_title)) + '</span><span class="grow"><b class="ellip">' + esc(s.song_title || 'Untitled') + '</b><span class="muted small">' + esc([s.album_title, s.genre].filter(Boolean).join(' · ') || when(s.created_at)) + '</span></span><span class="tag ' + so.k + '" style="align-self:center">' + so.label + '</span></div>';
+        var down = so.k === 'live' ? '<button class="takedown press" data-takedown="' + esc(s.id) + '" data-title="' + esc(s.song_title || 'this song') + '">Take down</button>' : '';
+        return '<div class="cardwrap"><div class="cardrow"><span class="art" style="background:' + artFor(s.id) + '">' + esc(initials(s.song_title)) + '</span><span class="grow"><b class="ellip">' + esc(s.song_title || 'Untitled') + '</b><span class="muted small">' + esc([s.album_title, s.genre].filter(Boolean).join(' · ') || when(s.created_at)) + '</span></span><span class="tag ' + so.k + '" style="align-self:center">' + so.label + '</span></div>' + down + '</div>';
       }).join('') : '<p class="empty">' + (subs.length ? 'Nothing here yet.' : 'No releases yet. Tap Submit to send your first song.') + '</p>') + '</section>';
   }
 
