@@ -673,12 +673,12 @@
     [/youtube/i, 'YouTube', 'linear-gradient(135deg,#ff3b3b,#c00)', '<rect x="2.5" y="5" width="19" height="14" rx="4"/><path d="M10 9l5 3-5 3z" fill="currentColor"/>'],
     [/telegram/i, 'Telegram', 'linear-gradient(135deg,#37aee2,#1e96c8)', '<path d="M21 4L3 11l6 2 2 6 3-4 5 4z"/>'],
     [/turbo/i, 'TURBO', 'linear-gradient(135deg,#1d3a7a,#0b1736)', '<path d="M5 6h14M12 6v13"/>'],
-    [/song|listen|music|release|comment|community|riseroom/i, 'Riseroom', 'linear-gradient(135deg,#f3d27a,#c99a32)', '<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>']
+    [/song|listen|music|release|comment|community|rise\s?room|dee\s?records|platform|explore/i, 'Riseroom', 'linear-gradient(135deg,#f3d27a,#c99a32)', '<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>']
   ];
   function taskBrand(t) {
     var txt = (t.title || '') + ' ' + (t.platform || '') + ' ' + (t.link || t.url || '');
     for (var i = 0; i < TASK_BRAND.length; i++) if (TASK_BRAND[i][0].test(txt)) return TASK_BRAND[i];
-    return ['Task', 'linear-gradient(135deg,#5aa2ff,#2b5fd0)', '<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>'];
+    return [null, 'Task', 'linear-gradient(135deg,#5aa2ff,#2b5fd0)', '<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>'];
   }
   function cleanTitle(x) { return String(x || 'Task').replace(/\*\*|__|`/g, '').replace(/\bRise ?Room\b/gi, 'Riseroom').replace(/ on x\b/i, ' on X').trim(); }
   var taskTab = 'todo';
