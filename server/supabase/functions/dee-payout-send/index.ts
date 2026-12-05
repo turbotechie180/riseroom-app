@@ -31,6 +31,33 @@ Deno.serve(async (req) => {
   if (!key) return json({ error: "No Flutterwave secret key" }, 500);
   const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
   const body = await req.json().catch(() => ({}));
+  // ---- Confirm with Flutterwave that sent transfers really arrived (runs every few minutes) ----
+  // Flutterwave first answers "queued"; the bank result comes later. A failed transfer goes back to
+  // the admin wallet (pending, with the reason) and the member's money returns to "withdrawing".
+  if (body.verify) {
+    const since = new Date(Date.now() - 3 * 864e5).toISOString();
+    const { data: sent } = await db.from("dee_earning_withdrawals").select("id, auth_user_id, amount_kobo, payment_reference, admin_note")
+      .eq("status", "paid").like("payment_reference", "FLW-%").like("admin_note", "Sent instantly%").gte("reviewed_at", since).limit(30);
+    const out: any[] = [];
+    for (const w of sent || []) {
+      const tid = String(w.payment_reference).slice(4);
+      const r = await flw(`/transfers/${tid}`, key); const j = await r.json().catch(() => ({}));
+      const st2 = String(j?.data?.status || "").toUpperCase(), why = String(j?.data?.complete_message || j?.message || "");
+      if (st2 === "SUCCESSFUL") {
+        await db.from("dee_earning_withdrawals").update({ admin_note: `Confirmed by the bank · ${String(w.admin_note).replace(/^Sent instantly /, "sent ")}`.slice(0, 300) }).eq("id", w.id);
+        out.push({ id: w.id, confirmed: true });
+      } else if (st2 === "FAILED") {
+        await db.from("dee_earning_withdrawals").update({ status: "pending", payment_reference: null, reviewed_at: null, reviewed_by: null,
+          admin_note: `Auto payout: Flutterwave transfer failed (${why || "no reason given"}). Check, then retry.`.slice(0, 300) }).eq("id", w.id).eq("status", "paid");
+        await db.from("dee_earning_ledger").update({ status: "requested" }).eq("withdrawal_id", w.id).eq("status", "paid");
+        await db.from("dee_artist_notifications").insert({ auth_user_id: w.auth_user_id, title: "Your withdrawal is delayed",
+          message: "The bank did not accept the transfer. Riseroom is checking it and will send it again within 24 hours." });
+        out.push({ id: w.id, failed: why });
+      }
+    }
+    return json({ ok: true, checked: (sent || []).length, results: out });
+  }
+
 
   const { data: st } = await db.from("dee_spend_settings").select("payout_auto, payout_auto_daily_cap_kobo, payout_min_account_days").eq("id", true).maybeSingle();
   if (!st?.payout_auto) return json({ ok: true, skipped: "instant payouts are off" });
