@@ -464,3 +464,6 @@ html { -webkit-text-size-adjust:100%; text-size-adjust:100%; touch-action:manipu
 .rel .lnk svg { width:17px; height:17px; flex-shrink:0; }
 .rel .sact button { flex-direction:row; justify-content:center; gap:6px; padding:9px 4px; font-size:13px; }
 .rel .sact button svg { width:17px; height:17px; }
+/* The earning ring must never catch taps meant for the play button */
+.ringsvg, .nowring svg { pointer-events:none; }
+.ringwrap .pplay { position:relative; z-index:1; }

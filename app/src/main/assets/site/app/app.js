@@ -302,6 +302,7 @@
     if (!S.user) return;
     if (!force && Date.now() - S.loadedAt < 15000) return;
     S.loadedAt = Date.now();
+    setTimeout(function () { if (!S.songs && P && !P.loading) loadSongs(true); }, 1500);   // songs and covers ready before Listen & Earn opens
     var uid = S.user.id;
     var res = await Promise.all([
       soft(SB.rpc('dee_balance_summary')), soft(SB.rpc('dee_my_earnings')), soft(SB.rpc('dee_my_payout_account')),
@@ -763,6 +764,7 @@
       // Songs not yet earned today first
       S.songs.sort(function (a, b) { return (wasEarned(a.song_id) ? 1 : 0) - (wasEarned(b.song_id) ? 1 : 0); });
       P.songsAt = Date.now();
+      setTimeout(function () { loadArts(S.songs.slice(0, 24).map(function (x) { return x.song_id; })); }, 800);
       try { localStorage.setItem('rr-songs-cache', JSON.stringify(S.songs.slice(0, 120))); } catch (_) {}
       loadArts(S.songs.slice(0, 60).map(function (s) { return s.song_id; }));
     } catch (e) { S.songs = S.songs || []; toast(safeMsg(e)); }
@@ -893,7 +895,7 @@
   }
   function togglePlay() {
     if (!P.song) { if ((S.songs || []).length) playAt(0); return; }
-    if (P.audio.paused && P.msg !== 'Loading…') P.audio.play().catch(function () {});
+    if (P.audio.paused && P.msg !== 'Loading…') { if (P.audio.src === SILENT || !P.audio.src) { var i0 = P.idx; playTok++; return playAt(i0); } P.msg = ''; P.audio.play().catch(function () {}); }
     else { playTok++; P.audio.pause(); if (P.msg === 'Loading…') P.msg = ''; paintPlayer(); mediaState(); }
   }
   function nextSong(step) {
@@ -906,11 +908,40 @@
   function stopSong() { try { P.audio.pause(); } catch (_) {} P.song = null; P.idx = -1; }
 
   var playTok = 0;
+  // Get a song's play link ahead of time, so a tap starts it at once (iPhone only allows sound started by a tap).
+  var PRE = {}, SILENT = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
+  async function prepSong(id) {
+    id = String(id); var p = PRE[id];
+    if (p && (p.url || p.busy) && Date.now() - p.at < 240000) return;
+    PRE[id] = { busy: true, at: Date.now() };
+    try {
+      var ss = await SB.auth.getSession(); var token = ss.data.session && ss.data.session.access_token; if (!token) { delete PRE[id]; return; }
+      var res = await fetch(URL0 + '/functions/v1/song-preview?song=' + encodeURIComponent(id), { headers: { Authorization: 'Bearer ' + token, apikey: KEY0 } });
+      var out = await res.json().catch(function () { return {}; });
+      if (res.ok && out.url) PRE[id] = { url: out.url, full: !!out.full, at: Date.now() }; else delete PRE[id];
+    } catch (_) { delete PRE[id]; }
+  }
+  function unlockAudio() {
+    // Called straight from a tap: lets the song start later even after waiting for the network.
+    try { if (!P.audio.src || P.audio.paused) { P.audio.src = SILENT; var pr = P.audio.play(); if (pr && pr.catch) pr.catch(function () {}); } } catch (_) {}
+  }
   async function playAt(i) {
     var s = S.songs[i]; if (!s) return;
     var tok = ++playTok;
     try { P.audio.pause(); } catch (_) {}
     P.song = s; P.idx = i; P.counted = false; P.msg = 'Loading…'; P.full = false; P.vis = 0; P.lastT = 0;
+    var pre = PRE[String(s.song_id)];
+    if (pre && pre.url && Date.now() - pre.at < 240000) {
+      // Ready: start right now, inside the tap
+      delete PRE[String(s.song_id)];
+      P.full = pre.full; P.audio.src = pre.url; P.msg = '';
+      var pp = P.audio.play();
+      paintPlayer(); mediaState();
+      if (pp && pp.catch) pp.catch(function () { if (tok === playTok) { P.msg = 'Tap play to start.'; paintPlayer(); } });
+      prepNext(i);
+      return;
+    }
+    unlockAudio();
     paintPlayer(); mediaState();
     try {
       var ss = await SB.auth.getSession(); var token = ss.data.session && ss.data.session.access_token;
@@ -926,8 +957,10 @@
       if ('mediaSession' in navigator) { try { navigator.mediaSession.metadata = new MediaMetadata({ title: s.song_title || 'Riseroom', artist: s.artist_name || 'Riseroom artist', album: 'Riseroom · Listen & Earn', artwork: P.art[s.song_id] ? [{ src: P.art[s.song_id], sizes: '512x512' }] : [] }); } catch (_) {} }
       mediaState();
       paintPlayer();
-    } catch (e) { if (tok === playTok) { P.msg = safeMsg(e); paintPlayer(); } }
+      prepNext(i);
+    } catch (e) { if (tok === playTok) { P.msg = /not allowed|NotAllowed|interact|gesture/i.test(String(e && (e.name + e.message))) ? 'Tap play to start.' : safeMsg(e); paintPlayer(); } }
   }
+  function prepNext(i) { var n = (S.songs || []).length; if (n > 1) { var nx = S.songs[(i + 1) % n]; if (nx) setTimeout(function () { prepSong(nx.song_id); }, 1500); } }
   async function countListen() {
     if (P.counted || !P.song) return;
     P.counted = true;
@@ -947,6 +980,7 @@
     var el = $('pmsg'); if (el && r && r.counted) { el.classList.add('earned'); requestAnimationFrame(confetti); }
   }
   P.audio.addEventListener('timeupdate', function () {
+    if (P.audio.src === SILENT) return;
     if (!P.song) return;
     var t = P.audio.currentTime;
     // Earning counts only seconds listened with Riseroom open (rules: screen open). Music keeps playing in the background.
@@ -958,9 +992,9 @@
     }
     tickEarn();
   });
-  P.audio.addEventListener('ended', function () { if (!P.counted && P.vis >= 60) countListen(); if (document.hidden) nextSong(); else setTimeout(nextSong, 1500); });
-  P.audio.addEventListener('play', function () { mediaState(); paintPlayer(); });
-  P.audio.addEventListener('pause', function () { mediaState(); paintPlayer(); });
+  P.audio.addEventListener('ended', function () { if (P.audio.src === SILENT) return; if (!P.counted && P.vis >= 60) countListen(); if (document.hidden) nextSong(); else setTimeout(nextSong, 1500); });
+  P.audio.addEventListener('play', function () { if (P.audio.src === SILENT) return; mediaState(); paintPlayer(); });
+  P.audio.addEventListener('pause', function () { if (P.audio.src === SILENT) return; mediaState(); paintPlayer(); });
   // Lock-screen and notification controls (the app's media notification)
   // Lock screen, notification and Control Centre (Android and iPhone): title, artist, cover, play/pause.
   var artSent = '', artData = {};
@@ -1329,7 +1363,7 @@
     toast: toast, openSheet: openSheet, closeSheet: closeSheet, go: go, paint: paint, head: head, skel: skel, step: step,
     rpc: rpc, soft: soft, loadAll: loadAll, saveCache: saveCache, ready: ready, balance: balance, statusOf: statusOf,
     view: function (name, fn, after) { VIEWS[name] = fn; if (after) AFTER[name] = after; },
-    player: { block: songBlock, paint: paintPlayer, pick: function (id) { if (!S.songs) return; pickSong(id); }, toggle: togglePlay, current: function () { return P.song; }, playing: function () { return !!(P.song && !P.audio.paused); },
+    player: { prep: prepSong, block: songBlock, paint: paintPlayer, pick: function (id) { if (!S.songs) return; pickSong(id); }, toggle: togglePlay, current: function () { return P.song; }, playing: function () { return !!(P.song && !P.audio.paused); },
       songs: function () { return S.songs; }, load: loadSongs, art: function (id) { return P.art[id] || ''; }, loadArts: loadArts, earned: wasEarned },
     state: function () { return S; }
   };

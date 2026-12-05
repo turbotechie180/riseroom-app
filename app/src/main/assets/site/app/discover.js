@@ -153,7 +153,7 @@
       return '<a class="lnk press" href="' + esc(L[k]) + '" target="_blank" rel="noopener" style="--b:' + BRAND[k][1] + '"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + BRAND[k][2] + '</svg>' + BRAND[k][0] + '</a>';
     }).join('') + '</div>';
   }
-  window.rrOpenSong = function (id, replace) { D.song = String(id); window.rrArtFirst = String(id); PL.loadArts([id]); D.replyTo = null; if (replace && S().route === 'song') { A.paint(); window.scrollTo(0, 0); } else A.go('song'); };
+  window.rrOpenSong = function (id, replace) { D.song = String(id); window.rrArtFirst = String(id); PL.loadArts([id]); if (PL.prep) PL.prep(id); D.replyTo = null; if (replace && S().route === 'song') { A.paint(); window.scrollTo(0, 0); } else A.go('song'); };
 
   function actRow(s) {
     var id = s.song_id, l = D.likes[id];
