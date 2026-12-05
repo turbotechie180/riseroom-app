@@ -774,15 +774,26 @@
     }
   }
   // Cover art is downloaded once, saved on the phone, and shown from there afterwards.
-  var ART_CACHE = 'rr-art-v1', artBusy = {};
+  var ART_CACHE = 'rr-art-v2', artBusy = {};
   async function artFromCache(id) {
     try { var c = await caches.open(ART_CACHE); var r = await c.match('/__art/' + encodeURIComponent(id)); if (r) return URL.createObjectURL(await r.blob()); } catch (_) {}
     return null;
   }
+  async function shrink(b) {
+    try {
+      if (!window.createImageBitmap || b.size < 90000) return b;
+      var bm = await createImageBitmap(b), n = 512, m = Math.min(bm.width, bm.height);
+      var c = document.createElement('canvas'); c.width = n; c.height = n;
+      c.getContext('2d').drawImage(bm, (bm.width - m) / 2, (bm.height - m) / 2, m, m, 0, 0, n, n);
+      if (bm.close) bm.close();
+      var out = await new Promise(function (r) { c.toBlob(r, 'image/jpeg', 0.84); });
+      return out && out.size < b.size ? out : b;
+    } catch (_) { return b; }
+  }
   async function artSave(id, url) {
     try {
       var res = await fetch(url); if (!res.ok) return url;
-      var b = await res.blob();
+      var b = await shrink(await res.blob());
       try { var c = await caches.open(ART_CACHE); await c.put('/__art/' + encodeURIComponent(id), new Response(b, { headers: { 'Content-Type': b.type || 'image/jpeg' } })); } catch (_) {}
       return URL.createObjectURL(b);
     } catch (_) { return url; }
@@ -804,6 +815,8 @@
             if (!res.ok) break;
             var out = await res.json().catch(function () { return {}; }), map = out.arts || {};
             // Save a few at a time so the phone isn't flooded
+            var first = function () { return [window.rrArtFirst, P.song && String(P.song.song_id)]; };
+            chunk.sort(function (x, y) { var f = first(); return (f.indexOf(String(y)) >= 0) - (f.indexOf(String(x)) >= 0); });
             for (var j = 0; j < chunk.length; j += 4) {
               await Promise.all(chunk.slice(j, j + 4).map(async function (id) { P.art[id] = map[id] ? await artSave(id, map[id]) : ''; }));
               repaintArt();
@@ -858,7 +871,7 @@
       '<div class="pbar"><div class="prog" style="height:6px"><i' + (mine ? ' id="pbar"' : '') + ' style="width:' + Math.min(100, Math.round(t / Math.max(1, lim) * 100)) + '%"></i></div><div class="times"><span' + (mine ? ' id="pt"' : '') + '>' + mmss(t) + '</span><span' + (mine ? ' id="pleft"' : '') + '>' + (earned || (mine && P.counted) ? 'Earned' : Math.max(0, Math.ceil(60 - vis)) + 's to earn') + '</span></div></div>' +
       '<div class="pctl"><button class="psec press" data-a="prev" aria-label="Previous song"><span style="display:inline-flex;transform:scaleX(-1)">' + IC.next + '</span></button><div class="ringwrap"><svg class="ringsvg" viewBox="0 0 92 92" aria-hidden="true"><circle cx="46" cy="46" r="42" class="ringbg"/><circle' + (mine ? ' id="ring"' : '') + ' cx="46" cy="46" r="42" class="ringfg" style="stroke-dashoffset:' + Math.round(264 * (1 - Math.min(1, vis / 60))) + '"/></svg>' +
       '<button class="pplay press" data-pick="' + esc(s.song_id) + '" aria-label="' + (playing ? 'Pause' : 'Play') + '">' + (playing ? IC.pause : IC.play) + '</button></div><button class="psec press" data-a="next" aria-label="Next song">' + IC.next + '</button></div>' +
-      '<p class="pmsg"' + (mine ? ' id="pmsg"' : '') + '>' + esc(mine ? (P.msg || '') : '') + '</p>';
+      '<p class="pmsg"' + (mine ? ' id="pmsg"' : '') + '>' + esc(mine ? (P.msg || '') : '') + '</p></section>';
   }
   function paintPlayer() { if (S.route === 'earn') paintEarn(); else if (S.route === 'song') paint(); }
   function tickEarn() {

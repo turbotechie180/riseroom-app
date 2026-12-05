@@ -98,7 +98,7 @@
     var roots = (cs || []).filter(function (c) { return !c.parent_id; });
     var replies = function (id) { return (cs || []).filter(function (c) { return c.parent_id === id; }); };
     return A.head('Release', true) +
-      PL.block(s) + linkRow(s) + actRow(s) +
+      '<div class="rel">' + PL.block(s) + linkRow(s) + actRow(s) + '</div>' +
       '<section class="card" id="comments"><h2>Comments' + (cs ? ' · ' + cs.length : '') + '</h2>' +
         (cs == null ? A.skel(2) : roots.length ? roots.map(function (c) { return comment(c, replies(c.id)); }).join('') : '<p class="muted" style="margin:0">No comments yet. Be the first.</p>') +
       '<form id="cForm" class="replybar">' + (D.replyTo ? '<span class="replying">Replying to ' + esc(D.replyTo.name) + ' <button type="button" id="cCancel" aria-label="Cancel reply">×</button></span>' : '') +
@@ -149,18 +149,18 @@
   function linkRow(s) {
     var L = linksFor(s), keys = ['spotify', 'audiomack', 'youtube'].filter(function (k) { return L[k]; });
     if (!keys.length) return '';
-    return '<section class="card listenon"><p class="muted small" style="margin:0;text-align:center">Listen to the full song on</p><div class="lnks">' + keys.map(function (k) {
+    return '<div class="lnks" aria-label="Listen to the full song">' + keys.map(function (k) {
       return '<a class="lnk press" href="' + esc(L[k]) + '" target="_blank" rel="noopener" style="--b:' + BRAND[k][1] + '"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + BRAND[k][2] + '</svg>' + BRAND[k][0] + '</a>';
-    }).join('') + '</div></section>';
+    }).join('') + '</div>';
   }
-  window.rrOpenSong = function (id, replace) { D.song = String(id); D.replyTo = null; if (replace && S().route === 'song') { A.paint(); window.scrollTo(0, 0); } else A.go('song'); };
+  window.rrOpenSong = function (id, replace) { D.song = String(id); window.rrArtFirst = String(id); PL.loadArts([id]); D.replyTo = null; if (replace && S().route === 'song') { A.paint(); window.scrollTo(0, 0); } else A.go('song'); };
 
   function actRow(s) {
     var id = s.song_id, l = D.likes[id];
     if (!l) likeStats(id).then(function () { if (S().route === 'song') A.paint(); });
     var c = D.comments[id];
-    return '<div class="sact"><button class="press' + (l && l.liked ? ' on' : '') + '" data-like="' + esc(id) + '">' + (l && l.liked ? IC.heartOn : IC.heart) + '<span>' + (l ? l.total + (l.total === 1 ? ' like' : ' likes') : 'Like') + '</span></button>' +
-      '<button class="press" data-focus-comment>' + IC.chat + '<span>' + (c ? c.length + ' comments' : 'Comment') + '</span></button>' +
+    return '<div class="sact"><button class="press' + (l && l.liked ? ' on' : '') + '" data-like="' + esc(id) + '">' + (l && l.liked ? IC.heartOn : IC.heart) + '<span>' + (l ? (l.total ? Number(l.total).toLocaleString('en-NG') : 'Like') : 'Like') + '</span></button>' +
+      '<button class="press" data-focus-comment>' + IC.chat + '<span>' + (c && c.length ? c.length.toLocaleString('en-NG') : 'Comment') + '</span></button>' +
       '<button class="press" data-sshare="' + esc(id) + '">' + IC.share + '<span>Share</span></button></div>';
   }
   function comment(c, reps) {
