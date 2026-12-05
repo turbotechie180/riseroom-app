@@ -680,7 +680,7 @@
         TX['w' + i] = { r: isW ? Object.assign({}, r, { fee_kobo: 5000, net_kobo: Math.max(Math.abs(Number(r.amount_kobo)) - 5000, 0) }) : r, title: label.replace(/&amp;/g, '&').replace(/&#39;/g, "'"), status: sub, neg: neg, amount: Math.abs(Number(r.amount_kobo)) };
         return '<button class="li press tap" data-tx="w' + i + '"><span class="lii ' + (neg ? 'out' : 'in') + '">' + (neg ? (r.status === 'pending' ? IC.clock : IC.down) : IC.up) + '</span><div class="grow"><b class="ellip">' + label + '</b><span class="muted small">' + esc(when(r.created_at)) + (sub ? ' · ' + esc(sub) : '') + '</span></div><b class="' + (off ? 'offamt' : neg ? '' : 'ok') + '">' + (off ? naira(Math.abs(Number(r.amount_kobo))) : neg ? '−' + naira(Math.abs(Number(r.amount_kobo))) : '+' + naira(r.amount_kobo)) + '</b></button>';
       }).join('') : '<p class="empty">' + (walletTab === 'activity' ? 'No earnings yet. Listen &amp; Earn to get started.' : 'No withdrawals yet.') + '</p>') + '</section>' +
-      '<p class="turbo">' + IC.shield + '<span>Your wallet and withdrawals are protected by <b>TURBO Pay</b>, our secure and fast payment system.</span></p>';
+      '<p class="turbo">' + IC.shield + '<span>Your wallet and withdrawals are protected by <b>TURBO Pay</b>. All payments are processed securely by Flutterwave.</span></p>';
   }
   function skel(n) { var s = ''; for (var i = 0; i < n; i++) s += '<div class="li"><span class="skel" style="width:40px;height:40px;border-radius:50%"></span><div class="grow"><span class="skel" style="width:60%"></span><span class="skel" style="width:35%;margin-top:6px"></span></div></div>'; return s; }
 
@@ -856,7 +856,9 @@
       '<p class="menuhead">Account</p><section class="menu">' + m(IC.user, 'Profile', 'data-go="profile"') + m(IC.help, 'Support', 'data-go="support"') +
         '<button data-go="summary"><span class="mi">' + IC.chart + '</span><span class="grow"><b>My summary</b><span class="muted small">Songs you earned from, your songs\' listens</span></span>' + IC.chev + '</button>' +
         '<button data-go="rules"><span class="mi">' + IC.doc + '</span><span class="grow"><b>Artist rules</b></span>' + IC.chev + '</button>' +
+        '<a href="https://wa.me/2347010321548" target="_blank" rel="noopener"><span class="mi" style="color:#25d366"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.3 2.2 2.2 0 0 0 .2-1.3c-.1-.1-.3-.2-.5-.3z"/></svg></span><span class="grow"><b>WhatsApp us</b><span class="muted small">+234 701 032 1548 · help and support</span></span>' + IC.chev + '</a>' +
         '<a href="' + TG_URL + '" target="_blank" rel="noopener"><span class="mi" style="color:#2aabee">' + TG_IC + '</span><span class="grow"><b>Join our Telegram channel</b><span class="muted small">t.me/riseroom · news and alerts</span></span>' + IC.chev + '</a>' +
+        '<a href="https://turbocore.com.ng/" target="_blank" rel="noopener"><span class="mi">' + TMARK + '</span><span class="grow"><b>Made by TURBO</b><span class="muted small">TURBO OS, TURBO Pay, TURBO AI and the TURBO Store</span></span>' + IC.chev + '</a>' +
         '<a href="https://www.instagram.com/officialriseroom/" target="_blank" rel="noopener"><span class="mi">' + IC.insta + '</span><span class="grow"><b>Follow us on Instagram</b><span class="muted small">@officialriseroom</span></span>' + IC.chev + '</a>' +
         '<a href="#" onclick="window.rrPinSheet&&window.rrPinSheet();return false"><span class="mi">' + IC.lock + '</span><span class="grow"><b>TURBO Pay PIN</b><span class="muted small">Your 4-digit withdrawal PIN</span></span>' + IC.chev + '</a>' +
         '<a href="/privacy"><span class="mi">' + IC.lock + '</span><span class="grow"><b>Privacy</b></span>' + IC.chev + '</a>' +
@@ -1577,7 +1579,7 @@
   var PACKS = { turbo_500: 500, turbo_1000: 1000, turbo_2000: 2000, turbo_5000: 5000 };
   var billBusy = false, billProducts = null;
   function addMoneySheet() {
-    var badge = '<div class="row" style="padding:12px 14px;border-radius:14px;background:rgba(226,192,107,.1);border:1px solid rgba(226,192,107,.35)">' + IC.shield + '<span class="small"><b style="color:var(--gold2)">TURBO Pay</b> · our secure and fast payment system</span></div>';
+    var badge = '<div class="row" style="padding:12px 14px;border-radius:14px;background:rgba(226,192,107,.1);border:1px solid rgba(226,192,107,.35)">' + IC.shield + '<span class="small"><b style="color:var(--gold2)">TURBO Pay</b> · processed securely by Flutterwave</span></div>';
     if (!BILL) { return webAddMoney(badge); }
     openSheet('<h2>Add money to TURBO Pay</h2>' + badge + '<div id="packs"><p class="empty">Loading prices…</p></div><p class="msg info" id="pMsg" hidden></p>' +
       '<p class="muted small" style="margin:0">Added money pays for super likes, promotions, gift cards and services. It can\'t be withdrawn or used for airtime.</p><button class="btn ghost" data-close>Close</button>');
@@ -1585,7 +1587,7 @@
   }
   // Website: add money with TURBO Pay (bank transfer or card), the same flow as before.
   function webAddMoney(badge, preset, isDebt) {
-    if (!badge) badge = '<div class="row" style="padding:12px 14px;border-radius:14px;background:rgba(226,192,107,.1);border:1px solid rgba(226,192,107,.35)">' + IC.shield + '<span class="small"><b style="color:var(--gold2)">TURBO Pay</b> · our secure and fast payment system</span></div>';
+    if (!badge) badge = '<div class="row" style="padding:12px 14px;border-radius:14px;background:rgba(226,192,107,.1);border:1px solid rgba(226,192,107,.35)">' + IC.shield + '<span class="small"><b style="color:var(--gold2)">TURBO Pay</b> · processed securely by Flutterwave</span></div>';
     var amt = preset ? Math.ceil(preset) : 1000, MIN = Number(S.bal && S.bal.deposit_min_kobo || 50000) / 100, MAX = Number(S.bal && S.bal.deposit_max_kobo || 10000000) / 100;
     var quick = [500, 1000, 2000, 5000].filter(function (v) { return v >= MIN && v <= MAX; });
     if (preset && quick.indexOf(amt) < 0) quick.unshift(amt);
