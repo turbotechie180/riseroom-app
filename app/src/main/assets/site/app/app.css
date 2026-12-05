@@ -773,3 +773,9 @@ html.sheet-open, html.sheet-open body { overflow:hidden; overscroll-behavior:non
 .tgcard .grow span { font-size:12.5px; line-height:1.35; color:#9fb1cc; }
 .tgbtn { flex:0 0 auto; padding:8px 14px; border-radius:999px; background:rgba(42,171,238,.16); color:#5cc6f5; font-weight:800; font-size:13.5px; text-decoration:none; }
 .tgx { position:absolute; top:4px; right:6px; width:28px; height:28px; border:0; background:none; color:#7f93b3; font-size:18px; line-height:1; cursor:pointer; }
+/* Balance: naira sign smaller than the number, kobo smallest */
+.amt { display:flex; align-items:baseline; gap:2px; }
+.amt span { font-size:inherit; color:inherit; }
+.amt .cur { font-size:.62em; font-weight:700; color:#c9d6ee; margin-right:2px; transform:translateY(-.08em); }
+.amt .w { font-size:1em; color:#fff; }
+.amt .ko { font-size:.5em; font-weight:700; color:#9fb1cc; }

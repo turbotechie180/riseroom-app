@@ -26,7 +26,7 @@
   function amtHtml(k) {
     if (k == null) return '<p class="amt"><span class="skel" style="width:170px;height:36px"></span></p>';
     var v = Math.abs(Number(k) || 0) / 100, w = Math.floor(v), ko = Math.round((v - w) * 100);
-    return '<p class="amt" data-k="' + Number(k) + '">' + (Number(k) < 0 ? '−' : '') + '₦<span class="w">' + w.toLocaleString('en-NG') + '</span><span>.' + (ko < 10 ? '0' : '') + ko + '</span></p>';
+    return '<p class="amt" data-k="' + Number(k) + '">' + '<span class="cur">' + (Number(k) < 0 ? '−' : '') + '₦</span><span class="w">' + w.toLocaleString('en-NG') + '</span><span class="ko">.' + (ko < 10 ? '0' : '') + ko + '</span></p>';
   }
   function safeMsg(m) {
     var t = String((m && m.message) || m || '');
@@ -607,7 +607,6 @@
     var latest = (S.subs || [])[0], mb = 0;
     try { mb = NATIVE && NATIVE.savedMB ? Number(NATIVE.savedMB()) || 0 : 0; } catch (_) {}
     return head() + debtCard() +
-      (IS_APP ? '<div class="chip ok">' + IC.signal + '<span>Data saver on' + (mb >= 0.1 ? ' · ' + mb.toLocaleString('en-NG') + ' MB saved this week' : '') + '</span></div>' : '') +
       '<section class="hero"><div class="between"><p class="lbl">Wallet balance</p>' + wdBadge() + '</div>' + amtHtml(balance()) + owedHtml() +
       '<div class="two"><button class="btn gold press" data-a="withdraw">Withdraw</button><button class="btn dark press" data-a="add">Add money</button></div></section>' +
       (IS_APP ? (VIEWS.streakCard ? VIEWS.streakCard() : '') : appCard()) + tgCard() +
