@@ -43,9 +43,9 @@ Deno.serve(async (req) => {
   const { data: st } = await db.from("dee_spend_settings").select("topup_auto, topup_auto_daily_cap_kobo").eq("id", true).maybeSingle();
   if (!st?.topup_auto) return json({ ok: true, skipped: "automatic top-ups are off" });
 
-  const dayStart = new Date(new Date().toLocaleString("en-US", { timeZone: "Africa/Lagos" }));
-  dayStart.setHours(0, 0, 0, 0);
-  const lagosMidnightUtc = new Date(Date.now() - (new Date(new Date().toLocaleString("en-US", { timeZone: "Africa/Lagos" })).getTime() - dayStart.getTime()));
+  // Lagos is UTC+1 all year: today's Lagos midnight, in UTC
+  const lagosNow = new Date(Date.now() + 3600e3);
+  const lagosMidnightUtc = new Date(Date.UTC(lagosNow.getUTCFullYear(), lagosNow.getUTCMonth(), lagosNow.getUTCDate()) - 3600e3);
   const { data: sentToday } = await db.from("dee_topups").select("amount_kobo").eq("status", "sent").like("provider_ref", "AUTO-%").gte("updated_at", lagosMidnightUtc.toISOString());
   let spent = (sentToday || []).reduce((a: number, r: any) => a + Number(r.amount_kobo || 0), 0);
   const cap = Number(st.topup_auto_daily_cap_kobo || 2000000);
