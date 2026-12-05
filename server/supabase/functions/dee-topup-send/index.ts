@@ -33,8 +33,10 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "POST only" }, 405);
   const secret = Deno.env.get("TOPUP_WORKER_SECRET") || "";
   if (!secret || req.headers.get("x-topup-worker-secret") !== secret) return json({ error: "Not allowed" }, 401);
-  const key = Deno.env.get("FLW_SECRET_KEY") || "";
-  if (!key) return json({ error: "FLW_SECRET_KEY is not set" }, 500);
+  // Uses the Flutterwave secret you already have, whatever it was named
+  const key = ["FLW_SECRET_KEY", "FLUTTERWAVE_SECRET_KEY", "FLW_SECRET", "FLUTTERWAVE_SECRET", "FLW_SECKEY", "TURBO_PAY_FLW_SECRET_KEY"]
+    .map((n) => Deno.env.get(n) || "").find((v) => v.startsWith("FLWSECK")) || "";
+  if (!key) return json({ error: "No Flutterwave secret key found in Edge Function secrets" }, 500);
 
   const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
   const body = await req.json().catch(() => ({}));
