@@ -87,6 +87,7 @@
       D.comments[id] = f.error ? [] : (f.data || []);
       D.rich = false;
     } else { D.comments[id] = r.data || []; D.rich = true; }
+    try { var au = await SB.rpc('dee_comment_authors', { p_song: String(id) }); if (!au.error && au.data) { D.authors = D.authors || {}; D.authors[id] = au.data; } } catch (_) {}
     if (S().route === 'song' && D.song === id) A.paint(true);
   }
   A.view('song', function () {
@@ -165,7 +166,8 @@
   // Profile of anyone who comments: name, followers, Follow, and their songs
   function openProfile(id) {
     A.openSheet('<div class="pf"><div class="skel" style="height:90px;border-radius:20px"></div><div class="skel" style="height:60px;border-radius:16px"></div></div>');
-    A.soft(SB.rpc('dee_artist_public_profile', { p_artist_id: id })).then(function (pr) {
+    Promise.all([A.soft(SB.rpc('dee_artist_public_profile', { p_artist_id: id })), A.soft(SB.rpc('dee_member_listened', { p_artist_id: id }))]).then(function (rr) {
+      var pr = rr[0], heard = Array.isArray(rr[1]) ? rr[1] : [];
       var a = (pr && pr.artist) || {}, songs = (pr && pr.songs) || [];
       if (!pr || !a) { A.openSheet('<p class="empty">This profile isn\'t available.</p><button class="btn ghost" data-close>Close</button>'); return; }
       var name = a.name || 'Riseroom member', n = Number(a.followers || 0);
@@ -180,6 +182,10 @@
           var inEarn = all.some(function (y) { return String(y.song_id) === String(x.song_id); });
           return '<button class="cardrow press pfsong"' + (inEarn ? ' data-song="' + esc(x.song_id) + '"' : ' disabled') + '><span class="art" style="' + (PL.art(x.song_id) ? 'background-image:url(\'' + esc(PL.art(x.song_id)) + '\')' : 'background:' + A.artFor(x.song_id)) + '"></span><span class="grow"><b class="ellip">' + esc(x.song_title || 'Untitled') + '</b><span class="muted small">' + esc(x.genre || '') + '</span></span>' + (inEarn ? A.IC.chev : '') + '</button>';
         }).join('') : '<p class="muted" style="margin:0">No approved songs yet.</p>') +
+        (heard.length ? '<h3 style="margin:6px 0 0">Recently listened to</h3>' + heard.map(function (x) {
+          var inEarn = all.some(function (y) { return String(y.song_id) === String(x.song_id); });
+          return '<button class="cardrow press pfsong"' + (inEarn ? ' data-song="' + esc(x.song_id) + '"' : ' disabled') + '><span class="art" style="' + (PL.art(x.song_id) ? 'background-image:url(\'' + esc(PL.art(x.song_id)) + '\')' : 'background:' + A.artFor(x.song_id)) + '"></span><span class="grow"><b class="ellip">' + esc(x.song_title || 'Song') + '</b><span class="muted small ellip">' + esc(x.artist_name || '') + '</span></span>' + (inEarn ? IC.chev : '') + '</button>';
+        }).join('') : '') +
         '<button class="btn ghost" data-close>Close</button></div>');
       var f = $('pfFollow'); if (f) f.onclick = async function () {
         f.disabled = true;
@@ -218,7 +224,7 @@
   }
   function comment(c, reps) {
     var one = function (x, isReply) {
-      var who = x.author_artist_id || x.artist_id || x.author_id || x.auth_user_id || x.user_id || '';
+      var who = x.author_artist_id || x.artist_id || x.author_id || x.auth_user_id || x.user_id || ((D.authors || {})[D.song] || {})[x.id] || '';
       var tapA = who ? '<button class="cwho" data-profile="' + esc(who) + '" aria-label="Open ' + esc(x.display_name || 'listener') + '\'s profile">' : '<span>';
       var tapZ = who ? '</button>' : '</span>';
       return '<div class="cmt' + (isReply ? ' reply' : '') + '">' + tapA + '<span class="av" style="width:34px;height:34px;font-size:13px">' + (x.avatar_url && /^https:\/\//.test(x.avatar_url) ? '<img alt="" src="' + esc(x.avatar_url) + '">' : esc(A.initials(x.display_name))) + '</span>' +
