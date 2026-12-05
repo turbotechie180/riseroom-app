@@ -2,8 +2,8 @@
 import os, html
 
 OUT = '/home/claude/turbo-site'
-WA = 'https://wa.me/2347010321548'
-WA_NUM = '+234 701 032 1548'
+WA = 'https://wa.me/2347240517341'
+WA_NUM = '+234 724 051 7341'
 X_URL = 'https://x.com/turbocore00'
 IG_URL = 'https://www.instagram.com/turbocore.ng/'
 TG_URL = 'https://t.me/riseroom'
@@ -153,11 +153,12 @@ def contact_block():
       <p class="intro">Partnerships, investment, press or a product idea. Send us a message and the TURBO team will get back to you.</p>
     </div>
     <div class="cactions">
-      <div class="socials"><a href="%s" target="_blank" rel="noopener">X @turbocore00</a><a href="%s" target="_blank" rel="noopener">Instagram @turbocore.ng</a><a href="%s" target="_blank" rel="noopener">Telegram</a></div>
+      <a class="wabig" href="%s?text=%s" target="_blank" rel="noopener">%s<span><b>Chat on WhatsApp</b><small>%s</small></span></a>
+      <div class="socials" style="margin-top:14px"><a href="%s" target="_blank" rel="noopener">X @turbocore00</a><a href="%s" target="_blank" rel="noopener">Instagram @turbocore.ng</a><a href="%s" target="_blank" rel="noopener">Telegram</a></div>
     </div>
   </div>
 </div></section>
-''' % (X_URL, IG_URL, TG_URL)
+''' % (WA, html.escape('Hello TURBO, I would like to talk about'), WA_IC, WA_NUM, X_URL, IG_URL, TG_URL)
 
 def footer():
     return '''</main>
@@ -168,13 +169,13 @@ def footer():
       <p class="fw">%sAll payments are processed securely by Flutterwave.</p></div>
     <div><h4>Companies</h4><a href="riseroom.html">Riseroom</a><a href="dee-records.html">DEE RECORDS</a><a href="https://riseroom.com.ng" rel="noopener">riseroom.com.ng</a><a href="https://deerecords.com.ng" rel="noopener">deerecords.com.ng</a></div>
     <div><h4>Products</h4><a href="turbo-pay.html">TURBO Pay</a><a href="turbo-os.html">TURBO OS</a><a href="turbo-ai.html">TURBO AI</a><a href="turbo-store.html">TURBO Store</a></div>
-    <div><h4>Contact</h4><a href="%s" target="_blank" rel="noopener">X @turbocore00</a><a href="%s" target="_blank" rel="noopener">Instagram @turbocore.ng</a></div>
+    <div><h4>Contact</h4><a class="fwa" href="%s" target="_blank" rel="noopener"><b>WhatsApp %s</b></a><a href="%s" target="_blank" rel="noopener">X @turbocore00</a><a href="%s" target="_blank" rel="noopener">Instagram @turbocore.ng</a></div>
   </div>
   <p class="copy">© 2026 TURBO TECHNOLOGIES. All rights reserved.</p>
 </div></footer>
 </body>
 </html>
-''' % (mark('ft', 34), SHIELD, X_URL, IG_URL)
+''' % (mark('ft', 34), SHIELD, WA, WA_NUM, X_URL, IG_URL)
 
 def page(fn, title, desc, path, body, active=''):
     open(os.path.join(OUT, fn), 'w', encoding='utf8').write(head(title, desc, path) + header(active) + body + footer())
