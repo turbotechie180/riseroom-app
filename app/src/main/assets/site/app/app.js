@@ -57,6 +57,7 @@
     music: I('<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>'),
     search: I('<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>'),
     edit: I('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>'),
+    alert: I('<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/>'),
     gift: I('<rect x="3" y="8" width="18" height="13" rx="2"/><path d="M3 12h18M12 8v13M12 8c-1.5-3-5-3.5-5-1s3 1 5 1c2 0 5 1.5 5-1s-3.5-2-5 1"/>'),
     phone: I('<rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/>'),
     heart: I('<path d="M12 21s-7-4.4-9.3-9A5.2 5.2 0 0 1 12 6.3 5.2 5.2 0 0 1 21.3 12c-2.3 4.6-9.3 9-9.3 9z"/>'),
@@ -330,6 +331,14 @@
     if ((S.earn && S.earn.withdrawals_on === false)) return '<span class="badge warn">Withdrawals paused</span>';
     return wdToday() ? '<span class="badge ok">Withdrawals open today</span>' : '<span class="badge">Next withdrawal: ' + esc(b.withdraw_next || b.withdraw_days) + '</span>';
   }
+  // Negative balance: unpaid song fees (₦50 every 2 days). Clear it with TURBO Pay.
+  function debtKobo() { var o = Number(S.bal && S.bal.owed_kobo || 0), b = balance(); return Math.max(o, b != null && b < 0 ? -b : 0); }
+  function debtCard() {
+    var d = debtKobo(); if (!(d > 0)) return '';
+    return '<section class="debt"><div class="row" style="gap:12px;align-items:flex-start">' + IC.alert + '<div class="grow"><b>Your balance is −' + naira(d) + '</b>' +
+      '<p>Song fees (₦50 every 2 days) weren\'t covered. Pay with TURBO Pay to clear it and keep your songs in Listen &amp; Earn. Your next earnings will also pay it first.</p></div></div>' +
+      '<button class="btn gold press" data-a="paydebt">Pay ' + naira(Math.max(d, 50000)) + ' with TURBO Pay</button></section>';
+  }
   function owedHtml() { var o = Number(S.bal && S.bal.owed_kobo || 0); return o > 0 ? '<p class="owed">You owe ' + naira(o) + ' in song fees. Your next money pays this first.</p>' : ''; }
   function statusOf(s) {
     var st = String(s || '').toLowerCase();
@@ -478,6 +487,7 @@
     var a = t.dataset.a;
     if (a === 'withdraw') return withdrawSheet();
     if (a === 'add') return addMoneySheet();
+    if (a === 'paydebt') return webAddMoney(null, Math.max(Math.ceil(debtKobo() / 100), Number(S.bal && S.bal.deposit_min_kobo || 50000) / 100), true);
     if (a === 'bank') return bankSheet(false);
     if (a === 'signout') return signOut();
     if (a === 'play') return togglePlay();
@@ -492,7 +502,7 @@
     var open = tasks.filter(function (t) { return t.my_status !== 'approved'; }).slice(0, 2);
     var latest = (S.subs || [])[0], mb = 0;
     try { mb = NATIVE && NATIVE.savedMB ? Number(NATIVE.savedMB()) || 0 : 0; } catch (_) {}
-    return head() +
+    return head() + debtCard() +
       (IS_APP ? '<div class="chip ok">' + IC.signal + '<span>Data saver on' + (mb >= 0.1 ? ' · ' + mb.toLocaleString('en-NG') + ' MB saved this week' : '') + '</span></div>' : '') +
       '<section class="hero"><div class="between"><p class="lbl">Wallet balance</p>' + wdBadge() + '</div>' + amtHtml(balance()) + owedHtml() +
       '<div class="two"><button class="btn gold press" data-a="withdraw">Withdraw</button><button class="btn dark press" data-a="add">Add money</button></div></section>' +
@@ -527,7 +537,7 @@
   function vWallet() {
     var b = S.bal, e = S.earn, acc = S.acc;
     var list = walletTab === 'activity' ? (e && e.recent) || [] : (e && e.withdrawals) || [];
-    return head('Wallet') +
+    return head('Wallet') + debtCard() +
       '<section class="hero"><div class="between"><p class="lbl">Total balance</p><span class="badge" style="color:var(--gold2)">TURBO Pay</span></div>' + amtHtml(balance()) + owedHtml() +
       (b && b.earn_kobo != null ? '<div class="split"><div><span>Earnings</span><b>' + naira(b.earn_kobo) + '</b><small class="ok">You can withdraw this</small></div><div><span>Added money</span><b>' + naira(b.added_kobo) + '</b><small>For gifts, promotions and services</small></div></div>' : '') +
       '<div class="two"><button class="btn gold press" data-a="withdraw">Withdraw</button><button class="btn dark press" data-a="add">Add money</button></div>' +
@@ -1210,10 +1220,12 @@
     try { BILL.products(); } catch (_) { packMsg('Google Play isn\'t available right now.'); }
   }
   // Website: add money with TURBO Pay (bank transfer or card), the same flow as before.
-  function webAddMoney(badge) {
-    var amt = 1000, MIN = Number(S.bal && S.bal.deposit_min_kobo || 50000) / 100, MAX = Number(S.bal && S.bal.deposit_max_kobo || 10000000) / 100;
+  function webAddMoney(badge, preset, isDebt) {
+    if (!badge) badge = '<div class="row" style="padding:12px 14px;border-radius:14px;background:rgba(226,192,107,.1);border:1px solid rgba(226,192,107,.35)">' + IC.shield + '<span class="small"><b style="color:var(--gold2)">TURBO Pay</b> · our secure and fast payment system</span></div>';
+    var amt = preset ? Math.ceil(preset) : 1000, MIN = Number(S.bal && S.bal.deposit_min_kobo || 50000) / 100, MAX = Number(S.bal && S.bal.deposit_max_kobo || 10000000) / 100;
     var quick = [500, 1000, 2000, 5000].filter(function (v) { return v >= MIN && v <= MAX; });
-    openSheet('<h2>Add money</h2>' + badge + '<div class="pills" style="flex-wrap:wrap">' + quick.map(function (v) { return '<button type="button" class="pill" data-amt="' + v + '" aria-pressed="' + (v === amt) + '">₦' + v.toLocaleString('en-NG') + '</button>'; }).join('') + '</div>' +
+    if (preset && quick.indexOf(amt) < 0) quick.unshift(amt);
+    openSheet('<h2>' + (isDebt ? 'Clear your balance' : 'Add money') + '</h2>' + (isDebt ? '<p class="msg info" style="margin:0">You owe ' + naira(debtKobo()) + ' in song fees. This payment clears it first; anything extra stays in your wallet.</p>' : '') + badge + '<div class="pills" style="flex-wrap:wrap">' + quick.map(function (v) { return '<button type="button" class="pill" data-amt="' + v + '" aria-pressed="' + (v === amt) + '">₦' + v.toLocaleString('en-NG') + '</button>'; }).join('') + '</div>' +
       '<input class="amtinput" id="wa" type="number" inputmode="numeric" min="' + MIN + '" max="' + MAX + '" value="' + amt + '" aria-label="Amount in naira">' +
       '<div><div class="kv"><span class="muted">Added to your wallet</span><b id="waW">₦' + amt.toLocaleString('en-NG') + '</b></div><div class="kv"><span class="muted">Checkout fee</span><b>₦50</b></div><div class="kv big"><span>You pay</span><span id="waT" style="color:var(--gold)">₦' + (amt + 50).toLocaleString('en-NG') + '</span></div></div>' +
       '<p class="msg bad" id="waMsg" hidden></p><button class="btn gold press" id="waGo">Pay with TURBO Pay</button>' +

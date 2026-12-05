@@ -476,3 +476,8 @@ body.typing .screen { padding-bottom:16px !important; }
 /* TURBO Pay close button: icon centred */
 .tp-x { display:inline-flex !important; align-items:center !important; justify-content:center !important; text-align:center !important; padding:0 !important; flex:none !important; }
 .tp-x svg { margin:0 !important; display:block; }
+/* Negative balance notice */
+.debt { border:1px solid rgba(255,107,107,.4); background:linear-gradient(180deg,rgba(255,107,107,.12),rgba(255,107,107,.04)); border-radius:20px; padding:16px; display:flex; flex-direction:column; gap:12px; }
+.debt svg { color:#ff8a8a; flex-shrink:0; width:24px; height:24px; }
+.debt b { color:#ffb3b3; font-size:16px; }
+.debt p { margin:4px 0 0; color:#e8cfd2; font-size:14px; line-height:1.5; }
