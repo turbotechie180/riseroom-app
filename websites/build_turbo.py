@@ -4,7 +4,7 @@ import os, html
 OUT = '/home/claude/turbo-site'
 WA = 'https://wa.me/2347010321548'
 WA_NUM = '+234 701 032 1548'
-X_URL = 'https://x.com/turbocoree'
+X_URL = 'https://x.com/turbocore00'
 IG_URL = 'https://www.instagram.com/turbocore.ng/'
 TG_URL = 'https://t.me/riseroom'
 
@@ -119,7 +119,7 @@ def head(title, desc, path, og_title=None):
 <meta property="og:url" content="%s">
 <meta property="og:image" content="https://turbocore.com.ng/assets/og.jpg">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:site" content="@turbocoree">
+<meta name="twitter:site" content="@turbocore00">
 <link rel="icon" href="assets/favicon-32.png" sizes="32x32">
 <link rel="icon" href="assets/turbo-mark.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
@@ -154,7 +154,7 @@ def contact_block():
     </div>
     <div class="cactions">
       <a class="wabig" href="%s?text=%s" target="_blank" rel="noopener">%s<span><b>Chat on WhatsApp</b><small>%s</small></span></a>
-      <div class="socials"><a href="%s" target="_blank" rel="noopener">X @turbocoree</a><a href="%s" target="_blank" rel="noopener">Instagram @turbocore.ng</a><a href="%s" target="_blank" rel="noopener">Telegram</a></div>
+      <div class="socials"><a href="%s" target="_blank" rel="noopener">X @turbocore00</a><a href="%s" target="_blank" rel="noopener">Instagram @turbocore.ng</a><a href="%s" target="_blank" rel="noopener">Telegram</a></div>
     </div>
   </div>
 </div></section>
@@ -169,7 +169,7 @@ def footer():
       <p class="fw">%sAll payments are processed securely by Flutterwave.</p></div>
     <div><h4>Companies</h4><a href="riseroom.html">Riseroom</a><a href="dee-records.html">DEE RECORDS</a><a href="https://riseroom.com.ng" rel="noopener">riseroom.com.ng</a><a href="https://deerecords.com.ng" rel="noopener">deerecords.com.ng</a></div>
     <div><h4>Products</h4><a href="turbo-pay.html">TURBO Pay</a><a href="turbo-os.html">TURBO OS</a><a href="turbo-ai.html">TURBO AI</a><a href="turbo-store.html">TURBO Store</a></div>
-    <div><h4>Contact</h4><a class="fwa" href="%s" target="_blank" rel="noopener"><b>WhatsApp %s</b></a><a href="%s" target="_blank" rel="noopener">X @turbocoree</a><a href="%s" target="_blank" rel="noopener">Instagram @turbocore.ng</a></div>
+    <div><h4>Contact</h4><a class="fwa" href="%s" target="_blank" rel="noopener"><b>WhatsApp %s</b></a><a href="%s" target="_blank" rel="noopener">X @turbocore00</a><a href="%s" target="_blank" rel="noopener">Instagram @turbocore.ng</a></div>
   </div>
   <p class="copy">© 2026 TURBO TECHNOLOGIES. All rights reserved.</p>
 </div></footer>
