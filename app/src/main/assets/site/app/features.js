@@ -749,9 +749,116 @@
   function lagos() { try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Lagos' }).format(new Date()); } catch (_) { return new Date().toISOString().slice(0, 10); } }
   function streak() { try { var s = JSON.parse(localStorage.getItem('rr-streak') || 'null') || { n: 0, last: '' }; var y = new Date(Date.now() - 864e5); var yd = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Lagos' }).format(y); if (s.last !== lagos() && s.last !== yd) s.n = 0; return s; } catch (_) { return { n: 0, last: '' }; } }
   var FLAME = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22c4 0 7-3 7-7 0-3-2-5-3-7-1 2-2 3-4 3 1-3 0-6-3-9 0 4-4 6-4 11 0 5 3 9 7 9z"/></svg>';
+  // ================= Levels, weekly Top 10 and "My week" =================
+  var LV = { data: null, at: 0, busy: false };
+  var LVL = { newbie: { e: '🎧', c: '#9fb1cc' }, scout: { e: '🔎', c: '#59d1ff' }, tastemaker: { e: '🎯', c: '#e2c06b' }, legend: { e: '👑', c: '#f3dc9a' } };
+  A.lvBadge = function (key, small) { var L = LVL[key]; if (!L) return ''; var n = key.charAt(0).toUpperCase() + key.slice(1); return '<span class="lvb lv-' + key + (small ? ' sm' : '') + '" title="' + n + ' listener">' + L.e + ' ' + n + '</span>'; };
+  function loadLevel(force) {
+    if (LV.busy || (!force && LV.data && Date.now() - LV.at < 60000)) return;
+    LV.busy = true;
+    A.soft(SB.rpc('dee_my_level')).then(function (d) { LV.busy = false; LV.at = Date.now(); if (d) { LV.data = d; A.paint(true); } });
+  }
   A.view('streakCard', function () {
-    var s = streak(), today = s.last === lagos();
-    return '<button class="cardrow press streak" data-go="earn"><span class="qi gold" style="width:46px;height:46px;border-radius:14px">' + FLAME + '</span><span class="grow"><b>' + (s.n ? s.n + '-day listening streak' : 'Start a listening streak') + '</b><span class="muted small">' + (today ? 'You\'re on track today. Come back tomorrow.' : s.n ? 'Listen today to keep it going.' : 'Earn on one song a day to build it.') + '</span></span>' + IC.chev + '</button>';
+    loadLevel();
+    var d = LV.data;
+    if (!d) {
+      var s = streak(), today = s.last === lagos();
+      return '<button class="cardrow press streak" data-go="earn"><span class="qi gold" style="width:46px;height:46px;border-radius:14px">' + FLAME + '</span><span class="grow"><b>' + (s.n ? s.n + '-day listening streak' : 'Start a listening streak') + '</b><span class="muted small">' + (today ? 'You\'re on track today. Come back tomorrow.' : 'Earn on one song a day to build it.') + '</span></span>' + IC.chev + '</button>';
+    }
+    var L = d.level || {}, st = d.streak || {}, tot = Number(d.total || 0);
+    var pct = L.next_min ? Math.max(4, Math.min(100, Math.round((tot - L.min) / (L.next_min - L.min) * 100))) : 100;
+    var nextTxt = L.next_min ? (L.next_min - tot) + ' more songs to ' + esc(L.next_name) : 'Top level reached. You\'re a Riseroom Legend.';
+    return '<section class="card lvcard">' +
+      '<div class="lvtop"><span class="lvemo">' + ((LVL[L.key] || {}).e || '🎧') + '</span><span class="grow"><span class="muted small">Your listener level</span><b>' + esc(L.name || 'Newbie') + '</b></span>' +
+        '<span class="lvstreak">' + FLAME + '<b>' + Number(st.current || 0) + '</b><span>day streak</span></span></div>' +
+      '<div class="lvbar"><i style="width:' + pct + '%"></i></div>' +
+      '<p class="muted small" style="margin:0">' + tot + ' songs played · ' + nextTxt + '</p>' +
+      '<div class="lvstats"><div><b>' + Number(d.week || 0) + '</b><span>This week</span></div><div><b>' + (d.week_rank ? '#' + d.week_rank : '–') + '</b><span>Week rank</span></div><div><b>' + Number(st.best || 0) + '</b><span>Best streak</span></div></div>' +
+      '<div class="lvacts"><button class="btn gold press" data-a="myweek">Share my week</button><button class="btn dark press" data-go="chart">Weekly Top 10</button></div>' +
+    '</section>';
+  });
+
+  // Weekly Top 10
+  var CH = { data: null, at: 0 };
+  function loadChart(force) {
+    if (!force && CH.data && Date.now() - CH.at < 120000) return;
+    CH.at = Date.now();
+    A.soft(SB.rpc('dee_weekly_chart', { p_limit: 10 })).then(function (d) { CH.data = d || { songs: [] }; if (S().route === 'chart') A.paint(true); });
+  }
+  function move(r) {
+    if (!r.last_rank) return '<span class="mv new">New</span>';
+    var dlt = Number(r.last_rank) - Number(r.rank);
+    return dlt > 0 ? '<span class="mv up">▲ ' + dlt + '</span>' : dlt < 0 ? '<span class="mv down">▼ ' + (-dlt) + '</span>' : '<span class="mv same">–</span>';
+  }
+  A.view('chart', function () {
+    loadChart();
+    var songs = CH.data && CH.data.songs;
+    var ws = CH.data && CH.data.week_start ? new Date(CH.data.week_start + 'T00:00:00') : null;
+    var wsTxt = ws ? ws.toLocaleDateString('en-NG', { day: 'numeric', month: 'short' }) : '';
+    var body = !CH.data ? A.skel(5) : !songs.length ? '<div class="tempty"><b>The chart starts filling up as people listen</b><span>Play songs in Listen &amp; Earn to push your favourites up.</span><button class="btn gold press" data-go="earn" style="margin-top:8px">Go to Listen &amp; Earn</button></div>' :
+      '<section class="card chart">' + songs.map(function (r) {
+        var art = (window.RRApp && RRApp.artUrl) ? RRApp.artUrl(r.song_id) : '';
+        return '<button class="crow press" data-song="' + esc(r.song_id) + '"><span class="crank' + (r.rank <= 3 ? ' top' : '') + '">' + r.rank + '</span>' +
+          '<span class="cart" style="' + (art ? 'background-image:url(\'' + esc(art) + '\')' : '') + '">' + (art ? '' : esc(A.initials(r.title || '?'))) + '</span>' +
+          '<span class="grow"><b class="ellip">' + esc(r.title || 'Untitled') + '</b><span class="muted small ellip">' + esc(r.artist || '') + '</span></span>' +
+          '<span class="cnum"><b>' + Number(r.streams).toLocaleString('en-NG') + '</b>' + move(r) + '</span></button>';
+      }).join('') + '</section>';
+    return A.head('Weekly Top 10', true) +
+      '<p class="muted" style="margin:0 2px">The most played songs on Riseroom this week' + (wsTxt ? ', since Monday ' + esc(wsTxt) : '') + '. Every 60-second listen counts. A new chart starts every Monday.</p>' + body;
+  });
+
+  // "My week" share card (drawn on a canvas, 1080 x 1350)
+  function wrapText(ctx, text, max) { text = String(text || ''); if (ctx.measureText(text).width <= max) return text; while (text.length > 1 && ctx.measureText(text + '…').width > max) text = text.slice(0, -1); return text + '…'; }
+  function rr(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+  function drawWeek(d) {
+    var W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H;
+    var x = c.getContext('2d'), F = 'Figtree, Inter, system-ui, sans-serif', D2 = '"Bricolage Grotesque", Inter, system-ui, sans-serif';
+    var g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#0d2147'); g.addColorStop(1, '#071226'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+    var r1 = x.createRadialGradient(900, 80, 0, 900, 80, 700); r1.addColorStop(0, 'rgba(43,108,255,.35)'); r1.addColorStop(1, 'rgba(43,108,255,0)'); x.fillStyle = r1; x.fillRect(0, 0, W, H);
+    var r2 = x.createRadialGradient(100, 1250, 0, 100, 1250, 600); r2.addColorStop(0, 'rgba(226,192,107,.18)'); r2.addColorStop(1, 'rgba(226,192,107,0)'); x.fillStyle = r2; x.fillRect(0, 0, W, H);
+    var L = d.level || {}, st = d.streak || {}, emo = (LVL[L.key] || {}).e || '🎧';
+    x.fillStyle = '#e2c06b'; x.font = '700 34px ' + F; x.fillText('Riseroom', 80, 120);
+    x.fillStyle = '#a7b3c7'; x.font = '600 30px ' + F; x.fillText('My week on Riseroom', 80, 170);
+    x.fillStyle = '#ffffff'; x.font = '800 150px ' + D2; x.fillText(String(Number(d.week || 0)), 80, 360);
+    x.fillStyle = '#cfd8e6'; x.font = '600 40px ' + F; x.fillText(Number(d.week || 0) === 1 ? 'song played this week' : 'songs played this week', 80, 420);
+    rr(x, 80, 470, 440, 150, 30); x.fillStyle = 'rgba(140,185,255,.10)'; x.fill();
+    x.font = '60px ' + F; x.fillText(emo, 110, 568); x.fillStyle = '#a7b3c7'; x.font = '600 26px ' + F; x.fillText('Level', 200, 528); x.fillStyle = '#ffffff'; x.font = '800 48px ' + D2; x.fillText(L.name || 'Newbie', 200, 584);
+    rr(x, 560, 470, 440, 150, 30); x.fillStyle = 'rgba(140,185,255,.10)'; x.fill();
+    x.font = '60px ' + F; x.fillText('🔥', 590, 568); x.fillStyle = '#a7b3c7'; x.font = '600 26px ' + F; x.fillText('Streak', 680, 528); x.fillStyle = '#ffffff'; x.font = '800 48px ' + D2; x.fillText(Number(st.current || 0) + (Number(st.current) === 1 ? ' day' : ' days'), 680, 584);
+    x.fillStyle = '#ffffff'; x.font = '800 44px ' + D2; x.fillText('My top songs', 80, 720);
+    var top = d.top || [];
+    if (!top.length) { x.fillStyle = '#a7b3c7'; x.font = '500 32px ' + F; x.fillText('Play songs this week to fill this card.', 80, 790); }
+    top.forEach(function (t, i) {
+      var y = 760 + i * 130; rr(x, 80, y, 920, 110, 26); x.fillStyle = i === 0 ? 'rgba(226,192,107,.16)' : 'rgba(140,185,255,.08)'; x.fill();
+      x.fillStyle = i === 0 ? '#e2c06b' : '#59d1ff'; x.font = '800 44px ' + D2; x.fillText(String(i + 1), 115, y + 72);
+      x.fillStyle = '#ffffff'; x.font = '700 36px ' + F; x.fillText(wrapText(x, t.title || 'Untitled', 640), 180, y + 50);
+      x.fillStyle = '#a7b3c7'; x.font = '500 28px ' + F; x.fillText(wrapText(x, t.artist || '', 640), 180, y + 88);
+      x.fillStyle = '#cfd8e6'; x.font = '700 28px ' + F; var pl = Number(t.plays) + (Number(t.plays) === 1 ? ' play' : ' plays'); x.fillText(pl, 980 - x.measureText(pl).width, y + 70);
+    });
+    rr(x, 80, 1170, 920, 110, 55); x.fillStyle = '#e2c06b'; x.fill();
+    x.fillStyle = '#1a1405'; x.font = '800 38px ' + D2; var cta = 'Listen with me: riseroom.com.ng'; x.fillText(cta, (W - x.measureText(cta).width) / 2, 1238);
+    return c;
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-a="myweek"]'); if (!b) return;
+    e.preventDefault();
+    A.openSheet('<div class="skel" style="height:420px;border-radius:20px"></div>');
+    A.soft(SB.rpc('dee_my_week')).then(function (d) {
+      if (!d) { A.openSheet('<p class="msg bad">Couldn\'t load your week. Check your connection and try again.</p><button class="btn ghost" data-close>Close</button>'); return; }
+      var cv = drawWeek(d), url = cv.toDataURL('image/png');
+      A.openSheet('<h2>My week</h2><img class="wkimg" src="' + url + '" alt="Your Riseroom week">' +
+        '<button class="btn gold press" id="wkShare">Share</button><a class="btn dark press" id="wkSave" href="' + url + '" download="My Riseroom week.png">Save image</a>' +
+        '<p class="muted small" style="margin:0;text-align:center">Post it on your WhatsApp status or X. If the buttons don\'t work, press and hold the image to save it.</p><button class="btn ghost" data-close>Close</button>');
+      $('wkShare').onclick = function () {
+        cv.toBlob(function (blob) {
+          var file = blob && typeof File !== 'undefined' ? new File([blob], 'My Riseroom week.png', { type: 'image/png' }) : null;
+          var text = 'My week on Riseroom: ' + Number(d.week || 0) + ' songs, ' + ((d.level || {}).name || 'Newbie') + ' level. Listen with me: https://riseroom.com.ng';
+          if (file && navigator.canShare && navigator.canShare({ files: [file] })) navigator.share({ files: [file], text: text }).catch(function () {});
+          else if (navigator.share) navigator.share({ text: text, url: 'https://riseroom.com.ng' }).catch(function () {});
+          else { try { navigator.clipboard.writeText(text); A.toast('Text copied. Save the image and post it.'); } catch (_) {} }
+        }, 'image/png');
+      };
+    });
   });
   A.view('inviteCard', function () {
     var code = String((S().account || {}).referral_code || '').replace(/^DEE/i, 'RISE');

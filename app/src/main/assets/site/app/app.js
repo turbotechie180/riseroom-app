@@ -242,7 +242,7 @@
   }
   var tabUsed = false;
   // The address remembers the screen you're on (#earn, #song/<id>), so a reload brings you back to it.
-  var ROUTES = ['album','summary','home','wallet','earn','music','submit','tasks','alerts','ai','profile','more','discover','song','promote','passes','pitch','distribute','services','support','payments','gifts','bills','rules'];
+  var ROUTES = ['chart','album','summary','home','wallet','earn','music','submit','tasks','alerts','ai','profile','more','discover','song','promote','passes','pitch','distribute','services','support','payments','gifts','bills','rules'];
   function syncHash() {
     try {
       var r = S.route || 'home', h = r === 'home' ? '' : (r === 'song' && window.rrSongId && window.rrSongId() ? 'song/' + encodeURIComponent(window.rrSongId()) : r === 'album' && P.albumKey ? 'album/' + encodeURIComponent(P.albumKey) : r);
@@ -1858,7 +1858,7 @@
       else { try { navigator.clipboard.writeText(text + ' ' + url); toast('Link copied'); } catch (_) {} }
     };
   };
-  window.RRApp = { syncHash: syncHash, TX: TX, txSheet: txSheet, txAmount: txAmount,
+  window.RRApp = { artUrl: artUrl, syncHash: syncHash, TX: TX, txSheet: txSheet, txAmount: txAmount,
     SB: SB, S: S, IC: IC, LOGO: LOGO, TMARK: TMARK, NATIVE: NATIVE,
     $: $, esc: esc, naira: naira, amtHtml: amtHtml, safeMsg: safeMsg, when: when, initials: initials, artFor: artFor, short: short,
     toast: toast, openSheet: openSheet, closeSheet: closeSheet, go: go, paint: paint, head: head, skel: skel, step: step,

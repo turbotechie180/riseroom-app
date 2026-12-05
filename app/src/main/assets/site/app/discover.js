@@ -106,6 +106,12 @@
       D.rich = false;
     } else { D.comments[id] = r.data || []; D.rich = true; }
     try { var au = await SB.rpc('dee_comment_authors', { p_song: String(id) }); if (!au.error && au.data) { D.authors = D.authors || {}; D.authors[id] = au.data; } } catch (_) {}
+    // level badges for everyone in the thread
+    try {
+      var ids = {}; (D.comments[id] || []).forEach(function (c) { var w = c.author_artist_id || c.artist_id || c.author_id || c.auth_user_id || c.user_id || ((D.authors || {})[id] || {})[c.id]; if (w) ids[w] = 1; });
+      var list = Object.keys(ids);
+      if (list.length) { var lv = await SB.rpc('dee_member_levels', { p_ids: list }); if (!lv.error && lv.data) { D.levels = D.levels || {}; Object.assign(D.levels, lv.data); } }
+    } catch (_) {}
     if (S().route === 'song' && D.song === id) A.paint(true);
   }
   A.view('song', function () {
@@ -248,7 +254,7 @@
       var tapA = who ? '<button class="cwho" data-profile="' + esc(who) + '" aria-label="Open ' + esc(x.display_name || 'listener') + '\'s profile">' : '<span>';
       var tapZ = who ? '</button>' : '</span>';
       return '<div class="cmt' + (isReply ? ' reply' : '') + '">' + tapA + '<span class="av" style="width:34px;height:34px;font-size:13px">' + (x.avatar_url && /^https:\/\//.test(x.avatar_url) ? '<img alt="" src="' + esc(x.avatar_url) + '">' : esc(A.initials(x.display_name))) + '</span>' +
-        tapZ + '<div class="grow"><span class="small">' + (who ? '<button class="cwho cname" data-profile="' + esc(who) + '"><b>' + esc(x.display_name || 'Listener') + '</b></button>' : '<b>' + esc(x.display_name || 'Listener') + '</b>') + (x.is_artist ? ' <span class="tag pay">Artist</span>' : '') + ' <span class="faint">' + ago(x.created_at) + '</span></span>' +
+        tapZ + '<div class="grow"><span class="small">' + (who ? '<button class="cwho cname" data-profile="' + esc(who) + '"><b>' + esc(x.display_name || 'Listener') + '</b></button>' : '<b>' + esc(x.display_name || 'Listener') + '</b>') + (who && D.levels && D.levels[who] && A.lvBadge ? ' ' + A.lvBadge(D.levels[who], true) : '') + (x.is_artist ? ' <span class="tag pay">Artist</span>' : '') + ' <span class="faint">' + ago(x.created_at) + '</span></span>' +
         '<span style="white-space:pre-wrap;line-height:1.45">' + esc(x.body) + '</span>' +
         '<span class="cacts">' + (D.rich ? '<button data-clike="' + esc(x.id) + '" data-on="' + (x.i_liked ? 1 : 0) + '" class="' + (x.i_liked ? 'on' : '') + '">' + (x.i_liked ? 'Liked' : 'Like') + (x.likes ? ' · ' + x.likes : '') + '</button>' : '') +
         (D.rich && !isReply ? '<button data-reply="' + esc(x.id) + '" data-name="' + esc(x.display_name || 'Listener') + '">Reply</button>' : '') +
