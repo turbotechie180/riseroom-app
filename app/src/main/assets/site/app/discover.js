@@ -100,8 +100,10 @@
     var cur = PL.current(), playingThis = cur && cur.song_id === s.song_id && PL.playing();
     var cs = D.comments[s.song_id];
     if (!cs) loadComments(s.song_id);
-    var roots = (cs || []).filter(function (c) { return !c.parent_id; });
-    var replies = function (id) { return (cs || []).filter(function (c) { return c.parent_id === id; }); };
+    var when = function (c) { var t = Date.parse(c.created_at || ''); return isNaN(t) ? 0 : t; };
+    // Newest comments first; replies stay oldest-first under their comment so the conversation reads in order
+    var roots = (cs || []).filter(function (c) { return !c.parent_id; }).sort(function (a, b) { return when(b) - when(a); });
+    var replies = function (id) { return (cs || []).filter(function (c) { return c.parent_id === id; }).sort(function (a, b) { return when(a) - when(b); }); };
     return A.head('Release', true) +
       '<div class="rel">' + (window.__rrSOD === String(s.song_id) ? '<div class="sodtag">★ Song of the day</div>' : '') + PL.block(s) + linkRow(s) + actRow(s) +
         '<button class="btn superlike press" data-super="' + esc(s.song_id) + '" data-title="' + esc(title(s)) + '"><span class="slstar">★</span> Super like this song <span class="slprice">₦20</span></button>' + '</div>' +
