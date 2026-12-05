@@ -674,3 +674,4 @@ body.typing .screen { padding-bottom:16px !important; }
 .strhero { gap:4px; }
 .strbig { font-family:var(--display); font-size:46px; line-height:1; color:var(--gold2, #f3d98d); letter-spacing:-.02em; }
 .strrank { color:var(--gold); font-weight:800; }
+.agrid.two { grid-template-columns:repeat(2,minmax(0,1fr)); }
