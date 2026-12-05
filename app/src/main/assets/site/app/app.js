@@ -318,7 +318,7 @@
     try { localStorage.setItem('rr-welcome-2026b', '1'); } catch (_) {}
     openSheet('<div class="done" style="gap:14px"><span class="appicon big">' + LOGO + '</span><h2>Welcome to the new Riseroom</h2>' +
       '<p style="margin:0;line-height:1.6;color:#dbe4f3">Riseroom has been rebuilt from the ground up: faster, lighter on data and more reliable. Thank you for being part of it.</p>' +
-      '<div class="gift"><b>₦500 credit for you</b><span>Every existing Riseroom member gets ₦500 credit in Added money, as our thank-you. Spend it on super likes for the songs you love. Credit can\'t be withdrawn.</span></div>' +
+      '<div class="gift"><b>₦500 credit for you</b><span>Every existing Riseroom member gets ₦500 credit in Added money, as our thank-you. Spend it on super likes, gifts, promotions and services. Credit can\'t be withdrawn.</span></div>' +
       '<p class="muted small" style="margin:0">Riseroom by TURBO · Runs on TURBO OS</p><button class="btn gold" data-close>Let\'s go</button></div>');
   }
 
@@ -607,7 +607,7 @@
     var list = walletTab === 'activity' ? (e && e.recent) || [] : (e && e.withdrawals) || [];
     return head('Wallet') + debtCard() +
       '<section class="hero"><div class="between"><p class="lbl">Total balance</p><span class="badge" style="color:var(--gold2)">TURBO Pay</span></div>' + amtHtml(balance()) + owedHtml() +
-      (b && b.earn_kobo != null ? '<div class="split"><div><span>Earnings</span><b>' + naira(b.earn_kobo) + '</b><small class="ok">You can withdraw this</small></div><div><span>Added money</span><b>' + naira(b.added_kobo) + '</b><small>For super likes</small></div></div>' : '') +
+      (b && b.earn_kobo != null ? '<div class="split"><div><span>Earnings</span><b>' + naira(b.earn_kobo) + '</b><small class="ok">You can withdraw this</small></div><div><span>Added money</span><b>' + naira(b.added_kobo) + '</b><small>For gifts, promotions and services</small></div></div>' : '') +
       '<div class="two"><button class="btn gold press" data-a="withdraw">Withdraw</button><button class="btn dark press" data-a="add">Add money</button></div>' +
       '<div class="between">' + wdBadge() + '<span class="muted small">' + naira(WD_MAX) + ' · free on ' + esc(wdDays()) + ', ' + EARLY_PCT + '% fee other days</span></div></section>' +
       '<button class="cardrow press" data-a="bank"><span class="qi" style="width:44px;height:44px;border-radius:12px">' + IC.bank + '</span><span class="grow">' +
@@ -1412,7 +1412,7 @@
     var badge = '<div class="row" style="padding:12px 14px;border-radius:14px;background:rgba(226,192,107,.1);border:1px solid rgba(226,192,107,.35)">' + IC.shield + '<span class="small"><b style="color:var(--gold2)">TURBO Pay</b> · our secure and fast payment system</span></div>';
     if (!BILL) { return webAddMoney(badge); }
     openSheet('<h2>Add money to TURBO Pay</h2>' + badge + '<div id="packs"><p class="empty">Loading prices…</p></div><p class="msg info" id="pMsg" hidden></p>' +
-      '<p class="muted small" style="margin:0">Added money is for super likes. It can\'t be withdrawn or used for airtime.</p><button class="btn ghost" data-close>Close</button>');
+      '<p class="muted small" style="margin:0">Added money pays for super likes, promotions, gift cards and services. It can\'t be withdrawn or used for airtime.</p><button class="btn ghost" data-close>Close</button>');
     try { BILL.products(); } catch (_) { packMsg('Google Play isn\'t available right now.'); }
   }
   // Website: add money with TURBO Pay (bank transfer or card), the same flow as before.
@@ -1425,7 +1425,7 @@
       '<input class="amtinput" id="wa" type="number" inputmode="numeric" min="' + MIN + '" max="' + MAX + '" value="' + amt + '" aria-label="Amount in naira">' +
       '<div><div class="kv"><span class="muted">Added to your wallet</span><b id="waW">₦' + amt.toLocaleString('en-NG') + '</b></div><div class="kv"><span class="muted">Checkout fee</span><b>₦50</b></div><div class="kv big"><span>You pay</span><span id="waT" style="color:var(--gold)">₦' + (amt + 50).toLocaleString('en-NG') + '</span></div></div>' +
       '<p class="msg bad" id="waMsg" hidden></p><button class="btn gold press" id="waGo">Pay with TURBO Pay</button>' +
-      '<p class="muted small" style="margin:0">Added money is for super likes. It can\'t be withdrawn or used for airtime.</p><button class="btn ghost" data-close>Close</button>');
+      '<p class="muted small" style="margin:0">Added money pays for super likes, promotions, gift cards and services. It can\'t be withdrawn or used for airtime.</p><button class="btn ghost" data-close>Close</button>');
     var inp = $('wa');
     var sync = function () { amt = Math.floor(Number(inp.value) || 0); $('waW').textContent = '₦' + amt.toLocaleString('en-NG'); $('waT').textContent = '₦' + (amt + 50).toLocaleString('en-NG'); document.querySelectorAll('[data-amt]').forEach(function (b) { b.setAttribute('aria-pressed', String(Number(b.dataset.amt) === amt)); }); };
     inp.oninput = sync;
