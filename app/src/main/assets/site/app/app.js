@@ -348,11 +348,14 @@
   }
   function balance() { return S.bal ? Number(S.bal.balance_kobo) : (S.earn ? Number(S.earn.available_kobo || 0) : null); }
   function canWithdraw() { return Number(S.earn && (S.earn.withdrawable_kobo != null ? S.earn.withdrawable_kobo : S.earn.available_kobo) || 0); }
-  function wdToday() { var b = S.bal; var days = b && b.withdraw_days && b.withdraw_days !== 'any day' ? b.withdraw_days : ''; return !days || b.withdraw_next === 'today'; }
+  // Withdrawals: Tuesdays only (Lagos time). The server's day list wins when it sends one.
+  function lagosDay() { try { return new Intl.DateTimeFormat('en-US', { weekday: 'long', timeZone: 'Africa/Lagos' }).format(new Date()); } catch (_) { return ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][new Date().getDay()]; } }
+  function wdDays() { var b = S.bal || {}; var d = b.withdraw_days && b.withdraw_days !== 'any day' ? String(b.withdraw_days) : 'Tuesday'; return d; }
+  function wdToday() { var b = S.bal || {}; if (b.withdraw_next === 'today') return true; return wdDays().toLowerCase().indexOf(lagosDay().toLowerCase()) >= 0; }
   function wdBadge() {
     var b = S.bal; if (!b) return '';
     if ((S.earn && S.earn.withdrawals_on === false)) return '<span class="badge warn">Withdrawals paused</span>';
-    return wdToday() ? '<span class="badge ok">Withdrawals open today</span>' : '<span class="badge">Next withdrawal: ' + esc(b.withdraw_next || b.withdraw_days) + '</span>';
+    return wdToday() ? '<span class="badge ok">Withdrawals open today</span>' : '<span class="badge">Next withdrawal: ' + esc(b.withdraw_next && b.withdraw_next !== 'today' ? b.withdraw_next : wdDays()) + '</span>';
   }
   // Negative balance: unpaid song fees (₦50 every 2 days). Clear it with TURBO Pay.
   function debtKobo() { var o = Number(S.bal && S.bal.owed_kobo || 0), b = balance(); return Math.max(o, b != null && b < 0 ? -b : 0); }
@@ -1308,7 +1311,7 @@
     if (S.earn && S.earn.withdrawals_on === false) reason = 'Withdrawals are paused right now. Check back soon.';
     else if (owed > 0) reason = 'You can withdraw once the ' + naira(owed) + ' in song fees is paid off.';
     else if (k0 < MIN_WD) reason = 'You can withdraw from ' + naira(MIN_WD) + '. ' + naira(MIN_WD - k0) + ' to go.';
-    else if (!wdToday()) reason = 'Withdrawals open on ' + esc((S.bal && S.bal.withdraw_days) || 'payout days') + '. Next: ' + esc((S.bal && S.bal.withdraw_next) || '') + '.';
+    else if (!wdToday()) reason = 'Withdrawals open on ' + esc(wdDays()) + '. Next: ' + esc((S.bal && S.bal.withdraw_next) || '') + '.';
     if (reason) return openSheet('<h2>Withdraw</h2><p class="msg info">' + reason + '</p>' + (k0 < MIN_WD ? '<div class="prog"><i style="width:' + Math.max(4, Math.min(100, Math.round(k0 / MIN_WD * 100))) + '%"></i></div>' : '') + '<button class="btn line" data-close>OK</button>');
     if (!S.acc) return bankSheet(true);
     openSheet('<h2>Withdraw</h2><p class="muted" style="margin:0">Up to ' + naira(k) + ' today</p>' +
