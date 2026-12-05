@@ -7,7 +7,7 @@
   'use strict';
 
   // Set this to the DEE RECORDS WhatsApp number in international format, digits only (for example 2348012345678).
-  var DEE_WHATSAPP = '2347010321548';
+  var DEE_WHATSAPP = '2347240517341';
 
   var STYLE_ID = 'dee-requests-style';
   var SERVICE_LABELS = {
