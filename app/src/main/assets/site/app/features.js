@@ -652,10 +652,10 @@
     if (!bl.phone) { bl.phone = s.last_phone || ((S().account || {}).phone) || ''; bl.net = String(s.last_network || '').toLowerCase() || guessNet(bl.phone); }
     if (s.topup_enabled === false) return A.head('Airtime', true) + '<div class="soon"><span class="badge">Paused</span><h2>Airtime is paused</h2><p class="muted" style="margin:0">Check back soon.</p></div>';
     var w = (s.waiting || [])[0];
-    // Airtime only: ₦100 to ₦200, 2 top-ups a day
+    // Airtime only: ₦50 to ₦200 per top-up, up to ₦200 a day
     bl.kind = 'airtime';
-    var min = Math.max(10000, Number(s.topup_min_kobo || 10000)), max = Math.min(20000, Number(s.topup_max_kobo || 20000), Number(s.topup_left_kobo != null ? s.topup_left_kobo : 20000));
-    var amts = [10000, 15000, 20000].filter(function (a) { return a >= min; });
+    var min = Math.max(5000, Number(s.topup_min_kobo || 5000)), max = Math.min(20000, Number(s.topup_max_kobo || 20000), Number(s.topup_left_kobo != null ? s.topup_left_kobo : 20000));
+    var amts = [5000, 10000, 15000, 20000].filter(function (a) { return a >= min; });
     if (amts.indexOf(bl.amt) < 0) bl.amt = amts[0] || min;
     return A.head('Airtime', true) +
       '<section class="hero"><p class="lbl">From your wallet earnings</p>' + A.amtHtml(s.ready_kobo != null ? Number(s.ready_kobo) : null) + '<p style="margin:0;color:#dbe4f3;font-size:14px">Ready to use. Up to ' + naira(s.topup_daily_kobo || 30000) + ' a day' + (s.topup_left_kobo != null ? ' (' + naira(s.topup_left_kobo) + ' left today)' : '') + '. Added money can\'t be used for airtime.</p>' +
@@ -663,7 +663,7 @@
       (w ? '<p class="msg info">' + naira(w.amount_kobo) + ' ' + esc(String(w.network || '').toUpperCase()) + ' ' + esc(w.kind || 'airtime') + ' to ' + esc(w.phone || '') + ' is being sent. You can ask for another one when it\'s done.</p>' :
       '<div class="card" style="gap:14px">' + field('blPhone', 'Phone number', input('blPhone', '0803 123 4567', 'type="tel" inputmode="tel" value="' + esc(bl.phone) + '"')) +
         '<div class="field"><label>Network' + (guessNet(bl.phone) ? ' <span class="muted small">· ' + esc((NETS.filter(function (n) { return n[0] === guessNet(bl.phone); })[0] || [0, ''])[1]) + ' detected from your number</span>' : '') + '</label><div class="ngrid">' + NETS.map(function (n) { var c = NETC[n[0]]; return '<button type="button" class="ntile press" data-bn="' + n[0] + '" aria-pressed="' + (bl.net === n[0]) + '"><span class="nlogo" style="background:' + c[0] + ';color:' + c[1] + '">' + c[2] + '</span><b>' + n[1] + '</b></button>'; }).join('') + '</div></div>' +
-        '<div class="field"><label>Amount <span class="muted small">· 2 top-ups a day</span></label><div class="agrid">' + amts.map(function (a) { return '<button type="button" class="atile press" data-bm="' + a + '" aria-pressed="' + (bl.amt === a) + '"' + (a > max ? ' disabled' : '') + '><b>' + naira(a) + '</b><span>' + (bl.kind === 'data' ? 'data' : 'airtime') + '</span></button>'; }).join('') + '</div></div>' +
+        '<div class="field"><label>Amount <span class="muted small">· up to ₦200 a day</span></label><div class="agrid four">' + amts.map(function (a) { return '<button type="button" class="atile press" data-bm="' + a + '" aria-pressed="' + (bl.amt === a) + '"' + (a > max ? ' disabled' : '') + '><b>' + naira(a) + '</b><span>' + (bl.kind === 'data' ? 'data' : 'airtime') + '</span></button>'; }).join('') + '</div></div>' +
         (Number(s.ready_kobo || 0) < min ? '<div class="blneed">You need at least ' + naira(min) + ' in earnings for airtime. You have ' + naira(s.ready_kobo || 0) + '. <a href="#earn" data-go="earn">Listen &amp; Earn</a> to add more.</div><button class="btn gold press" id="blGo" disabled>Send ' + naira(bl.amt) + ' airtime</button>' :
         '<p class="msg bad" id="blMsg" hidden></p><button class="btn gold press" id="blGo">Send ' + naira(bl.amt) + ' airtime</button>') +
         '<p class="muted small" style="margin:0">Sent by the Riseroom team. If it isn\'t sent within the hour, the money comes back to your wallet by itself.</p></div>');
