@@ -37,3 +37,13 @@ create trigger dee_topup_amount_guard before insert on public.dee_topups
 select topup_enabled, topup_min_kobo / 100 as min_naira, topup_max_kobo / 100 as max_naira,
        topup_daily_kobo / 100 as daily_limit_naira, 2 as topups_per_day
   from public.dee_spend_settings where id = true;
+
+-- 5 Dec update: airtime only. Data requests are refused by the server too.
+create or replace function public.dee_topup_kind_guard()
+returns trigger language plpgsql security definer set search_path to 'pg_catalog', 'public', 'pg_temp' as $$
+begin
+  if coalesce(new.kind, 'airtime') <> 'airtime' then raise exception 'Only airtime is available right now.'; end if;
+  return new;
+end $$;
+drop trigger if exists dee_topup_kind_guard on public.dee_topups;
+create trigger dee_topup_kind_guard before insert on public.dee_topups for each row execute function public.dee_topup_kind_guard();
