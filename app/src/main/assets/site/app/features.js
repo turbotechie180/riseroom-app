@@ -237,7 +237,6 @@
         field('prHow', 'Instructions (optional)', area('prHow', 'No links or phone numbers here')) +
         check('prAgree', 'I own this song or have permission to promote it.') +
         '<p class="msg bad" id="prMsg" hidden></p>' +
-        (pr.spend != null ? '<button type="button" class="btn dark press" id="prWal">Pay from wallet · ' + nm(Math.round(sub)) + '<span class="muted small" style="margin-left:6px">(you have ' + naira(pr.spend) + ')</span></button>' : '') +
         '<button type="submit" class="btn gold press" id="prGo">Pay ' + nm(Math.round(sub) + 50) + ' with TURBO Pay</button></form>'
         : '<div class="soon"><span class="badge">Coming soon</span><h2>Promotion campaigns</h2><p class="muted" style="margin:0">Check back shortly.</p></div>') +
       (pr.mine && pr.mine.length ? '<h2 style="font-size:18px">Your campaigns</h2>' + pr.mine.map(function (c) {
@@ -557,7 +556,7 @@
   };
 
   // ================= Gift cards (wallet or TURBO Pay) =================
-  var GC_AMTS = [5000, 10000, 50000, 100000];
+  var GC_AMTS = [10000, 20000, 50000, 100000];   // paid with TURBO Pay only
   var GCD = { gold: ['Gold', 'linear-gradient(135deg,#0a1430,#1b2a58 55%,#2b2140)', '#f3d98d'], birthday: ['Birthday', 'linear-gradient(135deg,#3b1d48,#7a2d6b 55%,#c4467f)', '#ffe08a'],
     love: ['Love', 'linear-gradient(135deg,#4a0f22,#8a1c3d 55%,#d9466f)', '#ffd1dc'], thanks: ['Thank you', 'linear-gradient(135deg,#0f3b2e,#1d6b52 55%,#3fa47d)', '#d7ffe9'] };
   var gc = { tab: 'buy', amt: 100000, design: 'gold', mine: null, spend: null };
@@ -581,9 +580,8 @@
         '<div class="field"><label>Amount</label><div class="agrid four">' + GC_AMTS.map(function (a) { return '<button type="button" class="atile press" data-ga="' + a + '" aria-pressed="' + (gc.amt === a) + '"><b>' + naira(a) + '</b></button>'; }).join('') + '</div></div>' +
         '<div class="field"><label>Design</label><div class="dgrid">' + Object.keys(GCD).map(function (k) { return '<button type="button" class="dtile press" data-gd="' + k + '" aria-pressed="' + (gc.design === k) + '"><span class="dthumb" style="background:' + GCD[k][1] + '"><i style="color:' + GCD[k][2] + '">₦</i></span><span>' + GCD[k][0] + '</span></button>'; }).join('') + '</div></div>' +
         '<p class="msg bad" id="gcMsg" hidden></p>' +
-        '<button class="btn gold press" id="gcWal">Pay ' + naira(gc.amt) + ' from wallet' + (gc.spend != null ? ' <span class="small" style="opacity:.75;margin-left:4px">(you have ' + naira(gc.spend) + ')</span>' : '') + '</button>' +
-        '<button class="btn dark press" id="gcTp">Pay ' + naira(gc.amt + 5000) + ' with TURBO Pay</button>' +
-        '<p class="muted small" style="margin:0">They add the code in Riseroom and spend it on gifts, promotions and more.</p>';
+        '<button class="btn gold press" id="gcTp">Pay ' + naira(gc.amt + 5000) + ' with TURBO Pay</button>' +
+        '<p class="muted small" style="margin:0">They add the code in Riseroom and use it for super likes.</p>';
     } else if (gc.tab === 'mine') {
       body = gc.mine === false ? A.skel(3) : gc.mine.length ? gc.mine.map(function (g) {
         return '<div class="cardrow"><span class="gmini" style="background:' + (GCD[g.design] || GCD.gold)[1] + '"></span><span class="grow"><b>' + naira(g.amount_kobo) + ' · ' + esc((GCD[g.design] || GCD.gold)[0]) + '</b><span class="muted small">' + (g.status === 'used' ? 'Used by ' + esc(g.used_by || 'someone') : g.status === 'unpaid' ? 'Waiting for payment' : 'Not used yet') + '</span></span>' + (g.code ? '<button class="btn dark" style="width:auto;min-height:40px;padding:0 12px;font-size:13px" data-gshare="' + esc(g.code) + '" data-gamt="' + g.amount_kobo + '">Share</button>' : '') + '</div>';
@@ -619,7 +617,7 @@
       try {
         var r = await A.rpc('dee_giftcard_redeem', { p_code: code });
         S().loadedAt = 0; A.loadAll(true);
-        A.openSheet('<div class="done"><span class="ck">' + IC.tick + '</span><h2>' + naira(r.amount_kobo) + ' added</h2><p class="muted" style="margin:0">From ' + esc(r.from || 'a friend') + '. Spend it in Riseroom on gifts, promotions and more.</p><button class="btn gold" data-close>Done</button></div>');
+        A.openSheet('<div class="done"><span class="ck">' + IC.tick + '</span><h2>' + naira(r.amount_kobo) + ' added</h2><p class="muted" style="margin:0">From ' + esc(r.from || 'a friend') + '. Spend it in Riseroom on super likes.</p><button class="btn gold" data-close>Done</button></div>');
         busyBtn('gcRGo', false); $('gcCode').value = '';
       } catch (e) { busyBtn('gcRGo', false); msg('gcRMsg', A.safeMsg(e)); }
     };
@@ -782,7 +780,7 @@
     var c = fresh[0]; try { localStorage.setItem('rr-reward-seen-' + c.code, '1'); } catch (_) {}
     var why = c.reason === 'song_of_day' ? 'Your song was Song of the day!' : c.reason === 'listener_of_day' ? 'You were the top listener of the day!' : 'A reward from Riseroom';
     A.openSheet('<div class="rwpop"><div class="rwburst" aria-hidden="true">' + Array.apply(null, Array(18)).map(function (_, i) { return '<i style="--a:' + (i * 20) + 'deg;--d:' + (i % 3) * 0.08 + 's"></i>'; }).join('') + '</div>' +
-      '<span class="rwtrophy">' + (c.reason === 'song_of_day' ? '★' : '♛') + '</span><h2>' + esc(why) + '</h2><p class="muted" style="margin:0">Here\'s a ' + naira(c.amount_kobo) + ' reward code. Use it for super likes, gifts and promotions.</p>' +
+      '<span class="rwtrophy">' + (c.reason === 'song_of_day' ? '★' : '♛') + '</span><h2>' + esc(why) + '</h2><p class="muted" style="margin:0">Here\'s a ' + naira(c.amount_kobo) + ' reward code. Use it for super likes.</p>' +
       '<div class="rwcode"><span>' + esc(c.code) + '</span><button type="button" class="linkbtn" id="rwCopy">Copy</button></div>' +
       '<button class="btn gold press" id="rwUse">Add ₦50 to my wallet</button><button class="btn ghost" data-close>Later</button></div>');
     $('rwCopy').onclick = function () { try { navigator.clipboard.writeText(c.code); A.toast('Code copied'); } catch (_) {} };
@@ -793,7 +791,7 @@
     if (btn) { btn.disabled = true; btn.innerHTML = '<span class="spin"></span>Adding…'; }
     try {
       var r = await A.rpc('dee_reward_redeem', { p_code: code });
-      A.closeSheet(); A.toast('★ ' + naira((r && r.amount_kobo) || 5000) + ' added. Spend it on super likes, gifts and promotions.'); loadRewards(true);
+      A.closeSheet(); A.toast('★ ' + naira((r && r.amount_kobo) || 5000) + ' added. Spend it on super likes for the songs you love.'); loadRewards(true);
     } catch (e) { if (btn) { btn.disabled = false; btn.textContent = 'Try again'; } A.toast(/dee_reward_redeem|function|schema cache/i.test(String(e && e.message)) ? 'Reward codes are switching on soon.' : A.safeMsg(e)); }
   }
   A.view('rewardrow', function () {
@@ -802,7 +800,7 @@
   });
   document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('#rwRedeem'); if (!b) return;
-    A.openSheet('<h2>Redeem a code</h2><p class="muted" style="margin:0">Your ₦50 reward goes to Added money in your wallet. Spend it on super likes (the artist gets half), gifts and promotions. It can\'t be withdrawn.</p><input class="input" id="rwIn" maxlength="24" placeholder="RR-XXXX-XXXX" autocapitalize="characters" style="text-transform:uppercase"><button class="btn gold press" id="rwGo">Redeem</button><button class="btn ghost" data-close>Cancel</button>');
+    A.openSheet('<h2>Redeem a code</h2><p class="muted" style="margin:0">Your ₦50 reward goes to Added money in your wallet. Spend it on super likes (the artist gets half). It can\'t be withdrawn.</p><input class="input" id="rwIn" maxlength="24" placeholder="RR-XXXX-XXXX" autocapitalize="characters" style="text-transform:uppercase"><button class="btn gold press" id="rwGo">Redeem</button><button class="btn ghost" data-close>Cancel</button>');
     $('rwGo').onclick = function () { redeemCode($('rwIn').value, $('rwGo')); };
   });
   window.RRRewards = { load: loadRewards, sod: function () { return sod.data; } };
