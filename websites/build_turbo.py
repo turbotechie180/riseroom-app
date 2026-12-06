@@ -152,7 +152,6 @@ def contact_block():
     </div>
     <div class="cactions">
       <a class="wabig" href="%s?text=%s" target="_blank" rel="noopener">%s<span><b>Chat on WhatsApp</b><small>%s · a person from the team replies</small></span></a>
-      <p class="muted" style="margin:12px 0 0;font-size:14.5px">Riseroom member? The <b>TURBO help desk</b> on the same number shows your balance and withdrawals, and can alert you the moment a withdrawal reaches your bank.</p>
       <div class="socials" style="margin-top:14px"><a href="%s" target="_blank" rel="noopener">Instagram @turbocore.ng</a></div>
     </div>
   </div>

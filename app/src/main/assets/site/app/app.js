@@ -694,7 +694,7 @@
       '<section class="hero"><div class="between"><p class="lbl">Total balance</p><span class="badge" style="color:var(--gold2)">TURBO Pay</span></div>' + amtHtml(balance()) + owedHtml() +
       (b && b.earn_kobo != null ? '<div class="split"><div><span>Earnings</span><b>' + naira(b.earn_kobo) + '</b><small class="ok">You can withdraw this</small></div><div><span>Added money</span><b>' + naira(b.added_kobo) + '</b><small>For gifts, promotions and services</small></div></div>' : '') +
       '<div class="two"><button class="btn gold press" data-a="withdraw">Withdraw</button><button class="btn dark press" data-a="add">Add money</button></div>' +
-      '<div class="between">' + wdBadge() + '<span class="muted small">' + naira(WD_MAX) + ' · ₦50 charge</span></div></section>' + hideWrap('brk', breakCard()) + hideWrap('wa-alert', alertCard()) +
+      '<div class="between">' + wdBadge() + '<span class="muted small">' + naira(WD_MAX) + ' · ₦50 charge</span></div></section>' + hideWrap('brk', breakCard()) +
       '<button class="cardrow press" data-a="bank"><span class="qi" style="width:44px;height:44px;border-radius:12px">' + IC.bank + '</span><span class="grow">' +
         (acc ? '<b class="ellip">' + esc(acc.bank_name || 'Bank') + ' · ' + esc(acc.account_name || '') + '</b><span class="muted small">•••• ' + esc(String(acc.account_number || '').slice(-4)) + '</span>' : '<b>Add your bank account</b><span class="muted small">Needed to withdraw your earnings</span>') +
       '</span><b style="color:var(--gold);font-size:14px">' + (acc ? 'Change' : 'Add') + '</b></button>' +
@@ -896,7 +896,7 @@
 
   function vProfile() {
     var a = S.account || {}, u = S.user || {};
-    loadVer(); var ver = VER.data && VER.data.verified;
+    var ver = false;
     return head('Profile', true) +
       '<section class="card" style="align-items:center;text-align:center;padding:24px 16px"><button class="av avbig press" id="avEdit" data-me aria-label="Change your avatar" style="width:84px;height:84px;font-size:28px">' + esc(initials(a.display_name)) + '</button><button class="linkbtn" id="avEdit2">Change avatar</button><h2 style="font-size:22px">' + esc(a.display_name || 'Riseroom member') + '</h2><span class="muted">' + esc(u.email || '') + '</span>' + (a.genre ? '<span class="tag review">' + esc(a.genre) + '</span>' : '') + '<button class="btn dark press" id="pfEdit" style="min-height:44px;width:auto;padding:0 18px;margin-top:4px">' + IC.edit + ' Edit profile</button>' + '</section>' +
       '<section class="menu">' +
@@ -904,7 +904,6 @@
         '<div style="display:flex;justify-content:space-between;padding:15px 16px;border-bottom:1px solid #16294a"><span class="muted">Referral code</span><b>' + esc(refShow(a.referral_code) || '–') + '</b></div>' +
         '<div style="display:flex;justify-content:space-between;padding:15px 16px"><span class="muted">Member since</span><b>' + esc(a.created_at ? new Date(a.created_at).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' }) : '–') + '</b></div>' +
       '</section>' +
-      (ver ? '' : '<button class="btn wabtn press" data-a="verifyphone">Verify my number with WhatsApp</button><p class="muted small" style="margin:-6px 0 0;text-align:center">Free. It proves the number is yours, so the TURBO help desk and withdrawal alerts can find your account.</p>') +
       (a.referral_code ? '<button class="btn line press" data-a="share">Invite friends with your code</button>' : '') +
       '<button class="btn line press" data-a="signout" style="color:var(--bad)">' + IC.out + 'Sign out</button>';
   }
@@ -920,7 +919,7 @@
       '<p class="menuhead">Account</p><section class="menu">' + m(IC.user, 'Profile', 'data-go="profile"') + m(IC.help, 'Support', 'data-go="support"') +
         '<button data-go="summary"><span class="mi">' + IC.chart + '</span><span class="grow"><b>My summary</b><span class="muted small">Songs you earned from, your songs\' listens</span></span>' + IC.chev + '</button>' +
         '<button data-go="rules"><span class="mi">' + IC.doc + '</span><span class="grow"><b>Artist rules</b></span>' + IC.chev + '</button>' +
-        '<a href="https://wa.me/2347240517341" target="_blank" rel="noopener"><span class="mi" style="color:#25d366"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.3 2.2 2.2 0 0 0 .2-1.3c-.1-.1-.3-.2-.5-.3z"/></svg></span><span class="grow"><b>TURBO help desk</b><span class="muted small">WhatsApp · balance, withdrawals, alerts and help</span></span>' + IC.chev + '</a>' +
+        '<a href="https://wa.me/2347240517341" target="_blank" rel="noopener"><span class="mi" style="color:#25d366"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.3 2.2 2.2 0 0 0 .2-1.3c-.1-.1-.3-.2-.5-.3z"/></svg></span><span class="grow"><b>WhatsApp us</b><span class="muted small">+234 724 051 7341 · help and support</span></span>' + IC.chev + '</a>' +
         '<a href="' + TG_URL + '" target="_blank" rel="noopener"><span class="mi" style="color:#2aabee">' + TG_IC + '</span><span class="grow"><b>Join our Telegram channel</b><span class="muted small">t.me/riseroom · news and alerts</span></span>' + IC.chev + '</a>' +
         '<a href="https://turbocore.com.ng/" target="_blank" rel="noopener"><span class="mi">' + TMARK + '</span><span class="grow"><b>Made by TURBO</b><span class="muted small">TURBO OS, TURBO Pay, TURBO AI and the TURBO Store</span></span>' + IC.chev + '</a>' +
         '<a href="https://x.com/riseroom8" target="_blank" rel="noopener"><span class="mi" style="color:#fff"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M17.8 3h3.1l-6.8 7.8L22 21h-6.2l-4.9-6.4L5.3 21H2.2l7.3-8.3L2 3h6.4l4.4 5.8zm-1.1 16.2h1.7L7.4 4.7H5.6z"/></svg></span><span class="grow"><b>Follow us on X</b><span class="muted small">@riseroom8</span></span>' + IC.chev + '</a>' +
@@ -1291,15 +1290,21 @@
       '<p class="pmsg"' + (mine ? ' id="pmsg"' : '') + '>' + esc(mine ? (P.msg || '') : '') + '</p></section>';
   }
   function paintPlayer() { if (S.route === 'earn') paintEarn(); else if (S.route === 'song') paint(); }
+  function earnNeed() {
+    var d = P.audio.duration;
+    if (!P.full && d && isFinite(d) && d < 64) return Math.max(45, Math.floor(d) - 3);
+    return 60;
+  }
   function tickEarn() {
     if ((S.route !== 'earn' && S.route !== 'song') || !P.song) return;
-    var r2 = $('ring2'); if (r2) r2.style.strokeDashoffset = String(Math.round(94 * (1 - Math.min(1, (P.counted ? 60 : P.vis) / 60))));
+    var need = earnNeed();
+    var r2 = $('ring2'); if (r2) r2.style.strokeDashoffset = String(Math.round(94 * (1 - Math.min(1, P.counted ? 1 : P.vis / need))));
     var t = P.audio.currentTime || 0, lim = P.full ? (P.audio.duration || 60) : 60;
     var b = $('pbar'), pt = $('pt'), pl = $('pleft'), ring = $('ring');
     if (b) b.style.width = Math.min(100, Math.round(t / Math.max(1, lim) * 100)) + '%';
     if (pt) pt.textContent = mmss(t);
-    if (pl) pl.textContent = P.counted ? 'Earned' : Math.max(0, Math.ceil(60 - P.vis)) + 's to earn';
-    if (ring) ring.style.strokeDashoffset = String(Math.round(264 * (1 - Math.min(1, (P.counted ? 60 : P.vis) / 60))));
+    if (pl) pl.textContent = P.counted ? 'Earned' : Math.max(0, Math.ceil(need - P.vis)) + 's to earn';
+    if (ring) ring.style.strokeDashoffset = String(Math.round(264 * (1 - Math.min(1, P.counted ? 1 : P.vis / need))));
   }
 
   function pickSong(id) {
@@ -1432,14 +1437,15 @@
     // Earning counts only seconds listened with Riseroom open (rules: screen open). Music keeps playing in the background.
     var d = t - P.lastT; P.lastT = t;
     if (!document.hidden && d > 0 && d < 2) P.vis += d;
-    if (!P.counted && P.vis >= 60) countListen();
+    if (!P.counted && P.vis >= earnNeed()) countListen();
     if (!P.full && t >= 60) {
       if (P.counted || document.hidden) { P.audio.pause(); if (document.hidden) nextSong(); else setTimeout(function () { if (P.song && P.audio.paused) nextSong(); }, 2200); }
     }
     tickEarn();
   });
-  P.audio.addEventListener('ended', function () { if (P.audio.src === SILENT) return; if (!P.counted && P.vis >= 60) countListen(); if (document.hidden) nextSong(); else setTimeout(nextSong, 1500); });
-  P.audio.addEventListener('play', function () { if (P.audio.src === SILENT) return; mediaState(); paintPlayer(); });
+  P.audio.addEventListener('ended', function () { if (P.audio.src === SILENT) return; if (!P.counted && P.vis >= earnNeed() - 2) countListen(); if (document.hidden) nextSong(); else setTimeout(nextSong, 1500); });
+  P.audio.addEventListener('play', function () { if (P.audio.src === SILENT) return; if (/Could not play/.test(P.msg || '')) P.msg = ''; mediaState(); paintPlayer(); });
+  P.audio.addEventListener('playing', function () { if (P.song && P.audio.src !== SILENT) delete RETRIED[String(P.song.song_id)]; });
   P.audio.addEventListener('pause', function () { if (P.audio.src === SILENT) return; mediaState(); paintPlayer(); });
   // Lock-screen and notification controls (the app's media notification)
   // Lock screen, notification and Control Centre (Android and iPhone): title, artist, cover, play/pause.
@@ -1495,7 +1501,18 @@
       navigator.mediaSession.setActionHandler('previoustrack', function () { window.rrMediaAction('prev'); });
     } catch (_) {}
   }
-  P.audio.addEventListener('error', function () { if (P.song && P.audio.src) { P.msg = 'Could not play this song.'; paintPlayer(); } });
+  var RETRIED = {};
+  P.audio.addEventListener('error', function () {
+    var src = P.audio.src || '';
+    if (!P.song || !src || src === SILENT || src.indexOf('data:audio') === 0) return;   // the silent unlock sound, not the song
+    var id = String(P.song.song_id), tok = playTok;
+    if (!RETRIED[id]) {   // a saved clip may be damaged or a link expired: drop it and fetch a fresh one, once
+      RETRIED[id] = 1; delete PRE[id];
+      (async function () { try { var c = await caches.open(CLIP_CACHE); await c.delete('/__clip/' + encodeURIComponent(id)); } catch (_) {} if (tok === playTok && P.song && String(P.song.song_id) === id) playAt(P.idx); })();
+      return;
+    }
+    setTimeout(function () { if (tok === playTok && P.audio.paused && P.song && String(P.song.song_id) === id) { P.msg = 'Could not play this song. Tap play to try again.'; paintPlayer(); } }, 800);
+  });
   // Music keeps playing in the background; the earning count waits until Riseroom is open again.
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) { if (P.song && !P.audio.paused && !P.counted) P.msg = 'Playing in the background. Earning continues when you open Riseroom.'; }
@@ -1605,10 +1622,7 @@
       return;
     };
     function done(r) {
-      openSheet('<div class="done"><span class="ck">' + IC.tick + '</span><h2>Request sent</h2><p class="muted" style="margin:0;line-height:1.5">' + esc((r.data && r.data.message && safeMsg(r.data.message)) || naira(Math.max(Number((r.data && r.data.amount_kobo) || k) - 5000, 0)) + ' to your ' + S.acc.bank_name + ' account now. Most arrive within minutes.') + '</p>' +
-        '<a class="btn wabtn press" href="https://wa.me/2347240517341?text=' + encodeURIComponent('Hi TURBO, alert me when my withdrawal lands') + '" target="_blank" rel="noopener">WhatsApp me when it lands</a>' +
-        '<p class="muted small" style="margin:0;text-align:center">Free. Send the message and TURBO will tell you on WhatsApp the moment your bank confirms it.</p>' +
-        '<button class="btn gold" data-close>Done</button></div>');
+      openSheet('<div class="done"><span class="ck">' + IC.tick + '</span><h2>Request sent</h2><p class="muted" style="margin:0;line-height:1.5">' + esc((r.data && r.data.message && safeMsg(r.data.message)) || naira(Math.max(Number((r.data && r.data.amount_kobo) || k) - 5000, 0)) + ' to your ' + S.acc.bank_name + ' account now. Most arrive within minutes.') + '</p><button class="btn gold" data-close>Done</button></div>');
       walletTab = 'withdrawals'; S.loadedAt = 0; loadAll(true);
     }
   }
