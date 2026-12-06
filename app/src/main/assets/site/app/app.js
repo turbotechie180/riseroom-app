@@ -943,7 +943,21 @@
     return Math.min(DAY_MAX, n);
   }
   function setCount(n) { try { localStorage.setItem(dayKey(), String(Math.min(DAY_MAX, n))); } catch (_) {} }
-  function wasEarned(id) { try { return localStorage.getItem('dee-le-earned-' + id) === lagosDay() || localStorage.getItem('dee-le-earned-' + id) === '1'; } catch (_) { return false; } }
+  var PAIDC = { limit: 3, counts: {}, today: {}, at: 0 };
+  function loadPaidCounts(force) {
+    if (!force && Date.now() - PAIDC.at < 120000) return; PAIDC.at = Date.now();
+    soft(SB.rpc('dee_my_song_paid_counts')).then(function (d) {
+      if (!d || !d.counts) return;
+      PAIDC.limit = Number(d.limit) || 3; PAIDC.counts = d.counts || {}; PAIDC.today = {};
+      (d.today || []).forEach(function (x) { PAIDC.today[String(x)] = 1; });
+      if (S.songs) S.songs.sort(songOrder);
+      if (S.route === 'earn') paintEarn(); else if (S.route === 'song' || S.route === 'album') paint();
+    });
+  }
+  // a song this member has already been paid for the most times can't pay again
+  function maxedOut(id) { return Number(PAIDC.counts[String(id)] || 0) >= PAIDC.limit; }
+  function songOrder(a, b) { var r = function (x) { return maxedOut(x.song_id) ? 2 : wasEarned(x.song_id) ? 1 : 0; }; return r(a) - r(b); }
+  function wasEarned(id) { if (PAIDC.today[String(id)]) return true; try { return localStorage.getItem('dee-le-earned-' + id) === lagosDay() || localStorage.getItem('dee-le-earned-' + id) === '1'; } catch (_) { return false; } }
   function markEarned(id) { try { localStorage.setItem('dee-le-earned-' + id, lagosDay()); } catch (_) {} }
   // On-device history for the summary screen
   function logGet(k) { try { return JSON.parse(localStorage.getItem(k) || '[]') || []; } catch (_) { return []; } }
@@ -1147,8 +1161,9 @@
       try { var al = await SB.rpc('dee_song_albums'); if (!al.error && Array.isArray(al.data)) { P.albums = {}; al.data.forEach(function (x) { if (x && x.album_title) P.albums[String(x.song_id)] = x.album_title; }); } } catch (_) {}
       var seen = {};
       S.songs = (rows || []).filter(function (r) { if (!r || !r.song_id || seen[r.song_id] || r.is_mine) return false; seen[r.song_id] = 1; return true; });
-      // Songs not yet earned today first
-      S.songs.sort(function (a, b) { return (wasEarned(a.song_id) ? 1 : 0) - (wasEarned(b.song_id) ? 1 : 0); });
+      // Songs that can still pay first, then earned today, then songs that have paid the most times they can
+      S.songs.sort(songOrder);
+      loadPaidCounts(true);
       P.songsAt = Date.now();
       setTimeout(function () { loadArts(S.songs.slice(0, 24).map(function (x) { return x.song_id; })); }, 800);
       try { localStorage.setItem('rr-songs-cache', JSON.stringify(S.songs.slice(0, 120))); } catch (_) {}
@@ -1259,12 +1274,12 @@
       '<button class="cardrow press top10" data-go="chart"><span class="qi gold" style="width:42px;height:42px;border-radius:13px;font-size:20px">🏆</span><span class="grow"><b>This week\'s Top 10</b><span class="muted small">The most played songs on Riseroom since Monday</span></span>' + IC.chev + '</button>' +
       hideWrap('sod-' + lagosDay(), VIEWS.sodcard ? VIEWS.sodcard() : '') +
       '<section class="rgrid">' + (S.songs == null ? '<div class="rcard sk"></div><div class="rcard sk"></div><div class="rcard sk"></div><div class="rcard sk"></div>' : songs.length ? groupAlbums(songs.slice(0, 60)).slice(0, 40).map(function (g) {
-        if (g.tracks) { P.groups[g.key] = g; var lead = g.tracks[0], left = g.tracks.filter(function (x) { return !wasEarned(x.song_id); }).length, anyOn = g.tracks.some(function (x) { return cur && cur.song_id === x.song_id; });
+        if (g.tracks) { P.groups[g.key] = g; var lead = g.tracks[0], left = g.tracks.filter(function (x) { return !wasEarned(x.song_id) && !maxedOut(x.song_id); }).length, anyOn = g.tracks.some(function (x) { return cur && cur.song_id === x.song_id; });
           return '<button class="rcard press ralbum' + (anyOn ? ' on' : '') + '" data-album="' + esc(g.key) + '"><span class="rart" style="' + songArt(lead) + '">' + (artUrl(lead.song_id) ? '' : '<b>' + esc(initials(g.album)) + '</b>') + '<span class="rtag' + (left ? '' : ' done') + '">' + (left ? '+₦10 each' : 'Earned') + '</span><span class="rcount">' + g.tracks.length + ' songs</span>' + (anyOn && playing ? '<span class="eqb"><i></i><i></i><i></i></span>' : '') + '</span><b class="ellip">' + esc(g.album) + '</b><span class="muted small ellip">Album · ' + esc(g.artist || 'Riseroom artist') + '</span></button>'; }
         var s = g.song;
-        var on = cur && cur.song_id === s.song_id, earned = wasEarned(s.song_id);
+        var on = cur && cur.song_id === s.song_id, earned = wasEarned(s.song_id), maxed = !earned && maxedOut(s.song_id);
         return '<button class="rcard press' + (on ? ' on' : '') + '" data-song="' + esc(s.song_id) + '"><span class="rart" style="' + songArt(s) + '">' + (artUrl(s.song_id) ? '' : '<b>' + esc(initials(s.song_title || s.title)) + '</b>') +
-          '<span class="rtag' + (earned ? ' done' : '') + '">' + (earned ? 'Earned' : '+₦10') + '</span>' + (window.__rrSOD && window.__rrSOD === String(s.song_id) ? '<span class="rsod">★ Song of the day</span>' : '') + (on && playing ? '<span class="eqb"><i></i><i></i><i></i></span>' : '') + '</span>' +
+          '<span class="rtag' + (earned || maxed ? ' done' : '') + '">' + (earned ? 'Earned' : maxed ? 'Maxed' : '+₦10') + '</span>' + (window.__rrSOD && window.__rrSOD === String(s.song_id) ? '<span class="rsod">★ Song of the day</span>' : '') + (on && playing ? '<span class="eqb"><i></i><i></i><i></i></span>' : '') + '</span>' +
           '<b class="ellip">' + esc(s.song_title || s.title || 'Song') + '</b><span class="muted small ellip">' + esc(s.artist_name || s.display_name || 'Riseroom artist') + '</span></button>';
       }).join('') : '<p class="empty" style="grid-column:1/-1">No songs to play right now. Check back soon.</p>') + '</section>' +
       '<div class="note">' + IC.signal + '<span>Data saver: only 60 seconds of each song is downloaded. Music plays in the background too; earnings count while Riseroom is open.</span></div>' +
@@ -1282,7 +1297,7 @@
     var t = mine ? (P.audio.currentTime || 0) : 0, lim = mine && P.full ? (P.audio.duration || 60) : 60;
     var vis = mine ? (P.counted ? 60 : P.vis || 0) : 0, earned = wasEarned(s.song_id);
     return '<section class="player">' + (artUrl(s.song_id) ? '<div class="pbg" style="background-image:url(\'' + esc(artUrl(s.song_id)) + '\')"></div>' : '') +
-      '<div class="cover" style="' + songArt(s) + '">' + (playing ? '<span class="badge"><span class="eqb" style="display:inline-flex;margin-right:6px;vertical-align:-2px"><i></i><i></i><i></i></span>Playing</span>' : '<span class="badge">' + (earned ? 'Earned today' : 'Earn ₦10 at 60s') + '</span>') + '</div>' +
+      '<div class="cover" style="' + songArt(s) + '">' + (playing ? '<span class="badge"><span class="eqb" style="display:inline-flex;margin-right:6px;vertical-align:-2px"><i></i><i></i><i></i></span>Playing</span>' : '<span class="badge">' + (earned ? 'Earned today' : maxedOut(s.song_id) ? 'Paid ' + PAIDC.limit + ' times already' : 'Earn ₦10 at 60s') + '</span>') + '</div>' +
       '<div class="ptitle"><b class="ellip" style="max-width:290px">' + esc(s.song_title || s.title || 'Song') + '</b><span>' + esc(s.artist_name || s.display_name || 'Riseroom artist') + (s.genre ? ' · ' + esc(s.genre) : '') + '</span></div>' +
       '<div class="pbar"><div class="prog" style="height:6px"><i' + (mine ? ' id="pbar"' : '') + ' style="width:' + Math.min(100, Math.round(t / Math.max(1, lim) * 100)) + '%"></i></div><div class="times"><span' + (mine ? ' id="pt"' : '') + '>' + mmss(t) + '</span><span' + (mine ? ' id="pleft"' : '') + '>' + (earned || (mine && P.counted) ? 'Earned' : Math.max(0, Math.ceil(60 - vis)) + 's to earn') + '</span></div></div>' +
       '<div class="pctl"><button class="psec press" data-a="prev" aria-label="Previous song"><span style="display:inline-flex;transform:scaleX(-1)">' + IC.next + '</span></button><div class="ringwrap"><svg class="ringsvg" viewBox="0 0 92 92" aria-hidden="true"><circle cx="46" cy="46" r="42" class="ringbg"/><circle' + (mine ? ' id="ring"' : '') + ' cx="46" cy="46" r="42" class="ringfg" style="stroke-dashoffset:' + Math.round(264 * (1 - Math.min(1, vis / 60))) + '"/></svg>' +
@@ -1375,7 +1390,7 @@
     var tok = ++playTok;
     try { P.audio.pause(); } catch (_) {}
     logAdd('rr-played', { id: s.song_id, title: s.song_title || s.title || 'Song', artist: s.artist_name || s.display_name || '', at: Date.now(), dedupe: 1 }, 60);
-    P.song = s; P.idx = i; P.counted = false; P.msg = 'Loading…'; P.full = false; P.vis = 0; P.lastT = 0;
+    P.song = s; P.idx = i; P.counted = false; P.countTries = 0; P.msg = 'Loading…'; P.full = false; P.vis = 0; P.lastT = 0;
     var pre = PRE[String(s.song_id)];
     if (pre && pre.url && (pre.local || Date.now() - pre.at < 240000)) {
       // Ready: start right now, inside the tap
@@ -1415,9 +1430,13 @@
     if (P.counted || !P.song) return;
     P.counted = true;
     var id = P.song.song_id, r = null;
-    try { r = await rpc('dee_record_listen', { p_song_id: id }); } catch (_) { P.msg = 'Could not check your earning right now.'; paintPlayer(); return; }
+    try { r = await rpc('dee_record_listen', { p_song_id: id }); }
+    catch (_) {
+      try { await new Promise(function (ok) { setTimeout(ok, 2500); }); r = await rpc('dee_record_listen', { p_song_id: id }); }
+      catch (e2) { P.countTries = (P.countTries || 0) + 1; if (P.countTries < 3) P.counted = false; P.msg = P.countTries < 3 ? 'Could not check your earning right now. Keep listening and it will try again.' : 'Could not check your earning right now. Check your connection and play the song again.'; paintPlayer(); return; }
+    }
     var why = r && r.reason;
-    if (r && r.counted) { markEarned(id); setCount(getCount() + 1); earnAlert(Number(r.amount_kobo) || 1000, (P.song && (P.song.song_title || P.song.title)) || '');
+    if (r && r.counted) { markEarned(id); PAIDC.today[String(id)] = 1; PAIDC.counts[String(id)] = Number(PAIDC.counts[String(id)] || 0) + 1; setCount(getCount() + 1); earnAlert(Number(r.amount_kobo) || 1000, (P.song && (P.song.song_title || P.song.title)) || '');
       logAdd('rr-earned-log', { id: id, title: (P.song && (P.song.song_title || P.song.title)) || 'Song', artist: (P.song && (P.song.artist_name || P.song.display_name)) || '', at: Date.now(), kobo: Number(r.amount_kobo) || 1000 }, 200); P.msg = r.amount_kobo ? 'You earned ' + naira(r.amount_kobo) + '!' : 'You earned for this listen!'; S.loadedAt = 0; setTimeout(function () { loadAll(true); }, 1800); try { navigator.vibrate && navigator.vibrate([30, 40, 60]); } catch (_) {} if (window.RRFeatures && window.RRFeatures.earned) window.RRFeatures.earned(); }
     else if (why === 'already_listened_today') { markEarned(id); P.msg = 'You already earned from this song today.'; }
     else if (why === 'own_song') P.msg = 'Listening to your own song isn\'t paid.';
@@ -1426,6 +1445,8 @@
     else if (why === 'monthly_budget_reached') P.msg = 'This month\'s earning budget is used up.';
     else if (why === 'daily_song_limit') { setCount(DAY_MAX); P.msg = 'You\'ve reached today\'s limit of ' + DAY_MAX + ' songs.'; }
     else if (why === 'not_public') P.msg = 'This song isn\'t open for earning.';
+    else if (why === 'song_limit_reached') { PAIDC.counts[String(id)] = PAIDC.limit; P.msg = 'You\'ve already been paid for this song ' + PAIDC.limit + ' times. Play a song marked +₦10 to keep earning.'; }
+    else if (why === 'campaign_complete') P.msg = 'This song\'s earning campaign is complete. Play another song to keep earning.';
     else P.msg = 'This listen wasn\'t counted.';
     paintPlayer();
     var el = $('pmsg'); if (el && r && r.counted) { el.classList.add('earned'); requestAnimationFrame(confetti); }
