@@ -883,3 +883,23 @@ button.brk { cursor:pointer; }
 }
 .page .gcard { width:100%; max-width:440px; margin-left:auto; margin-right:auto; }
 .appcard { position:relative; } .appcard .tgx { z-index:2; }
+/* Wallet: turn on free WhatsApp withdrawal alerts */
+.wacard { display:flex; align-items:center; gap:12px; width:100%; padding:14px; border-radius:18px; color:inherit; text-decoration:none; background:linear-gradient(135deg,rgba(37,211,102,.12),rgba(37,211,102,.04)); border:1px solid rgba(37,211,102,.35); }
+.wacard .grow { display:flex; flex-direction:column; gap:3px; min-width:0; }
+.wacard .grow b { font-size:15.5px; color:#9ff0bf; }
+.wacard .grow .small { line-height:1.45; }
+.waci { flex:0 0 42px; width:42px; height:42px; border-radius:12px; display:grid; place-items:center; color:#25d366; background:rgba(37,211,102,.14); }
+.waci svg { width:22px; height:22px; }
+.wago { flex:0 0 auto; padding:8px 14px; border-radius:999px; background:#25d366; color:#05210f; font-weight:800; font-size:13.5px; }
+.done .wabtn { justify-content:center; font-weight:800; min-height:50px; }
+@media (max-width:380px) { .wago { padding:7px 10px; font-size:12.5px; } }
+/* Wallet: turn on free WhatsApp withdrawal alerts */
+.wacard { display:flex; align-items:center; gap:12px; width:100%; padding:14px; border-radius:18px; color:inherit; text-decoration:none; background:linear-gradient(135deg,rgba(37,211,102,.12),rgba(37,211,102,.04)); border:1px solid rgba(37,211,102,.35); }
+.wacard .grow { display:flex; flex-direction:column; gap:3px; min-width:0; }
+.wacard .grow b { font-size:15.5px; color:#9ff0bf; }
+.wacard .grow .small { line-height:1.45; }
+.waci { flex:0 0 42px; width:42px; height:42px; border-radius:12px; display:grid; place-items:center; color:#25d366; background:rgba(37,211,102,.14); }
+.waci svg { width:22px; height:22px; }
+.wago { flex:0 0 auto; padding:8px 14px; border-radius:999px; background:#25d366; color:#05210f; font-weight:800; font-size:13.5px; }
+.done .wabtn { justify-content:center; font-weight:800; min-height:50px; }
+@media (max-width:380px) { .wago { padding:7px 10px; font-size:12.5px; } }

@@ -1,12 +1,22 @@
 // TURBO help desk · free WhatsApp menu bot for Riseroom, TURBO Pay and DEE RECORDS (+234 724 051 7341)
 // No AI, so no AI cost. Members tap a menu and get fixed answers, or their own balance and withdrawals.
 // Meta's first 1,000 replies a month are free: the bot stops at wa_bot_month_cap (950) and you answer from your phone.
-//   - "Talk to a person", or typing person / human / agent -> the bot stays quiet in that chat for 24 hours
-//   - you reply from the WhatsApp app on your phone        -> the bot stays quiet in that chat for 12 hours
+// Order of rules for every message:
+//   1. you replied from your phone in the last 12 hours        -> quiet (you're handling it)
+//   2. "Talk to a person", or typing person / human / agent    -> quiet in that chat for 24 hours
+//   3. menu taps and "alert me"                                 -> answered, always
+//   3b. DEE RECORDS, partnership, sponsorship, booking or press messages -> "a person will reply", quiet 24 hours
+//   4. first message of the day                                 -> greeting + menu; people from an ad or without an
+//                                                                  account get a short welcome with the join link
+//      ...except chats you've replied to yourself in the last 30 days (friends, partners, clients): the bot stays
+//      quiet there unless they type "menu"
+//   5. any other typed message                                  -> "a person will reply" (once an hour); you answer
 // Secrets: WA_TOKEN (permanent token from a Meta system user), META_APP_SECRET (Meta app > App settings > Basic),
 //          WA_VERIFY_TOKEN (any word you make up; also typed in Meta). Optional: WA_PHONE_ID, WA_WABA_ID.
 // JWT verification: OFF (Meta signs every call with your app secret instead).
 // One-time setup: open  .../functions/v1/turbo-whatsapp?setup=<your WA_VERIFY_TOKEN>  in a browser.
+// Withdrawal alerts: the database calls this when a withdrawal is confirmed (header x-topup-worker-secret).
+// The alert is sent only if the member messaged 7341 in the last 24 hours, so it is a free reply, never a paid template.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const GRAPH = "https://graph.facebook.com/v25.0";
@@ -18,6 +28,8 @@ const json = (b: unknown, s = 200) => new Response(JSON.stringify(b, null, 2), {
 const N = (n: unknown) => "₦" + Number(n || 0).toLocaleString("en-NG");
 
 const HUMAN_RX = /^\s*(talk to (a )?(person|human|someone)|person|human|agent|customer (care|service)|support team|real person)\s*[.!]*\s*$/i;
+const BIZ_RX = /dee records|launchpad|sponsor|advertis|partner|invest|press|booking|collaborat|talk about/i;   // business chats: a person answers
+const ALERT_RX = /\b(alert|notify|tell|message) me\b|withdrawal lands/i;
 const MENU_RX = /^\s*(hi+|hello+|hey+|menu|start|help|good (morning|afternoon|evening)|hy|hiya|howdy|helo)\b/i;
 
 const MENU = [
@@ -79,7 +91,7 @@ async function accountAnswer(wa_id: string, which: "bal" | "wd") {
   if (!m || !m.found) {
     return m?.reason === "several accounts use this number"
       ? "More than one Riseroom account uses this WhatsApp number, so I can't show account details here. Sign in at riseroom.com.ng to see your wallet, or type *person*."
-      : "I couldn't find a Riseroom account with this WhatsApp number. Check the phone number in your Riseroom profile at riseroom.com.ng, or type *person*.";
+      : "I couldn't find a Riseroom account with this WhatsApp number. If you have one, check the phone number in your Riseroom profile. New here? Join free at riseroom.com.ng, or type *person*.";
   }
   const next = m.next_free_withdrawal === "today" ? "today" : String(m.next_free_withdrawal || "Tuesday");
   if (which === "bal") {
@@ -118,18 +130,57 @@ async function handleMessage(m: any, name: string) {
     return reply(from, "Okay. A person from the TURBO team will reply in this chat soon. The menu will stay quiet here until then.", false);
   }
   if (pick === "bal" || pick === "wd") return reply(from, await accountAnswer(from, pick));
+  if (ALERT_RX.test(text)) return reply(from, "Done ✅ TURBO will message you here the moment your withdrawal reaches your bank. Alerts work for 24 hours after your last message.");
   if (ANSWERS[pick]) return reply(from, ANSWERS[pick]);
+
+  if (BIZ_RX.test(text)) {
+    await pause(from, 24);
+    return reply(from, `Thanks for reaching ${/dee records|launchpad/i.test(text) ? "DEE RECORDS" : "TURBO"} 🙌 A person from the team will reply in this chat soon.`, false);
+  }
+  // chats you answer yourself (friends, partners, clients) stay quiet unless they ask for the menu
+  const { count: yours } = await db.from("dee_wa_messages").select("id", { count: "exact", head: true }).eq("wa_id", from).eq("direction", "echo").gte("created_at", new Date(Date.now() - 30 * 864e5).toISOString());
+  const wantsMenu = MENU_RX.test(text);
+  if ((yours || 0) > 0 && !wantsMenu) return;
 
   // typed message: greet with the menu once a day; after that, leave typed questions for a person
   const greetedToday = chat?.last_greet_at && Date.now() - Date.parse(chat.last_greet_at) < 24 * 3600e3;
-  if (!greetedToday || MENU_RX.test(text)) {
+  if (!greetedToday || wantsMenu) {
     await db.from("dee_wa_chats").update({ last_greet_at: new Date().toISOString() }).eq("wa_id", from);
-    return reply(from, `Hi${first ? " " + first : ""} 👋 This is the TURBO help desk for Riseroom, TURBO Pay and DEE RECORDS.\nTap *Menu* for quick answers, or type *person* to talk to the team.`);
+    const { data: who } = await db.rpc("dee_wa_member_context", { p_wa: from });
+    if (m?.referral || !who?.found) {   // came from an ad, or has no Riseroom account yet
+      return reply(from, `Welcome to Riseroom${first ? ", " + first : ""} 👋\n• Music lovers: play new songs for 60 seconds and earn *₦10* each, then withdraw to your bank.\n• Artists: get real listeners for your songs, reviewed by DEE RECORDS.\nJoin free: riseroom.com.ng\nTap *Menu* for more, or type *person* to talk to the team.`);
+    }
+    return reply(from, `Hi${first ? " " + first : ""} 👋 This is the TURBO help desk for Riseroom, TURBO Pay and DEE RECORDS.\nTap *Menu* for your balance, withdrawals and quick answers, or type *person* to talk to the team.`);
   }
   const { data: lastNote } = await db.from("dee_wa_messages").select("created_at").eq("wa_id", from).eq("direction", "bot").like("body", "Thanks, we've got your message%").order("created_at", { ascending: false }).limit(1).maybeSingle();
   if (!lastNote || Date.now() - Date.parse(lastNote.created_at) > 3600e3) {
     return reply(from, "Thanks, we've got your message. A person from the TURBO team will reply here soon. For quick answers, tap *Menu*.");
   }
+}
+
+// free withdrawal alert: only inside the 24-hour window the member opened by messaging us
+async function notifyWithdrawal(id: string) {
+  if (!env("WA_TOKEN")) return { skipped: "WA_TOKEN not set" };
+  const { data: w } = await db.from("dee_earning_withdrawals").select("id, auth_user_id, amount_kobo, bank_name, account_number, status").eq("id", id).maybeSingle();
+  if (!w || w.status !== "paid") return { skipped: "not paid" };
+  const { data: acc } = await db.from("dee_artist_accounts").select("phone").eq("auth_user_id", w.auth_user_id).maybeSingle();
+  const d = String(acc?.phone || "").replace(/\D/g, "").slice(-10);
+  if (d.length !== 10) return { skipped: "no phone number on the account" };
+  const to = "234" + d;
+  const { data: chat } = await db.from("dee_wa_chats").select("last_in_at").eq("wa_id", to).maybeSingle();
+  if (!chat?.last_in_at || Date.now() - Date.parse(chat.last_in_at) > 23.5 * 3600e3) return { skipped: "no open chat, so an alert would cost money" };
+  const { data: st } = await db.from("dee_spend_settings").select("wa_bot_on, wa_bot_month_cap").eq("id", true).maybeSingle();
+  if (st && st.wa_bot_on === false) return { skipped: "bot is off" };
+  const monthStart = new Date(new Date(Date.now() + 3600e3).toISOString().slice(0, 7) + "-01T00:00:00+01:00").toISOString();
+  const { count: sent } = await db.from("dee_wa_messages").select("id", { count: "exact", head: true }).eq("direction", "bot").gte("created_at", monthStart);
+  if ((sent || 0) >= Number(st?.wa_bot_month_cap ?? 950)) return { skipped: "monthly free replies used" };
+  const naira = Math.max(Math.round(Number(w.amount_kobo || 0) / 100) - 50, 0);
+  const body = `✅ *TURBO Pay:* your ${N(naira)} withdrawal has reached ${w.bank_name || "your bank"} •••• ${String(w.account_number || "").slice(-4)}. Thank you for using Riseroom!`;
+  const { data: claim } = await db.from("dee_wa_messages").insert({ wa_id: to, direction: "bot", body, wa_msg_id: `alert-${w.id}` }).select("id");
+  if (!claim || !claim.length) return { skipped: "already sent" };   // one alert per withdrawal
+  const res = await graph(`${PHONE_ID}/messages`, { messaging_product: "whatsapp", to, type: "text", text: { body, preview_url: false } });
+  if (res?.error) { console.error("alert failed", JSON.stringify(res.error).slice(0, 300)); return { ok: false, error: res.error?.message }; }
+  return { ok: true, sent_to: to };
 }
 
 async function handleEcho(e: any) {
@@ -167,6 +218,12 @@ Deno.serve(async (req) => {
     return ok ? new Response(url.searchParams.get("hub.challenge") || "", { status: 200 }) : new Response("Not allowed", { status: 403 });
   }
   if (req.method !== "POST") return json({ ok: true });
+  const worker = env("TOPUP_WORKER_SECRET");
+  if (worker && req.headers.get("x-topup-worker-secret") === worker) {   // a call from the database, not from Meta
+    const b = await req.json().catch(() => ({}));
+    if (b?.notify === "withdrawal" && b?.id) return json(await notifyWithdrawal(String(b.id)));
+    return json({ ok: false, error: "unknown request" }, 400);
+  }
   const raw = await req.text();
   if (!(await validSignature(raw, req.headers.get("x-hub-signature-256")))) return json({ error: "Bad signature" }, 401);
   let payload: any = {}; try { payload = JSON.parse(raw); } catch (_) { return json({ ok: true }); }

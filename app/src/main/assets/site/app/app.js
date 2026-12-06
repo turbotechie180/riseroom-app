@@ -404,6 +404,13 @@
       '<span class="brkleft"><b>' + left + ' of 3</b><span>left this month</span>' + pips + '</span>';
     return free || left === 0 ? '<div class="brk">' + inner + '</div>' : '<button class="brk press" data-a="withdraw">' + inner + '</button>';
   }
+  var WA_SVG = '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.3 2.2 2.2 0 0 0 .2-1.3c-.1-.1-.3-.2-.5-.3z"/></svg>';
+  function alertCard() {
+    if (!S.bal) return '';
+    return '<a class="wacard press" href="https://wa.me/2347240517341?text=' + encodeURIComponent('Hi TURBO, alert me when my withdrawal lands') + '" target="_blank" rel="noopener">' +
+      '<span class="waci">' + WA_SVG + '</span><span class="grow"><b>Turn on WhatsApp alerts</b><span class="muted small">Free. Message TURBO from the number on your profile and we\'ll tell you the moment your withdrawal lands.</span></span>' +
+      '<span class="wago">Turn on</span></a>';
+  }
   function wdBadge() {
     var b = S.bal; if (!b) return '';
     if ((S.earn && S.earn.withdrawals_on === false)) return '<span class="badge warn">Withdrawals paused</span>';
@@ -675,7 +682,7 @@
       '<section class="hero"><div class="between"><p class="lbl">Total balance</p><span class="badge" style="color:var(--gold2)">TURBO Pay</span></div>' + amtHtml(balance()) + owedHtml() +
       (b && b.earn_kobo != null ? '<div class="split"><div><span>Earnings</span><b>' + naira(b.earn_kobo) + '</b><small class="ok">You can withdraw this</small></div><div><span>Added money</span><b>' + naira(b.added_kobo) + '</b><small>For gifts, promotions and services</small></div></div>' : '') +
       '<div class="two"><button class="btn gold press" data-a="withdraw">Withdraw</button><button class="btn dark press" data-a="add">Add money</button></div>' +
-      '<div class="between">' + wdBadge() + '<span class="muted small">' + naira(WD_MAX) + ' · ₦50 charge</span></div></section>' + breakCard() +
+      '<div class="between">' + wdBadge() + '<span class="muted small">' + naira(WD_MAX) + ' · ₦50 charge</span></div></section>' + breakCard() + alertCard() +
       '<button class="cardrow press" data-a="bank"><span class="qi" style="width:44px;height:44px;border-radius:12px">' + IC.bank + '</span><span class="grow">' +
         (acc ? '<b class="ellip">' + esc(acc.bank_name || 'Bank') + ' · ' + esc(acc.account_name || '') + '</b><span class="muted small">•••• ' + esc(String(acc.account_number || '').slice(-4)) + '</span>' : '<b>Add your bank account</b><span class="muted small">Needed to withdraw your earnings</span>') +
       '</span><b style="color:var(--gold);font-size:14px">' + (acc ? 'Change' : 'Add') + '</b></button>' +
@@ -869,7 +876,7 @@
       '<p class="menuhead">Account</p><section class="menu">' + m(IC.user, 'Profile', 'data-go="profile"') + m(IC.help, 'Support', 'data-go="support"') +
         '<button data-go="summary"><span class="mi">' + IC.chart + '</span><span class="grow"><b>My summary</b><span class="muted small">Songs you earned from, your songs\' listens</span></span>' + IC.chev + '</button>' +
         '<button data-go="rules"><span class="mi">' + IC.doc + '</span><span class="grow"><b>Artist rules</b></span>' + IC.chev + '</button>' +
-        '<a href="https://wa.me/2347240517341" target="_blank" rel="noopener"><span class="mi" style="color:#25d366"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.3 2.2 2.2 0 0 0 .2-1.3c-.1-.1-.3-.2-.5-.3z"/></svg></span><span class="grow"><b>WhatsApp us</b><span class="muted small">+234 724 051 7341 · help and support</span></span>' + IC.chev + '</a>' +
+        '<a href="https://wa.me/2347240517341" target="_blank" rel="noopener"><span class="mi" style="color:#25d366"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.3 2.2 2.2 0 0 0 .2-1.3c-.1-.1-.3-.2-.5-.3z"/></svg></span><span class="grow"><b>TURBO help desk</b><span class="muted small">WhatsApp · balance, withdrawals, alerts and help</span></span>' + IC.chev + '</a>' +
         '<a href="' + TG_URL + '" target="_blank" rel="noopener"><span class="mi" style="color:#2aabee">' + TG_IC + '</span><span class="grow"><b>Join our Telegram channel</b><span class="muted small">t.me/riseroom · news and alerts</span></span>' + IC.chev + '</a>' +
         '<a href="https://turbocore.com.ng/" target="_blank" rel="noopener"><span class="mi">' + TMARK + '</span><span class="grow"><b>Made by TURBO</b><span class="muted small">TURBO OS, TURBO Pay, TURBO AI and the TURBO Store</span></span>' + IC.chev + '</a>' +
         '<a href="https://x.com/riseroom8" target="_blank" rel="noopener"><span class="mi" style="color:#fff"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M17.8 3h3.1l-6.8 7.8L22 21h-6.2l-4.9-6.4L5.3 21H2.2l7.3-8.3L2 3h6.4l4.4 5.8zm-1.1 16.2h1.7L7.4 4.7H5.6z"/></svg></span><span class="grow"><b>Follow us on X</b><span class="muted small">@riseroom8</span></span>' + IC.chev + '</a>' +
@@ -1554,7 +1561,10 @@
       return;
     };
     function done(r) {
-      openSheet('<div class="done"><span class="ck">' + IC.tick + '</span><h2>Request sent</h2><p class="muted" style="margin:0;line-height:1.5">' + esc((r.data && r.data.message && safeMsg(r.data.message)) || naira(Math.max(Number((r.data && r.data.amount_kobo) || k) - 5000, 0)) + ' to your ' + S.acc.bank_name + ' account now. Most arrive within minutes.') + '</p><button class="btn gold" data-close>Done</button></div>');
+      openSheet('<div class="done"><span class="ck">' + IC.tick + '</span><h2>Request sent</h2><p class="muted" style="margin:0;line-height:1.5">' + esc((r.data && r.data.message && safeMsg(r.data.message)) || naira(Math.max(Number((r.data && r.data.amount_kobo) || k) - 5000, 0)) + ' to your ' + S.acc.bank_name + ' account now. Most arrive within minutes.') + '</p>' +
+        '<a class="btn wabtn press" href="https://wa.me/2347240517341?text=' + encodeURIComponent('Hi TURBO, alert me when my withdrawal lands') + '" target="_blank" rel="noopener">WhatsApp me when it lands</a>' +
+        '<p class="muted small" style="margin:0;text-align:center">Free. Send the message and TURBO will tell you on WhatsApp the moment your bank confirms it.</p>' +
+        '<button class="btn gold" data-close>Done</button></div>');
       walletTab = 'withdrawals'; S.loadedAt = 0; loadAll(true);
     }
   }
