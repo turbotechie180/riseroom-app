@@ -28,6 +28,7 @@ const json = (b: unknown, s = 200) => new Response(JSON.stringify(b, null, 2), {
 const N = (n: unknown) => "₦" + Number(n || 0).toLocaleString("en-NG");
 
 const HUMAN_RX = /^\s*(talk to (a )?(person|human|someone)|person|human|agent|customer (care|service)|support team|real person)\s*[.!]*\s*$/i;
+const VERIFY_RX = /^\s*verify\s*(\d{6})\s*$/i;   // "VERIFY 123456" from the app's Verify my number button
 const BIZ_RX = /dee records|launchpad|sponsor|advertis|partner|invest|press|booking|collaborat|talk about/i;   // business chats: a person answers
 const ALERT_RX = /\b(alert|notify|tell|message) me\b|withdrawal lands/i;
 const MENU_RX = /^\s*(hi+|hello+|hey+|menu|start|help|good (morning|afternoon|evening)|hy|hiya|howdy|helo)\b/i;
@@ -114,6 +115,16 @@ async function handleMessage(m: any, name: string) {
   const { data: chat } = await db.from("dee_wa_chats").select("paused_until, last_greet_at").eq("wa_id", from).maybeSingle();
   await db.from("dee_wa_chats").upsert({ wa_id: from, name: name || null, last_in_at: new Date().toISOString() }, { onConflict: "wa_id" });
 
+  // number verification works even when the chat is paused: it proves this WhatsApp number belongs to the account
+  const vm = text.match(VERIFY_RX);
+  if (vm) {
+    const { data: v } = await db.rpc("dee_wa_verify_code", { p_wa: from, p_code: vm[1] });
+    if (!env("WA_TOKEN")) return;
+    const msg = v?.ok ? `✅ Your number is verified${v.name ? ", " + String(v.name).split(" ")[0] : ""}. Go back to Riseroom: your profile now shows *Verified*.`
+      : v?.reason === "used" ? "This WhatsApp number already verifies another Riseroom account. One person, one account. Type *person* if you think this is a mistake."
+      : "That code has expired or is wrong. In Riseroom, open Profile and tap *Verify my number* again.";
+    return reply(from, msg, false);
+  }
   const { data: st } = await db.from("dee_spend_settings").select("wa_bot_on, wa_bot_month_cap").eq("id", true).maybeSingle();
   if (st && st.wa_bot_on === false) return;
   if (!env("WA_TOKEN")) return;

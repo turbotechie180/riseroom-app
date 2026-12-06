@@ -864,15 +864,47 @@
     return head(soonName || 'Coming soon', true) + '<div class="soon">' + TMARK + '<span class="badge">Coming in the next update</span><h2>' + esc(soonName) + '</h2><p class="muted" style="margin:0;line-height:1.55">We\'re rebuilding this for the new Riseroom app. It will be here in an upcoming update.</p></div>';
   }
 
+  // free number check: the member sends "VERIFY 123456" to TURBO on WhatsApp
+  var VER = { data: null, at: 0, poll: null };
+  function loadVer(force) {
+    if (!force && Date.now() - VER.at < 60000) return; VER.at = Date.now();
+    soft(SB.rpc('dee_phone_verify_status')).then(function (d) { if (d) { var ch = !VER.data || VER.data.verified !== d.verified; VER.data = d; if (ch && S.route === 'profile') paint(true); } });
+  }
+  async function verifySheet() {
+    var d = await soft(SB.rpc('dee_phone_verify_start'));
+    if (!d || !d.code) return toast('Couldn\'t start the check. Please try again.');
+    var link = 'https://wa.me/' + (d.whatsapp || '2347240517341') + '?text=' + encodeURIComponent(d.text || ('VERIFY ' + d.code));
+    openSheet('<div class="done" style="gap:12px"><span class="ck" style="background:#25d366">' + WA_SVG + '</span><h2>Verify your number</h2>' +
+      '<p class="muted" style="margin:0;line-height:1.55">Send TURBO the code below on WhatsApp, from the number you want on your account. It\'s free.</p>' +
+      '<div class="vcode">VERIFY ' + esc(d.code) + '</div>' +
+      '<a class="btn wabtn press" href="' + link + '" target="_blank" rel="noopener">Open WhatsApp and send</a>' +
+      '<p class="muted small" id="verWait" style="margin:0">Waiting for your message… The code works for 30 minutes.</p>' +
+      '<button class="btn ghost" data-close>Close</button></div>');
+    clearInterval(VER.poll); var tries = 0;
+    VER.poll = setInterval(async function () {
+      tries++; if (tries > 100 || $('sheet').hidden) { clearInterval(VER.poll); return; }
+      var st = await soft(SB.rpc('dee_phone_verify_status'));
+      if (st && st.verified) {
+        clearInterval(VER.poll); VER.data = st; VER.at = Date.now();
+        if (S.account) S.account.phone = st.phone;
+        openSheet('<div class="done"><span class="ck">' + IC.tick + '</span><h2>Number verified</h2><p class="muted" style="margin:0">' + esc(st.phone) + ' is now verified on your Riseroom account.</p><button class="btn gold" data-close>Done</button></div>');
+        if (S.route === 'profile') paint(true);
+      }
+    }, 3000);
+  }
+  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-a="verifyphone"]'); if (b) { e.preventDefault(); e.stopPropagation(); verifySheet(); } }, true);
+
   function vProfile() {
     var a = S.account || {}, u = S.user || {};
+    loadVer(); var ver = VER.data && VER.data.verified;
     return head('Profile', true) +
       '<section class="card" style="align-items:center;text-align:center;padding:24px 16px"><button class="av avbig press" id="avEdit" data-me aria-label="Change your avatar" style="width:84px;height:84px;font-size:28px">' + esc(initials(a.display_name)) + '</button><button class="linkbtn" id="avEdit2">Change avatar</button><h2 style="font-size:22px">' + esc(a.display_name || 'Riseroom member') + '</h2><span class="muted">' + esc(u.email || '') + '</span>' + (a.genre ? '<span class="tag review">' + esc(a.genre) + '</span>' : '') + '<button class="btn dark press" id="pfEdit" style="min-height:44px;width:auto;padding:0 18px;margin-top:4px">' + IC.edit + ' Edit profile</button>' + '</section>' +
       '<section class="menu">' +
-        '<div style="display:flex;justify-content:space-between;padding:15px 16px;border-bottom:1px solid #16294a"><span class="muted">Phone</span><b>' + esc(a.phone || '–') + '</b></div>' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:15px 16px;border-bottom:1px solid #16294a"><span class="muted">Phone</span><b>' + esc((ver && VER.data.phone) || a.phone || '–') + (ver ? ' <span class="vbadge">✓ Verified</span>' : '') + '</b></div>' +
         '<div style="display:flex;justify-content:space-between;padding:15px 16px;border-bottom:1px solid #16294a"><span class="muted">Referral code</span><b>' + esc(refShow(a.referral_code) || '–') + '</b></div>' +
         '<div style="display:flex;justify-content:space-between;padding:15px 16px"><span class="muted">Member since</span><b>' + esc(a.created_at ? new Date(a.created_at).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' }) : '–') + '</b></div>' +
       '</section>' +
+      (ver ? '' : '<button class="btn wabtn press" data-a="verifyphone">Verify my number with WhatsApp</button><p class="muted small" style="margin:-6px 0 0;text-align:center">Free. It proves the number is yours, so the TURBO help desk and withdrawal alerts can find your account.</p>') +
       (a.referral_code ? '<button class="btn line press" data-a="share">Invite friends with your code</button>' : '') +
       '<button class="btn line press" data-a="signout" style="color:var(--bad)">' + IC.out + 'Sign out</button>';
   }

@@ -908,3 +908,7 @@ button.brk { cursor:pointer; }
 .hidewrap > .hidex { position:absolute; top:6px; right:6px; z-index:2; width:26px; height:26px; border-radius:50%; background:rgba(8,21,40,.55); color:#9fb1cc; font-size:16px; line-height:26px; text-align:center; }
 .hidewrap > .wacard, .hidewrap > button.brk, .hidewrap > div.brk, .hidewrap > .sod { padding-right:38px; }
 .hidewrap > .card.invite .between { padding-right:30px; }
+/* number verification */
+.vbadge { display:inline-flex; align-items:center; margin-left:6px; padding:2px 8px; border-radius:999px; background:rgba(37,211,102,.16); color:#7ee2a6; font-size:12px; font-weight:800; vertical-align:middle; }
+.vcode { width:100%; padding:14px; border-radius:14px; background:var(--bg); border:1px dashed rgba(37,211,102,.5); font-family:var(--display); font-size:24px; font-weight:800; letter-spacing:.06em; text-align:center; }
+.btn.wabtn { justify-content:center; font-weight:800; min-height:50px; }
