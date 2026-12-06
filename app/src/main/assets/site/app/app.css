@@ -903,3 +903,8 @@ button.brk { cursor:pointer; }
 .wago { flex:0 0 auto; padding:8px 14px; border-radius:999px; background:#25d366; color:#05210f; font-weight:800; font-size:13.5px; }
 .done .wabtn { justify-content:center; font-weight:800; min-height:50px; }
 @media (max-width:380px) { .wago { padding:7px 10px; font-size:12.5px; } }
+/* banners with a close button */
+.hidewrap { position:relative; }
+.hidewrap > .hidex { position:absolute; top:6px; right:6px; z-index:2; width:26px; height:26px; border-radius:50%; background:rgba(8,21,40,.55); color:#9fb1cc; font-size:16px; line-height:26px; text-align:center; }
+.hidewrap > .wacard, .hidewrap > button.brk, .hidewrap > div.brk, .hidewrap > .sod { padding-right:38px; }
+.hidewrap > .card.invite .between { padding-right:30px; }

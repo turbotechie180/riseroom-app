@@ -383,9 +383,9 @@
   function balance() { return S.bal ? Number(S.bal.balance_kobo) : (S.earn ? Number(S.earn.available_kobo || 0) : null); }
   function canWithdraw() { return Number(S.earn && (S.earn.withdrawable_kobo != null ? S.earn.withdrawable_kobo : S.earn.available_kobo) || 0); }
   // Withdrawals: Tuesdays only (Lagos time). The server's day list wins when it sends one.
-  function lagosDay() { try { return new Intl.DateTimeFormat('en-US', { weekday: 'long', timeZone: 'Africa/Lagos' }).format(new Date()); } catch (_) { return ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][new Date().getDay()]; } }
+  function lagosWeekday() { try { return new Intl.DateTimeFormat('en-US', { weekday: 'long', timeZone: 'Africa/Lagos' }).format(new Date()); } catch (_) { return ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][new Date().getDay()]; } }
   function wdDays() { var b = S.bal || {}; var d = b.withdraw_days && b.withdraw_days !== 'any day' ? String(b.withdraw_days) : 'Tuesday and Friday'; return d; }
-  function wdToday() { var b = S.bal || {}; if (b.withdraw_next === 'today') return true; return wdDays().toLowerCase().indexOf(lagosDay().toLowerCase()) >= 0; }
+  function wdToday() { var b = S.bal || {}; if (b.withdraw_next === 'today') return true; return wdDays().toLowerCase().indexOf(lagosWeekday().toLowerCase()) >= 0; }
   var EARLY = { left: null, at: 0 };
   function loadEarly(force) {
     if (!force && Date.now() - EARLY.at < 60000) return; EARLY.at = Date.now();
@@ -620,7 +620,7 @@
     return head() + debtCard() +
       '<section class="hero"><div class="between"><p class="lbl">Wallet balance</p>' + wdBadge() + '</div>' + amtHtml(balance()) + owedHtml() +
       '<div class="two"><button class="btn gold press" data-a="withdraw">Withdraw</button><button class="btn dark press" data-a="add">Add money</button></div></section>' +
-      (VIEWS.streakCard ? VIEWS.streakCard() : '') + (IS_APP ? '' : appCard(true)) + tgCard() +
+      (VIEWS.streakCard ? VIEWS.streakCard() : '') + tgCard() +
       (IS_APP ? '<section class="quick">' + q('earn', 'Listen &amp; Earn', IC.earn) + q('promote', 'Promote', IC.send) + q('tasks', 'Tasks', IC.task) + q('distribute', 'Distribute', IC.upload) +
         q('gifts', 'Gift cards', IC.gift) + q('bills', 'Airtime', IC.phone) + q('music', 'My music', IC.music) + q('ai', 'TURBO AI', IC.spark) + '</section>'
        : '<section class="quick">' + q('earn', 'Listen &amp; Earn', IC.earn) + q('tasks', 'Tasks', IC.task) + q('promote', 'Promote', IC.send) + q('distribute', 'Distribute', IC.upload) +
@@ -630,12 +630,24 @@
           : '<p class="muted" style="margin:4px 0 0">All done for today. Come back tomorrow for new tasks.</p>') + '</section>' : '') +
       (latest ? '<button class="cardrow press" data-go="music"><span class="art" style="background:' + artFor(latest.id) + '">' + esc(initials(latest.song_title)) + '</span><span class="grow"><span class="muted small">Your latest release</span><b class="ellip">' + esc(latest.song_title || 'Untitled') + '</b><span class="tag ' + statusOf(latest.status).k + '" style="margin-top:4px">' + statusOf(latest.status).label + '</span></span>' + IC.chev + '</button>'
         : '<button class="cardrow press" data-go="submit"><span class="art" style="background:' + ART[1] + '">' + IC.plus + '</span><span class="grow"><b>Release your first song</b><span class="muted small">Reviewed and sent to stores by DEE RECORDS</span></span>' + IC.chev + '</button>') +
-      (VIEWS.inviteCard ? VIEWS.inviteCard() : '');
+      hideWrap('invite', VIEWS.inviteCard ? VIEWS.inviteCard() : '');
   }
   var PLAY_URL = 'https://play.google.com/store/apps/details?id=ng.com.riseroom.app';
   // ---- Telegram channel ----
   var TG_URL = 'https://t.me/riseroom';
   var TG_IC = '<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.9 4.3 18.7 19.4c-.2 1-.9 1.3-1.8.8l-4.9-3.6-2.4 2.3c-.3.3-.5.5-1 .5l.4-5 9.1-8.2c.4-.4-.1-.6-.6-.2L6.3 13 1.4 11.5c-1-.3-1-1 .2-1.5L20.6 2.7c.9-.3 1.6.2 1.3 1.6z"/></svg>';
+  // banners people can close: the × remembers it on this phone
+  function hiddenCard(key) { try { return !!localStorage.getItem('rr-hide-' + key); } catch (_) { return false; } }
+  function hideWrap(key, html) {
+    if (!html || hiddenCard(key)) return '';
+    return '<div class="hidewrap">' + html + '<button class="tgx hidex" type="button" data-hide="' + esc(key) + '" aria-label="Hide">×</button></div>';
+  }
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest && e.target.closest('[data-hide]'); if (!t) return;
+    e.preventDefault(); e.stopPropagation();
+    try { localStorage.setItem('rr-hide-' + t.getAttribute('data-hide'), '1'); } catch (_) {}
+    var c = t.closest('.hidewrap'); if (c) c.remove();
+  }, true);
   function tgCard() {
     try { if (localStorage.getItem('rr-tg-hide')) return ''; } catch (_) {}
     return '<section class="tgcard"><span class="tgi">' + TG_IC + '</span><span class="grow"><b>Join Riseroom on Telegram</b><span>Free withdrawal day alerts, new tasks and news, first.</span></span>' +
@@ -682,7 +694,7 @@
       '<section class="hero"><div class="between"><p class="lbl">Total balance</p><span class="badge" style="color:var(--gold2)">TURBO Pay</span></div>' + amtHtml(balance()) + owedHtml() +
       (b && b.earn_kobo != null ? '<div class="split"><div><span>Earnings</span><b>' + naira(b.earn_kobo) + '</b><small class="ok">You can withdraw this</small></div><div><span>Added money</span><b>' + naira(b.added_kobo) + '</b><small>For gifts, promotions and services</small></div></div>' : '') +
       '<div class="two"><button class="btn gold press" data-a="withdraw">Withdraw</button><button class="btn dark press" data-a="add">Add money</button></div>' +
-      '<div class="between">' + wdBadge() + '<span class="muted small">' + naira(WD_MAX) + ' · ₦50 charge</span></div></section>' + breakCard() + alertCard() +
+      '<div class="between">' + wdBadge() + '<span class="muted small">' + naira(WD_MAX) + ' · ₦50 charge</span></div></section>' + hideWrap('brk', breakCard()) + hideWrap('wa-alert', alertCard()) +
       '<button class="cardrow press" data-a="bank"><span class="qi" style="width:44px;height:44px;border-radius:12px">' + IC.bank + '</span><span class="grow">' +
         (acc ? '<b class="ellip">' + esc(acc.bank_name || 'Bank') + ' · ' + esc(acc.account_name || '') + '</b><span class="muted small">•••• ' + esc(String(acc.account_number || '').slice(-4)) + '</span>' : '<b>Add your bank account</b><span class="muted small">Needed to withdraw your earnings</span>') +
       '</span><b style="color:var(--gold);font-size:14px">' + (acc ? 'Change' : 'Add') + '</b></button>' +
@@ -869,7 +881,7 @@
     var m = function (icon, label, attr, tone) { return '<button ' + attr + '><span class="mi ' + (tone || '') + '">' + icon + '</span><span class="grow"><b>' + label + '</b></span>' + IC.chev + '</button>'; };
     return head(IS_APP ? 'Riseroom' : 'More', !IS_APP ? false : true) +
       (IS_APP ? '<p class="menuhead">Earn</p><section class="menu">' + m(IC.earn, 'Listen &amp; Earn', 'data-go="earn"', 'gold') + m(IC.task, 'Tasks', 'data-go="tasks"') + m(IC.wallet, 'Wallet', 'data-go="wallet"') + '</section>'
-              : appCard(true) + '<p class="menuhead">Earn</p><section class="menu">' + m(IC.earn, 'Listen &amp; Earn', 'data-go="earn"', 'gold') + m(IC.task, 'Tasks', 'data-go="tasks"') + m(IC.wallet, 'Wallet', 'data-go="wallet"') + '</section>') +
+              : '<section class="menu">' + m(IC.phone, 'Android app <span class="tag pay" style="margin-left:6px">Coming soon</span>', 'data-soon="The Riseroom app"') + '</section><p class="menuhead">Earn</p><section class="menu">' + m(IC.earn, 'Listen &amp; Earn', 'data-go="earn"', 'gold') + m(IC.task, 'Tasks', 'data-go="tasks"') + m(IC.wallet, 'Wallet', 'data-go="wallet"') + '</section>') +
       '<p class="menuhead">Artists</p><section class="menu">' + m(IC.music, 'My music', 'data-go="music"') + m(IC.plus, 'Submit a song', 'data-go="submit"', 'gold') + m(IC.send, 'Promote a song', 'data-go="promote"', 'gold') + m(IC.gift, 'Gift cards', 'data-go="gifts"', 'gold') + m(IC.phone, 'Airtime', 'data-go="bills"') + m(IC.star, 'Playlist pitching', 'data-go="pitch"') + m(IC.upload, 'Distribution', 'data-go="distribute"') + m(IC.doc, 'Artist passes', 'data-go="passes"') + m(IC.grid, 'Services', 'data-go="services"') + '</section>' +
       '<p class="menuhead">Community</p><section class="menu">' + m(IC.users, 'Community <span class="tag pay" style="margin-left:6px">Coming soon</span>', 'data-soon="Community"') + m(IC.bell, 'Notifications', 'data-go="alerts"') + '</section>' +
       '<p class="menuhead">TURBO</p><section class="menu">' + m(IC.spark, 'TURBO AI <span class="tag pay" style="margin-left:6px">Coming soon</span>', 'data-go="ai"', 'gold') + m(IC.shield, 'TURBO Pay', 'data-go="wallet"') + m(IC.doc, 'Payments &amp; receipts', 'data-go="payments"') + '</section>' +
@@ -1214,7 +1226,7 @@
       '<div class="prog"><i style="width:' + Math.round(count / DAY_MAX * 100) + '%"></i></div>' +
       (cur ? '<button class="nowbar press" data-song="' + esc(cur.song_id) + '"><span class="art" style="' + songArt(cur) + '">' + (playing ? '<span class="eqb"><i></i><i></i><i></i></span>' : '') + '</span><span class="grow"><span class="muted small">' + (playing ? 'Now playing' : 'Paused') + '</span><b class="ellip">' + esc(cur.song_title || cur.title || 'Song') + '</b></span><span class="nowring"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15" class="ringbg"/><circle id="ring2" cx="18" cy="18" r="15" class="ringfg" style="stroke-dasharray:94;stroke-dashoffset:' + Math.round(94 * (1 - Math.min(1, ((P.counted ? 60 : P.vis) || 0) / 60))) + '"/></svg></span>' + IC.chev + '</button>' : '') +
       '<button class="cardrow press top10" data-go="chart"><span class="qi gold" style="width:42px;height:42px;border-radius:13px;font-size:20px">🏆</span><span class="grow"><b>This week\'s Top 10</b><span class="muted small">The most played songs on Riseroom since Monday</span></span>' + IC.chev + '</button>' +
-      (VIEWS.sodcard ? VIEWS.sodcard() : '') +
+      hideWrap('sod-' + lagosDay(), VIEWS.sodcard ? VIEWS.sodcard() : '') +
       '<section class="rgrid">' + (S.songs == null ? '<div class="rcard sk"></div><div class="rcard sk"></div><div class="rcard sk"></div><div class="rcard sk"></div>' : songs.length ? groupAlbums(songs.slice(0, 60)).slice(0, 40).map(function (g) {
         if (g.tracks) { P.groups[g.key] = g; var lead = g.tracks[0], left = g.tracks.filter(function (x) { return !wasEarned(x.song_id); }).length, anyOn = g.tracks.some(function (x) { return cur && cur.song_id === x.song_id; });
           return '<button class="rcard press ralbum' + (anyOn ? ' on' : '') + '" data-album="' + esc(g.key) + '"><span class="rart" style="' + songArt(lead) + '">' + (artUrl(lead.song_id) ? '' : '<b>' + esc(initials(g.album)) + '</b>') + '<span class="rtag' + (left ? '' : ' done') + '">' + (left ? '+₦10 each' : 'Earned') + '</span><span class="rcount">' + g.tracks.length + ' songs</span>' + (anyOn && playing ? '<span class="eqb"><i></i><i></i><i></i></span>' : '') + '</span><b class="ellip">' + esc(g.album) + '</b><span class="muted small ellip">Album · ' + esc(g.artist || 'Riseroom artist') + '</span></button>'; }
@@ -1890,7 +1902,7 @@
       else { try { navigator.clipboard.writeText(text + ' ' + url); toast('Link copied'); } catch (_) {} }
     };
   };
-  window.RRApp = { artUrl: artUrl, syncHash: syncHash, TX: TX, txSheet: txSheet, txAmount: txAmount,
+  window.RRApp = { hideWrap: hideWrap, artUrl: artUrl, syncHash: syncHash, TX: TX, txSheet: txSheet, txAmount: txAmount,
     SB: SB, S: S, IC: IC, LOGO: LOGO, TMARK: TMARK, NATIVE: NATIVE,
     $: $, esc: esc, naira: naira, amtHtml: amtHtml, safeMsg: safeMsg, when: when, initials: initials, artFor: artFor, short: short,
     toast: toast, openSheet: openSheet, closeSheet: closeSheet, go: go, paint: paint, head: head, skel: skel, step: step,
